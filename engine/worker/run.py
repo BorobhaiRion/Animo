@@ -95,7 +95,22 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
     result["said"] = getattr(scene, "claw_said", [])
     if not checking:
         result["video"] = str(scene.renderer.file_writer.movie_file_path)
+        _save_poster(Path(result["video"]))
     return result
+
+
+def _save_poster(video: Path) -> None:
+    """A small still next to the video, for lists. Most of the picture is there after three quarters."""
+    import av
+
+    try:
+        with av.open(str(video)) as film:
+            stream = film.streams.video[0]
+            still = next(f for i, f in enumerate(film.decode(stream)) if i >= stream.frames * 3 // 4).to_image()
+            still.thumbnail((640, 640))
+            still.save(video.with_suffix(".jpg"), quality=82)
+    except Exception:  # noqa: BLE001 - a video without a still is still a good video
+        traceback.print_exc()
 
 
 if __name__ == "__main__":

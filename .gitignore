@@ -5,6 +5,7 @@
 bench/runs/
 media/
 *.mp4
+!apps/desktop/public/examples/*.mp4
 *.gguf
 
 # Python

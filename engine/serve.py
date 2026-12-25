@@ -100,6 +100,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(self.studio.project(match[1]))
         elif match := re.fullmatch(r"/videos/(\w+)/(v\d+)", path):
             self._file(self.studio.video(match[1], match[2]))
+        elif match := re.fullmatch(r"/posters/(\w+)/(v\d+)", path):
+            self._send(200, self.studio.poster(match[1], match[2]).read_bytes(), "image/jpeg", Cache_Control="no-cache")
         elif match := re.fullmatch(r"/pictures/(\w+)/(\d+)", path):
             self._send(200, self.studio.picture(match[1], int(match[2])).read_bytes(), "image/png", Cache_Control="no-cache")
         elif not path.startswith("/api/"):
@@ -107,6 +109,9 @@ class Handler(BaseHTTPRequestHandler):
             page = page if page.is_file() and PAGES.resolve() in page.parents else PAGES / "index.html"
             if not page.exists():
                 raise UserError("The app pages are missing. Run: npm run build, in apps/desktop")
+            if page.suffix == ".mp4":
+                self._file(page)
+                return
             self._send(200, page.read_bytes(), mimetypes.guess_type(page.name)[0] or "application/octet-stream")
         else:
             self._json({"error": "Not found."}, 404)
@@ -151,11 +156,13 @@ class Handler(BaseHTTPRequestHandler):
                                           str(data.get("voice") or ""), bool(data.get("check_plan")))}
         elif match := re.fullmatch(r"/api/projects/(\w+)/pictures", path):
             studio.add_picture(match[1], data)
-        elif match := re.fullmatch(r"/api/projects/(\w+)/(versions|save|forget|show|plan|subtitles)", path):
+        elif match := re.fullmatch(r"/api/projects/(\w+)/(versions|save|forget|show|plan|subtitles|rename)", path):
             project = match[1]
             if match[2] == "versions":
                 studio.add_version(project, str(data.get("kind")), data.get("base"), text=data.get("text", ""),
-                                   shape=data.get("shape", ""), changes=data.get("changes", {}), style=data.get("style", ""), voice=data.get("voice", ""))
+                                   shape=data.get("shape"), changes=data.get("changes", {}), style=data.get("style"), voice=data.get("voice"))
+            elif match[2] == "rename":
+                studio.rename(project, str(data.get("title", "")))
             elif match[2] == "plan":
                 studio.continue_plan(project, str(data.get("version")), list(data.get("plan") or []))
             elif match[2] == "subtitles":
@@ -168,6 +175,8 @@ class Handler(BaseHTTPRequestHandler):
                 studio.forget(project)
         elif path == "/api/stop":
             studio.stop()
+        elif path == "/api/defaults":
+            studio.set_defaults(data)
         elif path == "/api/place":
             studio.choose_place()
         elif path == "/api/open":
@@ -188,11 +197,18 @@ class Handler(BaseHTTPRequestHandler):
         self._json(answer)
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address) -> None:
+        if not isinstance(sys.exception(), ConnectionError):  # players close connections all the time
+            super().handle_error(request, client_address)
+
+
 def start(studio: Studio, port: int = 0) -> tuple[ThreadingHTTPServer, str]:
     key = secrets.token_urlsafe(24)
     handler = type("ClawHandler", (Handler,), {"studio": studio, "key": key})
-    server = ThreadingHTTPServer(("127.0.0.1", port), handler)
-    server.daemon_threads = True
+    server = Server(("127.0.0.1", port), handler)
     handler.cookie = f"claw{server.server_port}"
     handler.hosts = {f"127.0.0.1:{server.server_port}", f"localhost:{server.server_port}"}
     threading.Thread(target=server.serve_forever, daemon=True).start()

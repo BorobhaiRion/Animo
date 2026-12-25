@@ -6,7 +6,7 @@ A project is an ordinary folder that the user chooses a place for:
         project.json      requests, settings and history
         output/           every finished video
         pictures/         photos and pictures the user added
-        versions/v1/      the scene code, so a video can be made again later
+        versions/v1/      the scene code, so a video can be made again later, and a small still
 
 The app only remembers where these folders are. It never deletes them.
 """
@@ -37,8 +37,10 @@ from .texts import list_texts, replace_texts, with_finished_words
 LENGTHS = (10, 20, 30, 60)
 QUALITIES = ("480p", "720p", "1080p", "1440p", "4k")
 MOST_PICTURES = 6
-REDRAWN = ("words", "ratio", "style", "voice")  # new versions that do not need the model
+LOOK = {"ratio": "shape", "style": "style", "voice": "voice"}  # kind of version: what it changes. "look" can change all three
+REDRAWN = ("words", "look", *LOOK)  # new versions that do not need the model
 STYLES = ("night", "paper", "chalkboard", "blueprint")
+DEFAULTS = {"theme": "system", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False}
 
 
 class UserError(ValueError):
@@ -79,7 +81,19 @@ class Studio:
         if saved.get("model") not in {r["id"] for r in rows}:
             saved["model"] = next((r["id"] for r in rows if r["recommended"]), rows[0]["id"])
         saved.setdefault("place", str(files.documents_folder() / "Manim-Claw"))
+        saved["defaults"] = {**DEFAULTS, **saved.get("defaults", {})}
         return saved
+
+    def set_defaults(self, changes: dict) -> None:
+        """What new videos start with, and how the app looks."""
+        wanted = {**self.settings()["defaults"], **{k: v for k, v in changes.items() if k in DEFAULTS}}
+        wanted["shape"] = check_shape(str(wanted["shape"]))
+        wanted["check_plan"] = bool(wanted["check_plan"])
+        if wanted["seconds"] not in LENGTHS or wanted["quality"] not in QUALITIES or wanted["theme"] not in ("system", "light", "dark"):
+            raise UserError("Choose one of the options in the list.")
+        self._check_look(wanted["style"], wanted["voice"])
+        with self._lock:
+            _write(self._settings_file, {**self.settings(), "defaults": wanted})
 
     def state(self) -> dict:
         with self._lock:
@@ -98,9 +112,10 @@ class Studio:
         for project_id, folder in self._known().items():
             project = self._read(Path(folder))
             if project is None:  # moved, renamed or on a drive that is not connected
-                rows.append({"id": project_id, "title": Path(folder).name, "changed": 0, "missing": True})
+                rows.append({"id": project_id, "title": Path(folder).name, "changed": 0, "missing": True, "poster": None})
                 continue
-            rows.append({"id": project_id, "title": project["title"], "changed": project["changed"], "missing": False})
+            poster = next((v["id"] for v in reversed(project["versions"]) if self._poster_of(Path(folder), v["id"]).exists()), None)
+            rows.append({"id": project_id, "title": project["title"], "changed": project["changed"], "missing": False, "poster": poster})
             self._times[project_id] = [(v["model"], v["took"]) for v in project["versions"]
                                        if v["status"] == "done" and v["kind"] in ("new", "retry")]
         return sorted(rows, key=lambda r: r["changed"], reverse=True)
@@ -123,6 +138,7 @@ class Studio:
         project, folder = self._load(project_id), self._path(project_id)
         for version in project["versions"]:
             version["texts"] = list_texts(self._words_of(version)) if version.get("code") else []
+            version["poster"] = self._poster_of(folder, version["id"]).exists()
             if version["video"] and not (folder / version["video"]).exists():
                 version.update(video=None, message="This video was moved or deleted from the output folder.")
         return {**project, "folder": str(folder)}
@@ -135,7 +151,7 @@ class Studio:
     def _path(self, project_id: str) -> Path:
         folder = self._known().get(project_id)
         if folder is None or not (Path(folder) / "project.json").exists():
-            raise UserError("This project's folder can't be found. If you moved it, use Open project to choose it again.")
+            raise UserError("This project's folder can't be found. If you moved it, open Settings and choose the folder again under Open a project.")
         return Path(folder)
 
     def _load(self, project_id: str) -> dict:
@@ -177,6 +193,16 @@ class Studio:
         path = (self._path(project_id) / name).resolve() if name else None
         if path is None or path.suffix != ".mp4" or output not in path.parents or not path.exists():
             raise UserError("This video was moved or deleted from the output folder.")
+        return path
+
+    @staticmethod
+    def _poster_of(folder: Path, version_id: str) -> Path:
+        return folder / "versions" / version_id / "poster.jpg"
+
+    def poster(self, project_id: str, version_id: str) -> Path:
+        path = self._poster_of(self._path(project_id), version_id)
+        if not path.exists():
+            raise UserError("There is no still of this video.")
         return path
 
     # -- folders -----------------------------------------------------------------------
@@ -337,7 +363,7 @@ class Studio:
             (v for v in reversed(project["versions"]) if v.get("code")), None)
         shape = source["shape"] if source else project["versions"][-1]["shape"]
         version = {"kind": kind, "shape": shape, "base": source["id"] if source else None}
-        if source and kind in ("words", "ratio", "change", "style", "voice"):
+        if source and kind in ("change", *REDRAWN):
             version |= {k: source.get(k) for k in ("style", "voice")}
         if kind == "retry":
             version["request"] = "Make a different version"
@@ -350,9 +376,13 @@ class Studio:
             if len(text) < 3:
                 raise UserError("Describe what to change.")
             version["request"] = text[:400]
-        elif kind == "ratio":
-            version["shape"] = check_shape(str(options.get("shape", "")))
-            version["request"] = f"Change the ratio to {version['shape']}"
+        elif kind == "look" or kind in LOOK:
+            wanted = {k: str(options[k]) for k in (LOOK.values() if kind == "look" else [LOOK[kind]]) if options.get(k) is not None}
+            if not wanted:
+                raise UserError("Nothing was changed.")
+            if "shape" in wanted:
+                wanted["shape"] = check_shape(wanted["shape"])
+            version |= {"code": source["code"], "said": source.get("said"), **wanted, "request": self._describe_look(wanted)}
         elif kind == "words":
             changes = {int(k): str(v)[:300] for k, v in dict(options.get("changes", {})).items() if str(v).strip()}
             words = self._words_of(source)
@@ -360,23 +390,34 @@ class Studio:
                 raise UserError("Nothing was changed.")
             version["request"] = "Change the words"
             version["code"] = replace_texts(words, changes)
-        elif kind == "style":
-            version["style"] = str(options.get("style", ""))
-            version["request"] = f"Change the style to {version['style']}"
-        elif kind == "voice":
-            version["voice"] = str(options.get("voice", ""))
-            name = next((v[1].split(",")[0] for v in voice.VOICES if v[0] == version["voice"]), None)
-            version["request"] = f"Read aloud by {name}" if name else "Without a voice"
         else:
             raise UserError("Unknown action.")
         if kind in ("retry", "change"):
             self._need_model()
         self._check_look(version.get("style") or project.get("style") or "night", version.get("voice") or "")
-        if kind in ("ratio", "style", "voice"):
-            version.update(code=source["code"], said=source.get("said"))
         if kind in REDRAWN:
             version["plan"] = source["plan"]
         self._start(project, version)
+
+    @staticmethod
+    def _describe_look(wanted: dict) -> str:
+        """The request in the user's words, such as "Change the ratio to 9:16 and read it aloud with Emma"."""
+        name = next((v[1].split(",")[0] for v in voice.VOICES if v[0] == wanted.get("voice")), None)
+        words = {"shape": f"change the ratio to {wanted.get('shape')}", "style": f"change the style to {wanted.get('style')}",
+                 "voice": f"read it aloud with {name}" if name else "take the voice out"}
+        parts = [words[k] for k in words if k in wanted]
+        text = " and ".join([", ".join(parts[:-1]), parts[-1]] if len(parts) > 1 else parts)
+        return text[0].upper() + text[1:]
+
+    def rename(self, project_id: str, title: str) -> None:
+        """Only the title changes. The folder and finished videos keep their names, so nothing gets lost."""
+        title = " ".join(title.split())[:60]
+        if not title:
+            raise UserError("Write a name for the project.")
+        with self._lock:
+            if self._job and self._job["project"] == project_id:
+                raise UserError("Wait until this video is finished, then rename the project.")
+            self._save({**self._load(project_id), "title": title})
 
     # -- pictures ----------------------------------------------------------------------
 
@@ -437,7 +478,7 @@ class Studio:
 
     def _need_model(self) -> None:
         if not models.is_installed(models.find(self.settings()["model"])):
-            raise UserError("Download a model first. Open the model menu to choose one.")
+            raise UserError("Download a model first. You find them in Settings, under AI model.")
 
     def _start(self, project: dict, version: dict, number: str | None = None) -> None:
         with self._lock:
@@ -545,6 +586,11 @@ class Studio:
         name = f"{files.safe_name(project['title'])} - version {version['id'][1:]}{note}"
         target = files.free_path(folder / "output", name, ".mp4")
         shutil.move(video, target)
+        still = Path(video).with_suffix(".jpg")
+        if still.exists() and not note:
+            poster = self._poster_of(folder, version["id"])
+            poster.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(still, poster)
         return f"output/{target.name}"
 
     def save(self, project_id: str, version_id: str, quality: str, fps: int) -> dict:
@@ -584,7 +630,7 @@ class Studio:
         video = self.video(project_id, version_id)
         version = next(v for v in self._load(project_id)["versions"] if v["id"] == version_id)
         if not any(s.get("start") for s in version.get("said") or []):
-            raise UserError("This older video has no subtitles. Make it again to get them, for example with Change style.")
+            raise UserError("This older video has no subtitles. Make a new version to get them, for example with Change look.")
         target = video.with_suffix(".srt")
         target.write_text(to_srt(version["said"], version["duration"]), "utf-8")
         return {"name": target.name}

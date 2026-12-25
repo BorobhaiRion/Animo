@@ -39,10 +39,10 @@ def test_every_colour_can_be_read_on_its_background(style):
 
 def test_app_and_engine_know_the_same_styles():
     from generator.studio import STYLES
-    screen = (ROOT / "apps/desktop/src/Look.tsx").read_text("utf-8")
+    screen = (ROOT / "apps/desktop/src/Options.tsx").read_text("utf-8")
     assert set(STYLES) == set(theme.STYLES)
     for name, (background, ink, *_) in theme.STYLES.items():
-        assert f'["{name}"' in screen and background in screen and ink in screen
+        assert f'id: "{name}"' in screen and background in screen and ink in screen
 
 
 def test_a_scene_changes_its_colours_with_the_style(tmp_path):

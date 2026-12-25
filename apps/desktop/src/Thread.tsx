@@ -1,0 +1,144 @@
+import { useEffect, useRef, useState } from "react";
+import { api, clock, pictureUrl, posterUrl, videoUrl, type Job, type Project, type State, type Version } from "./api";
+import { Composer } from "./Composer";
+import { Icon, Wave } from "./icons";
+import { Item, Menu } from "./Menu";
+import { ModelMenu, type Run } from "./Models";
+import { AddPicture, PictureChips } from "./Pictures";
+import { LookDialog, SaveDialog, WordsDialog } from "./VideoDialogs";
+
+const about = (seconds: number) => (seconds < 90 ? "about a minute" : `about ${Math.round(seconds / 60)} minutes`);
+const sides = (shape: string): [number, number] => { const [w = 16, h = 9] = shape.split(":").map(Number); return [w, h]; };
+
+/** An empty frame in the shape of the video. The steps appear as the model writes them. */
+function Working({ job, version, usual }: { job: Job; version: Version; usual: number | null }) {
+  const [w, h] = sides(version.shape);
+  const steps = job.plan.length > 0 && <ol className="steps" aria-label="Storyboard">{job.plan.map((line, i) => <li key={i}>{line}</li>)}</ol>;
+  const roomy = w / h >= 0.75;  // a tall frame is too narrow for sentences, so they go next to it
+  return (
+    <>
+      <p className="status" role="status">{job.stage}<span aria-hidden="true">{clock(job.elapsed)}</span></p>
+      <div className="making">
+        <div className="frame" style={{ aspectRatio: `${w} / ${h}`, "--shape": w / h } as React.CSSProperties}><Wave moving />{roomy && steps}</div>
+        {!roomy && steps}
+      </div>
+      {usual !== null && <p className="fact">Usually takes {about(usual)} on this PC.</p>}
+    </>
+  );
+}
+
+/** The plan the model suggests. Nothing is drawn until the person is happy with it. */
+function PlanEditor({ project, version, busy, run }: { project: Project; version: Version; busy: boolean; run: Run }) {
+  const [lines, setLines] = useState(version.plan);
+  return (
+    <form className="plan" onSubmit={(e) => { e.preventDefault(); void run(() => api.usePlan(project.id, version.id, lines)); }}>
+      <p>Is this the video you want? You can change the steps first.</p>
+      <ol>
+        {lines.map((line, i) => (
+          <li key={i}>
+            <textarea aria-label={`Step ${i + 1}`} rows={line.length > 75 ? 2 : 1} maxLength={160} value={line} onChange={(e) => setLines(lines.map((old, j) => (j === i ? e.target.value : old)))} />
+            <button type="button" className="bare" aria-label={`Remove step ${i + 1}`} title="Remove step" disabled={lines.length < 2} onClick={() => setLines(lines.filter((_, j) => j !== i))}><Icon name="close" /></button>
+          </li>
+        ))}
+      </ol>
+      <div className="line">
+        <button type="submit" className="main" disabled={busy || !lines.some((l) => l.trim())}>Make the video</button>
+        {lines.length < 6 && <button type="button" onClick={() => setLines([...lines, ""])}><Icon name="plus" />Add a step</button>}
+      </div>
+    </form>
+  );
+}
+
+function Finished({ project, version, latest, fresh, busy, state, run, onBase }: {
+  project: Project; version: Version; latest: boolean; fresh: boolean; busy: boolean; state: State; run: Run; onBase: () => void;
+}) {
+  const [open, setOpen] = useState<"words" | "look" | "save" | null>(null);
+  const [subtitles, setSubtitles] = useState<string | null>(null);
+  const player = useRef<HTMLVideoElement>(null);
+  const [w, h] = sides(version.shape);
+  const moments = (version.said ?? []).filter((s) => s.start !== undefined && s.kind !== "title");
+  const dialog = { project, version, run, onClose: () => setOpen(null) };
+  const jump = (start: number) => { const v = player.current; if (v) { v.currentTime = start; void v.play(); v.scrollIntoView({ block: "nearest", behavior: "smooth" }); } };
+  return (
+    <>
+      <video ref={player} style={{ aspectRatio: `${w} / ${h}`, "--shape": w / h } as React.CSSProperties} src={videoUrl(project.id, version.id) + (version.poster || fresh ? "" : "#t=3")} poster={version.poster ? posterUrl(project.id, version.id) : undefined}
+        controls playsInline preload="metadata" autoPlay={fresh} loop={!version.voice} muted={!version.voice} />
+      {version.message && <p className="fact">{version.message}</p>}
+      <div className="actions">
+        <button type="button" onClick={() => run(() => api.showOutput(project.id))}><Icon name="folder" />Show in folder</button>
+        <button type="button" disabled={busy || !version.texts.length} onClick={() => setOpen("words")}><Icon name="text" />Edit words</button>
+        <button type="button" disabled={busy} onClick={() => setOpen("look")}><Icon name="sliders" />Change look</button>
+        {latest && <button type="button" disabled={busy} onClick={() => run(() => api.add(project.id, { kind: "retry" }))}><Icon name="again" />Try again</button>}
+        <Menu name="More" icon={<Icon name="dots" />} className="bare" arrow={false}>
+          {!latest && <Item icon={<Icon name="pen" />} disabled={busy} onChoose={onBase}>Ask for a change to this one</Item>}
+          <Item icon={<Icon name="captions" />} hint="A file for YouTube" onChoose={() => void run(async () => setSubtitles((await api.subtitles(project.id, version.id)).name))}>Save subtitles</Item>
+          <Item icon={<Icon name="save" />} hint="Up to 4K" disabled={busy} onChoose={() => setOpen("save")}>Save in another quality</Item>
+        </Menu>
+      </div>
+      {subtitles && <p className="fact" role="status"><strong>{subtitles}</strong> is in the output folder. YouTube accepts this file as subtitles.</p>}
+      {moments.length > 1 && (
+        <details className="moments"><summary>Jump to a moment</summary><ul>
+          {moments.map((s, i) => <li key={i}><button type="button" onClick={() => jump(s.start!)}><time>{clock(s.start!)}</time>{s.text}</button></li>)}
+        </ul></details>
+      )}
+      {open === "words" && <WordsDialog {...dialog} />}
+      {open === "look" && <LookDialog {...dialog} state={state} />}
+      {open === "save" && <SaveDialog {...dialog} />}
+    </>
+  );
+}
+
+export function Thread({ project, state, run, onModels }: { project: Project; state: State; run: Run; onModels: () => void }) {
+  const [text, setText] = useState("");
+  const [base, setBase] = useState<string | null>(null);
+  const end = useRef<HTMLLIElement>(null);
+  const seen = useRef(new Set<string>());  // versions that were made while looking, so they may start by themselves
+  const { job } = state, busy = job !== null, mine = job?.project === project.id;
+  const count = project.versions.length, last = project.versions.at(-1)!;
+  if (last.status === "working") seen.current.add(last.id);
+  useEffect(() => { setBase(null); end.current?.scrollIntoView({ block: "start" }); }, [count, last.status]);
+
+  const done = project.versions.filter((v) => v.video), target = done.find((v) => v.id === base) ?? done.at(-1);
+  const pictures = (project.pictures ?? []).map((p, i) => ({ ...p, src: pictureUrl(project.id, i) }));
+  const send = async () => { if (await run(() => api.add(project.id, { kind: "change", base: target!.id, text }))) setText(""); };
+
+  return (
+    <main className="thread">
+      <ol className="turns">
+        {project.versions.map((v, i) => {
+          const latest = v === last;
+          return (
+            <li key={v.id} ref={latest ? end : undefined}>
+              <p className="request">{v.request}</p>
+              <div className="answer">
+                <Wave moving={mine && v.status === "working"} />
+                <div>
+                  {v.status === "working" && mine ? <Working job={job} version={v} usual={v.kind === "new" || v.kind === "retry" ? state.usual : null} />
+                    : v.status === "plan" ? <PlanEditor project={project} version={v} busy={busy} run={run} />
+                    : v.video ? <Finished project={project} version={v} latest={latest} fresh={latest && seen.current.has(v.id)} busy={busy} state={state} run={run} onBase={() => setBase(v.id)} />
+                    : <>
+                        <p>{v.message ?? "There is no video here."}</p>
+                        {latest && <button type="button" className="main" disabled={busy} onClick={() => run(() => api.add(project.id, { kind: "retry" }))}><Icon name="again" />Try again</button>}
+                      </>}
+                  {v.details && <details className="moments"><summary>Technical details</summary><pre>{v.details}</pre></details>}
+                  {v.video && count > 1 && <p className="hidden">Version {i + 1}</p>}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="dock"><div className="column">
+        <Composer value={text} onChange={setText} label="Ask for a change" most={400}
+          placeholder={mine ? "Making your video" : last.status === "plan" ? "Check the steps above first" : done.length ? "Ask for a change, for example: make the circle red" : "Try again, or start a new video"}
+          ready={!busy && !!target && text.trim().length > 2} onSend={() => void send()} onStop={mine ? () => void api.stop() : undefined}
+          above={<>
+            {base && target && <p className="base">Changing the version “{target.request.length > 50 ? `${target.request.slice(0, 50)}…` : target.request}”<button type="button" className="bare" aria-label="Change the newest version instead" onClick={() => setBase(null)}><Icon name="close" /></button></p>}
+            <PictureChips items={pictures} />
+          </>}
+          tools={<><AddPicture taken={pictures.map((p) => p.name)} disabled={busy} onAdd={(p) => run(() => api.addPicture(project.id, p))} /><span className="space" /><ModelMenu state={state} run={run} onMore={onModels} /></>} />
+        <p className="under">{busy && !mine ? "Another video is being made right now. You can continue here when it is done." : "The AI can make mistakes. Check the facts before you share a video."}</p>
+      </div></div>
+    </main>
+  );
+}

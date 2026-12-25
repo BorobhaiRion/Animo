@@ -164,7 +164,7 @@ def test_a_moved_project_can_be_opened_again(studio, tmp_path):
     new = tmp_path / "Somewhere else"
     old.rename(new)
     assert studio.state()["projects"][0]["missing"]
-    with pytest.raises(UserError, match="Open project"):
+    with pytest.raises(UserError, match="Open a project"):
         studio.project(project)
     assert studio.open_project(new) == project and studio.video(project, "v1").exists()
     with pytest.raises(UserError, match="isn't a Manim-Claw project"):
@@ -312,7 +312,7 @@ def test_style_and_voice_make_new_versions_without_the_model(studio, monkeypatch
     assert finish(studio, project)["style"] == "paper" and jobs[-1]["style"] == "paper"
     studio.add_version(project, "voice", voice="bf_emma")
     version = finish(studio, project)
-    assert (version["request"], version["style"], jobs[-1]["speech"][0]["file"]) == ("Read aloud by Emma", "paper", "bf_emma")
+    assert (version["request"], version["style"], jobs[-1]["speech"][0]["file"]) == ("Read it aloud with Emma", "paper", "bf_emma")
     studio.add_version(project, "ratio", shape="1:1")
     assert finish(studio, project)["voice"] == "bf_emma"  # a new ratio keeps the voice and the style
     name = studio.subtitles(project, version["id"])["name"]
@@ -320,6 +320,57 @@ def test_style_and_voice_make_new_versions_without_the_model(studio, monkeypatch
     for bad in ({"kind": "style", "style": "neon"}, {"kind": "voice", "voice": "nobody"}):
         with pytest.raises(UserError, match="from the list"):
             studio.add_version(project, bad.pop("kind"), **bad)
+
+
+def test_the_whole_look_changes_in_one_version(studio, monkeypatch):
+    monkeypatch.setattr(studio_module.voice, "is_installed", lambda: True)
+    monkeypatch.setattr(studio_module, "add_voice", lambda *a, **k: ([], None))
+    project = studio.create("Explain a circle", speaker="bf_emma")
+    finish(studio, project)
+    studio.add_version(project, "look", shape="9:16", style="paper", voice=None)
+    version = finish(studio, project)
+    assert (version["shape"], version["style"], version["voice"]) == ("9:16", "paper", "bf_emma")
+    assert version["request"] == "Change the ratio to 9:16 and change the style to paper"
+    studio.add_version(project, "look", voice="")
+    assert (version := finish(studio, project))["voice"] == "" and version["request"] == "Take the voice out"
+    with pytest.raises(UserError, match="Nothing was changed"):
+        studio.add_version(project, "look")
+
+
+def test_new_videos_start_with_the_saved_defaults(studio, tmp_path):
+    assert studio.settings()["defaults"]["shape"] == "16:9"
+    studio.set_defaults({"shape": "9:16", "theme": "dark", "check_plan": True, "unknown": 1})
+    again = Studio(tmp_path / "app").settings()["defaults"]
+    assert (again["shape"], again["theme"], again["check_plan"], again["quality"], "unknown" in again) == ("9:16", "dark", True, "720p", False)
+    for bad in ({"theme": "pink"}, {"seconds": 7}, {"style": "neon"}, {"quality": "8k"}):
+        with pytest.raises(UserError):
+            studio.set_defaults(bad)
+    assert studio.settings()["defaults"] == again
+
+
+def test_a_project_can_be_renamed(studio):
+    project = studio.create("Explain a circle")
+    folder = (finish(studio, project), studio.project(project)["folder"])[1]
+    studio.rename(project, "  My   circle ")
+    assert studio.state()["projects"][0]["title"] == "My circle" and studio.project(project)["folder"] == folder
+    with pytest.raises(UserError, match="Write a name"):
+        studio.rename(project, " ")
+
+
+def test_lists_show_a_still_of_the_video(web, studio, monkeypatch):
+    worker = studio_module.make_video
+
+    def with_still(*a, **k):
+        result = worker(*a, **k)
+        Path(result.video).with_suffix(".jpg").write_bytes(b"still")
+        return result
+
+    monkeypatch.setattr(studio_module, "make_video", with_still)
+    project = studio.create("Explain a circle")
+    finish(studio, project)
+    assert studio.state()["projects"][0]["poster"] == "v1"
+    assert web("GET", f"/posters/{project}/v1")[1] == b"still"
+    assert web("GET", f"/posters/{project}/v2")[0] == 400
 
 
 def test_a_voice_has_to_be_downloaded_first(studio, monkeypatch):

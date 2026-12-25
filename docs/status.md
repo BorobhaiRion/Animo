@@ -13,6 +13,9 @@ Last updated on 26 December 2026. The [build plan](plan.md) lists all stages.
 - Videos that speak, with 15 voices in 6 languages, offline. The voice is a separate download of 127 MB.
 - Over 1,500 colour drawings the model can use, four video styles, and subtitle files.
 - The storyboard can be checked and changed before the video is made.
+- The window is a chat: a message box with small menus for ratio, style, voice and length, and every version as an answer
+  in the conversation. Ratio, style and voice change together in one step. A click on a caption jumps to its moment.
+- Settings for the look of the app and for what new videos start with. Projects can be renamed and show a small still.
 - Pictures: a photo becomes the head of a stick figure that walks, waves, jumps, points and talks. Whole pictures work too.
 - Starting without a model. The first screen downloads one, and the download survives a broken connection, a stop and a
   restart. Tested with a local copy of the model file, not yet over the internet.
@@ -27,6 +30,8 @@ Last updated on 26 December 2026. The [build plan](plan.md) lists all stages.
 | Tailwind | One plain style sheet | The app is small and this removes a dependency |
 | Two general examples in the prompt | The two closest of 44 hand-made recipes | The 8B model adapts scenes well but invents geometry badly |
 | Interface after stage 2 | Built early | Asked for, to test how easy the app is |
+| Projects left, chat in the centre, video right | One conversation with the videos in it | People know it from ChatGPT, Claude and Gemini |
+| A quick draft before the final video | The storyboard appears while the model writes | The scene is only complete shortly before the final video |
 
 ## Known limits
 

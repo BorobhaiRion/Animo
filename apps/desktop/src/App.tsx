@@ -1,14 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type Project, type State } from "./api";
+import { api, CHANGED, type Project, type State } from "./api";
 import { Home } from "./Home";
-import { ModelMenu } from "./ModelMenu";
-import { Workspace } from "./Workspace";
+import { Icon } from "./icons";
+import { Settings, type Tab } from "./Settings";
+import { ProjectMenu, Sidebar } from "./Sidebar";
+import { Thread } from "./Thread";
+
+const NARROW = "(max-width: 820px)";
+
+/** A popover, because it has to be readable on top of an open dialog too. */
+function Toast({ text, onHide }: { text: string; onHide: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.showPopover();
+    const timer = window.setTimeout(onHide, 12000);
+    return () => clearTimeout(timer);
+  }, []);
+  return <div ref={box} popover="manual" className="toast" role="alert">{text}<button type="button" className="bare" aria-label="Hide" onClick={onHide}><Icon name="close" /></button></div>;
+}
 
 export function App() {
   const [state, setState] = useState<State | null>(null);
   const [project, setProject] = useState<Project | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [models, setModels] = useState(false);
+  const [settings, setSettings] = useState<Tab | null>(null);
+  const [side, setSide] = useState(() => !matchMedia(NARROW).matches);
   const opened = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -39,6 +55,15 @@ export function App() {
     return () => { ended = true; clearTimeout(timer); };
   }, [refresh, state?.job !== null, state?.download !== null]);
 
+  useEffect(() => {
+    const now = () => void refresh().catch(() => undefined);  // the loop above reports problems
+    addEventListener(CHANGED, now);
+    return () => removeEventListener(CHANGED, now);
+  }, [refresh]);
+
+  const theme = state?.settings.defaults.theme ?? "system";
+  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+
   const run = useCallback(async (action: () => Promise<unknown>) => {
     setError(null);
     try {
@@ -54,40 +79,34 @@ export function App() {
   const open = (id: string | null) => {
     opened.current = id;
     setProject(null);
-    if (id) void run(async () => undefined);
+    if (matchMedia(NARROW).matches) setSide(false);
+    void run(async () => undefined);
   };
+  const openFolder = () => void run(async () => {
+    const { id } = await api.openProject();
+    if (id) { opened.current = id; setProject(null); setSettings(null); }
+  });
 
   if (!state) return <p className="starting" role="status">{error ?? "Opening Manim-Claw…"}</p>;
-  const model = state.models.find((m) => m.id === state.settings.model);
+  const listed = state.projects.find((p) => p.id === opened.current);
 
   return (
-    <div className="app">
-      <nav aria-label="Projects">
-        <button type="button" className="new" aria-current={!opened.current} onClick={() => open(null)}>New video</button>
-        <button type="button" className="plain" onClick={() => void run(async () => {
-          const { id } = await api.openProject();
-          if (id) { opened.current = id; setProject(null); }
-        })}>Open project</button>
-        <ul>
-          {state.projects.map((p) => (
-            <li key={p.id}>
-              <button type="button" aria-current={p.id === opened.current} onClick={() => open(p.id)}>{p.title}{p.missing && <small> Folder not found</small>}</button>
-              {p.id === opened.current && state.job?.project !== p.id && (
-                <button type="button" className="plain" aria-label={`Remove ${p.title} from the list`} title="The folder and its videos stay on your PC"
-                  onClick={() => { opened.current = null; setProject(null); void run(() => api.forget(p.id)); }}>Remove from list</button>
-              )}
-            </li>
-          ))}
-        </ul>
-        <button type="button" className="model" onClick={() => setModels(true)}><small>Model</small>{model?.installed ? model.name : "Not downloaded yet"}</button>
-      </nav>
-      {error && <p className="problem banner" role="alert">{error} <button type="button" className="plain" onClick={() => setError(null)}>Hide</button></p>}
-      {opened.current
-        ? project && <Workspace project={project} state={state} job={state.job} usual={state.usual} run={run} />
-        : <Home state={state} busy={state.job !== null} ready={!!model?.installed} modelName={model?.name ?? ""} place={state.settings.place}
-            onModel={() => setModels(true)} onPlace={() => void run(api.choosePlace)}
-            onMake={(video) => void run(async () => { opened.current = (await api.create(video)).id; })} />}
-      {models && <ModelMenu state={state} run={run} onClose={() => setModels(false)} />}
+    <div className={side ? "app" : "app closed"}>
+      {side && <Sidebar state={state} opened={opened.current} run={run} onOpen={open} onSettings={() => setSettings("general")} onHide={() => setSide(false)} />}
+      {side && <div className="shade" onClick={() => setSide(false)} />}
+      <div className="stage">
+        <header className="top">
+          {!side && <button type="button" className="bare" aria-label="Show sidebar" title="Show sidebar" onClick={() => setSide(true)}><Icon name="sidebar" /></button>}
+          {!side && <button type="button" className="bare" aria-label="New video" title="New video" onClick={() => open(null)}><Icon name="write" /></button>}
+          {listed && <ProjectMenu key={listed.id} project={listed} busy={state.job?.project === listed.id} run={run} onRemoved={() => open(null)} withName />}
+        </header>
+        {opened.current
+          ? project && <Thread key={project.id} project={project} state={state} run={run} onModels={() => setSettings("model")} />
+          : <Home state={state} run={run} onModels={() => setSettings("model")} onShowJob={() => open(state.job?.project ?? null)}
+              onMake={(video) => run(async () => { opened.current = (await api.create(video)).id; })} />}
+      </div>
+      {error && <Toast key={error} text={error} onHide={() => setError(null)} />}
+      {settings && <Settings state={state} run={run} start={settings} onOpen={openFolder} onClose={() => setSettings(null)} />}
     </div>
   );
 }

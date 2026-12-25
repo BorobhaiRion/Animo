@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "
 import { createPortal } from "react-dom";
 import type { NewPicture } from "./api";
 import { Dialog } from "./Dialog";
+import { Icon } from "./icons";
+import { Segments } from "./Options";
 
 const VIEW = 200; // size of the round window on screen, in pixels
 const HEAD = 512; // size of a saved head
@@ -120,10 +122,7 @@ function PictureDialog({ taken, onAdd, onClose }: { taken: string[]; onAdd: (p: 
           </label>
         ) : (
           <>
-            <fieldset><legend>Use it as</legend><div className="options">
-              <button type="button" aria-pressed={use === "head"} onClick={() => setUse("head")}>Head of a stick figure</button>
-              <button type="button" aria-pressed={use === "picture"} onClick={() => setUse("picture")}>Whole picture</button>
-            </div></fieldset>
+            <Segments label="Use it as" value={use} onChange={setUse} options={[{ id: "head", name: "Head of a stick figure" }, { id: "picture", name: "Whole picture" }]} />
             {use === "head"
               ? <><p>Drag and zoom until the head fills the circle.</p><HeadCropper image={image} place={place} onChange={setPlace} /></>
               : <canvas ref={preview} className="whole" role="img" aria-label="Your picture" />}
@@ -133,30 +132,33 @@ function PictureDialog({ taken, onAdd, onClose }: { taken: string[]; onAdd: (p: 
             <p>Use this name in your idea, for example: {use === "head" ? `${final} waving and explaining gravity` : `show ${final} next to a bar chart`}.</p>
           </>
         )}
-        {problem && <p role="alert" className="note">{problem}</p>}
-        {image && <div className="line"><button type="submit" className="main">Add picture</button><button type="button" onClick={() => setImage(null)}>Choose another photo</button></div>}
+        {problem && <p role="alert" className="problem">{problem}</p>}
+        {image && <footer><button type="button" onClick={() => setImage(null)}>Choose another photo</button><button type="submit" className="main">Add picture</button></footer>}
       </form>
     </Dialog>
   );
 }
 
-/** The added pictures, with a button for the next one. */
-export function Pictures({ items, onAdd, onRemove, disabled }: {
-  items: { name: string; use: NewPicture["use"]; src: string }[]; onAdd: (p: NewPicture) => Promise<boolean>; onRemove?: (index: number) => void; disabled?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
+/** The added pictures as small chips. Their names are how the idea can mention them. */
+export function PictureChips({ items, onRemove }: { items: { name: string; use: NewPicture["use"]; src: string }[]; onRemove?: (index: number) => void }) {
+  if (!items.length) return null;
   return (
-    <div className="pictures">
+    <ul className="chips" aria-label="Pictures">
       {items.map((p, i) => (
-        <figure key={p.name}>
-          <img src={p.src} alt="" className={p.use} />
-          <figcaption>{p.name}</figcaption>
-          {onRemove && <button type="button" className="plain" aria-label={`Remove ${p.name}`} onClick={() => onRemove(i)}>Remove</button>}
-        </figure>
+        <li key={p.name}><img src={p.src} alt="" className={p.use} />{p.name}
+          {onRemove && <button type="button" className="bare" aria-label={`Remove ${p.name}`} onClick={() => onRemove(i)}><Icon name="close" /></button>}</li>
       ))}
-      {items.length < 6 && <button type="button" disabled={disabled} onClick={() => setOpen(true)}>{items.length ? "Add another picture" : "Add a picture"}</button>}
-      {!items.length && <span className="hint">Put your own head on a stick figure, or use a logo.</span>}
-      {open && createPortal(<PictureDialog taken={items.map((p) => p.name)} onAdd={onAdd} onClose={() => setOpen(false)} />, document.body)}
-    </div>
+    </ul>
+  );
+}
+
+export function AddPicture({ taken, onAdd, disabled }: { taken: string[]; onAdd: (p: NewPicture) => Promise<boolean>; disabled?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const name = taken.length < 6 ? "Add a picture, for example your head for a stick figure" : "A video can have up to 6 pictures";
+  return (
+    <>
+      <button type="button" className="round" aria-label={name} title={name} disabled={disabled || taken.length >= 6} onClick={() => setOpen(true)}><Icon name="plus" /></button>
+      {open && createPortal(<PictureDialog taken={taken} onAdd={onAdd} onClose={() => setOpen(false)} />, document.body)}
+    </>
   );
 }

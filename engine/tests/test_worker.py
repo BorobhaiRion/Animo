@@ -24,6 +24,7 @@ def test_check_and_render_see_the_same_problems(tmp_path):
     first = run_worker({**job, "action": "check"}, tmp_path, 60)
     second = run_worker({**job, "action": "render"}, tmp_path, 60)
     assert [i["message"] for i in first["issues"]] == [i["message"] for i in second["issues"]] != []
+    assert __import__("pathlib").Path(second["video"]).with_suffix(".jpg").stat().st_size > 1000  # a still for lists
 
 
 def test_reports_the_finished_sentences(tmp_path):

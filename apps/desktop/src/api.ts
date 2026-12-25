@@ -6,8 +6,10 @@ export type Model = {
 };
 export type Job = { project: string; version: string; stage: string; plan: string[]; elapsed: number };
 export type Download = { id: string; done: number; size: number; error: string | null };
-export type Listed = { id: string; title: string; changed: number; missing: boolean };
-export type State = { settings: { model: string; place: string }; models: Model[]; job: Job | null; usual: number | null; download: Download | null; projects: Listed[];
+export type Listed = { id: string; title: string; changed: number; missing: boolean; poster: string | null };
+/** What new videos start with, and how the app looks. */
+export type Defaults = { theme: "system" | "light" | "dark"; shape: string; seconds: number; quality: string; style: string; voice: string; check_plan: boolean };
+export type State = { settings: { model: string; place: string; defaults: Defaults }; models: Model[]; job: Job | null; usual: number | null; download: Download | null; projects: Listed[];
   voice: { installed: boolean; size: number; voices: { id: string; name: string; language: string }[] } };
 /** A head goes on a stick figure. "data" is a PNG as a data address. */
 export type NewPicture = { name: string; use: "head" | "picture"; data: string };
@@ -16,9 +18,12 @@ export type Words = { id: number; kind: string; text: string };
 export type Version = {
   id: string; kind: string; request: string; shape: string; quality: string; status: "working" | "plan" | "done" | "failed" | "stopped"; style?: string; voice?: string;
   plan: string[]; video: string | null; message: string | null; details: string | null; took: number | null;
-  duration?: number; texts: Words[];
+  duration?: number; poster: boolean; texts: Words[]; said?: { kind: string; text: string; start?: number }[];
 };
 export type Project = { id: string; title: string; prompt: string; seconds: number; folder: string; versions: Version[]; pictures?: { name: string; use: "head" | "picture" }[] };
+
+/** Sent after every action, so the window shows its result at once. */
+export const CHANGED = "claw-changed";
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -31,6 +36,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   }
   const data = await response.json().catch(() => ({ error: "Open Manim-Claw from its own window." }));
   if (!response.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
+  if (body !== undefined) dispatchEvent(new Event(CHANGED));
   return data as T;
 }
 
@@ -40,6 +46,8 @@ export const api = {
   create: (video: NewVideo) => call<{ id: string }>("/api/projects", video),
   add: (project: string, body: { kind: string; base?: string; text?: string; shape?: string; changes?: Record<number, string>; style?: string; voice?: string }) =>
     call(`/api/projects/${project}/versions`, body),
+  setDefaults: (changes: Partial<Defaults>) => call("/api/defaults", changes),
+  rename: (project: string, title: string) => call(`/api/projects/${project}/rename`, { title }),
   usePlan: (project: string, version: string, plan: string[]) => call(`/api/projects/${project}/plan`, { version, plan }),
   subtitles: (project: string, version: string) => call<{ name: string }>(`/api/projects/${project}/subtitles`, { version }),
   downloadVoice: () => call("/api/voice/download", {}),
@@ -58,6 +66,7 @@ export const api = {
 };
 
 export const pictureUrl = (project: string, number: number) => `/pictures/${project}/${number}`;
+export const posterUrl = (project: string, version: string) => `/posters/${project}/${version}`;
 export const videoUrl = (project: string, version: string) => `/videos/${project}/${version}`;
 /** "C:\\Users\\Ana\\Documents\\Manim-Claw" is easier to read as "Documents > Manim-Claw". */
 export const shortPath = (path: string) => path.split(/[\\/]/).filter(Boolean).slice(-2).join(" \u203a ");

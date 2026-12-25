@@ -1,0 +1,88 @@
+import { useState, type ReactNode } from "react";
+import { version } from "../package.json";
+import { api, shortPath, type Defaults, type State } from "./api";
+import { Dialog } from "./Dialog";
+import { Icon, Wave, type IconName } from "./icons";
+import { ModelList, type Run } from "./Models";
+import { LENGTHS, QUALITIES, RatioTiles, Segments, StyleTiles, Switch, VoiceSelect } from "./Options";
+
+export type Tab = "general" | "videos" | "model" | "about";
+const TABS: { id: Tab; name: string; icon: IconName }[] = [
+  { id: "general", name: "General", icon: "settings" }, { id: "videos", name: "New videos", icon: "video" },
+  { id: "model", name: "AI model", icon: "chip" }, { id: "about", name: "About", icon: "info" },
+];
+const SOURCE = "https://github.com/BorobhaiRion/Animo";
+
+/** Words on the left, the control on the right. "below" puts a wide control under the words. */
+function Row({ title, text, children, below = false }: { title: string; text?: ReactNode; children: ReactNode; below?: boolean }) {
+  return <div className={below ? "row below" : "row"}><div><h3>{title}</h3>{text && <p>{text}</p>}</div><div className="control">{children}</div></div>;
+}
+
+export function Settings({ state, run, start, onOpen, onClose }: { state: State; run: Run; start: Tab; onOpen: () => void; onClose: () => void }) {
+  const [tab, setTab] = useState<Tab>(start);
+  const now = state.settings.defaults;
+  const set = (changes: Partial<Defaults>) => void run(() => api.setDefaults(changes));
+  return (
+    <Dialog title="Settings" className="settings" onClose={onClose}>
+      <div className="split">
+        <div className="tabs" role="tablist" aria-label="Settings" aria-orientation="vertical"
+          onKeyDown={(e) => {
+            const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+            if (!step) return;
+            const next = TABS[(TABS.findIndex((t) => t.id === tab) + step + TABS.length) % TABS.length]!;
+            setTab(next.id);
+            document.getElementById(`tab-${next.id}`)?.focus();
+          }}>
+          {TABS.map((t) => (
+            <button key={t.id} id={`tab-${t.id}`} type="button" role="tab" aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1} onClick={() => setTab(t.id)}><Icon name={t.icon} />{t.name}</button>
+          ))}
+        </div>
+        <div className="page" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
+          {tab === "general" && (
+            <>
+              <Row title="Appearance" text="System follows the setting of Windows.">
+                <Segments label="Appearance" value={now.theme} onChange={(theme) => set({ theme })} options={[{ id: "system", name: "System" }, { id: "light", name: "Light" }, { id: "dark", name: "Dark" }]} />
+              </Row>
+              <Row title="Project folder" text={<span title={state.settings.place}>New projects are saved in <strong>{shortPath(state.settings.place)}</strong></span>}>
+                <button type="button" onClick={() => void run(api.choosePlace)}>Change</button>
+              </Row>
+              <Row title="Open a project" text="Adds a project from another folder, for example after you moved it.">
+                <button type="button" onClick={onOpen}>Choose folder</button>
+              </Row>
+            </>
+          )}
+          {tab === "videos" && (
+            <>
+              <p className="intro">New videos start with these choices. You can change them for each video in the message box.</p>
+              <Row title="Ratio" below><RatioTiles value={now.shape} onChange={(shape) => set({ shape })} /></Row>
+              <Row title="Style" below><StyleTiles value={now.style} onChange={(style) => set({ style })} /></Row>
+              <Row title="Length" text="About this long, in seconds.">
+                <Segments label="Length" value={now.seconds} onChange={(seconds) => set({ seconds })} options={LENGTHS.map((s) => ({ id: s, name: s }))} />
+              </Row>
+              <Row title="Quality" text="Higher quality takes longer to draw.">
+                <Segments label="Quality" value={now.quality} onChange={(quality) => set({ quality })} options={QUALITIES} />
+              </Row>
+              <Row title="Voice" text={state.voice.installed ? "Reads the captions aloud." : "Reads the captions aloud, without internet."}><VoiceSelect state={state} value={now.voice} onChange={(voice) => set({ voice })} /></Row>
+              <Row title="Show the storyboard first" text="You can change the steps before the video is made.">
+                <Switch label="Show the storyboard first" on={now.check_plan} onChange={(check_plan) => set({ check_plan })} />
+              </Row>
+            </>
+          )}
+          {tab === "model" && <><p className="intro">The model writes your animations. It runs on this PC, so nothing you type leaves it.</p><ModelList state={state} run={run} /></>}
+          {tab === "about" && (
+            <div className="about">
+              <Wave />
+              <h3>Manim-Claw {version}</h3>
+              <p>Free and open source, under the GPL-3.0 licence. No account and no tracking. The app only goes online to download a model or the voices.</p>
+              <p>Animations are drawn with Manim Community. This app is a separate project and is not run by the Manim community.</p>
+              <div>
+                <a href={SOURCE} target="_blank" rel="noreferrer">Source code<Icon name="outside" /></a>
+                <a href={`${SOURCE}/blob/main/docs/third-party.md`} target="_blank" rel="noreferrer">Licences of everything used<Icon name="outside" /></a>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </Dialog>
+  );
+}

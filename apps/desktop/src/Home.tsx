@@ -1,23 +1,35 @@
-import { useState, type FormEvent } from "react";
-import { api, gigabytes, shortPath, type NewPicture, type NewVideo, type State } from "./api";
-import { StylePicker, VoicePicker } from "./Look";
-import { Pictures } from "./Pictures";
-import { RatioPicker } from "./RatioPicker";
+import { useState } from "react";
+import { api, gigabytes, shortPath, type Defaults, type NewPicture, type NewVideo, type State } from "./api";
+import { Composer } from "./Composer";
+import { Icon, Wave } from "./icons";
+import { Item, Menu } from "./Menu";
+import { ModelMenu, type Run } from "./Models";
+import { GetVoice, languagesOf, LENGTHS, Outline, OwnRatio, QUALITIES, ratioName, RATIOS, Segments, styleName, STYLES, Swatch, Switch, voiceName } from "./Options";
+import { AddPicture, PictureChips } from "./Pictures";
 
-const IDEAS = [
-  "Show how a wave is made by a point moving around a circle",
-  "Why are sunsets red?",
-  "Bar chart of my sales: March 12, April 18, May 31",
-  "Explain fractions to a seven-year-old",
+/** Made with this app and its default model. Only the style was changed. */
+const EXAMPLES = [
+  { file: "wave", prompt: "Show how a sine wave is made from a point moving around a circle" },
+  { file: "butterfly", prompt: "How does a caterpillar become a butterfly?" },
+  { file: "pythagoras", prompt: "Explain the Pythagorean theorem with a right triangle and squares on each side" },
 ];
-const LENGTHS = [10, 20, 30, 60];
-const QUALITIES = [["480p", "Low"], ["720p", "Medium"], ["1080p", "High"]] as const;
+
+function Example({ file, prompt, onUse }: { file: string; prompt: string; onUse: () => void }) {
+  const play = (e: { currentTarget: HTMLElement }) => void e.currentTarget.querySelector("video")?.play().catch(() => undefined);
+  const rest = (e: { currentTarget: HTMLElement }) => { const v = e.currentTarget.querySelector("video"); if (v) { v.pause(); v.load(); } };
+  return (
+    <button type="button" className="example" onClick={onUse} onPointerEnter={play} onPointerLeave={rest} onFocus={play} onBlur={rest}>
+      <video src={`/examples/${file}.mp4`} poster={`/examples/${file}.jpg`} preload="none" muted loop playsInline tabIndex={-1} aria-hidden="true" />
+      <span>{prompt}</span>
+    </button>
+  );
+}
 
 /** The app comes without a model, because a model is far bigger than the app. This gets the first one. */
-function FirstModel({ state, onModel }: { state: State; onModel: () => void }) {
+function FirstModel({ state, onMore }: { state: State; onMore: () => void }) {
   const { download } = state;
   const best = state.models.find((m) => m.recommended) ?? state.models[0]!;
-  const loading = state.models.find((m) => m.id === download?.id);  // not the voice
+  const loading = state.models.find((m) => m.id === download?.id);  // not the voices
   const [problem, setProblem] = useState("");
   const start = (id: string) => { setProblem(""); api.downloadModel(id).catch((e: Error) => setProblem(e.message)); };
   if (download && loading && !download.error) {
@@ -38,90 +50,80 @@ function FirstModel({ state, onModel }: { state: State; onModel: () => void }) {
     <section className="first" aria-label="First start">
       <h2>First, get the AI model</h2>
       <p>It writes your animations and runs on this PC. You download it once, and then the app works without internet.</p>
-      <div className="go">
+      <div className="line">
         <button type="button" className="main" onClick={() => start(best.id)}>
           {best.have ? `Continue the download, ${gigabytes(best.size - best.have)} left` : `Download ${best.name}, ${gigabytes(best.size)}`}
         </button>
-        <button type="button" className="plain" onClick={onModel}>Other models</button>
+        <button type="button" className="quiet" onClick={onMore}>Other models</button>
       </div>
       {(problem || download?.error) && <p className="problem" role="alert">{problem || download?.error}</p>}
     </section>
   );
 }
 
-export function Home({ state, busy, ready, modelName, place, onModel, onPlace, onMake }: {
-  state: State; busy: boolean; ready: boolean; modelName: string; place: string;
-  onModel: () => void; onPlace: () => void; onMake: (video: NewVideo) => void;
+let draft = "";  // an unfinished idea survives a look at another project
+
+export function Home({ state, run, onModels, onMake, onShowJob }: {
+  state: State; run: Run; onModels: () => void; onMake: (video: NewVideo) => Promise<boolean>; onShowJob: () => void;
 }) {
-  const [prompt, setPrompt] = useState("");
-  const [name, setName] = useState("");
-  const [shape, setShape] = useState("16:9");
-  const [seconds, setSeconds] = useState(20);
-  const [quality, setQuality] = useState("720p");
+  const [prompt, setPrompt] = useState(draft);
+  draft = prompt;
   const [pictures, setPictures] = useState<NewPicture[]>([]);
-  const [style, setStyle] = useState("night");
-  const [voice, setVoice] = useState("");
-  const [checkPlan, setCheckPlan] = useState(false);
-  const submit = (e: FormEvent) => { e.preventDefault(); if (prompt.trim() && !busy && ready) onMake({ prompt, name, shape, seconds, quality, pictures, style, voice, check_plan: checkPlan }); };
+  const [own, setOwn] = useState<Partial<Defaults>>({});  // only what differs from the settings
+  const now = { ...state.settings.defaults, ...own };
+  const set = (changes: Partial<Defaults>) => setOwn({ ...own, ...changes });
+  const ready = !!state.models.find((m) => m.id === state.settings.model)?.installed, busy = state.job !== null;
+  const { voice } = state;
 
   return (
     <main className="home">
-      {!ready && <FirstModel state={state} onModel={onModel} />}
-      <form onSubmit={submit}>
-        <h1><label htmlFor="prompt">What should your video explain?</label></h1>
-        <textarea id="prompt" autoFocus={ready} rows={2} maxLength={600} value={prompt} onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Describe one idea in your own words"
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) submit(e); }} />
-        <ul className="ideas" aria-label="Ideas to try">
-          {IDEAS.map((idea) => <li key={idea}><button type="button" onClick={() => setPrompt(idea)}>{idea}</button></li>)}
-        </ul>
-        <Pictures items={pictures.map((p) => ({ ...p, src: p.data }))} onRemove={(i) => setPictures(pictures.filter((_, j) => j !== i))}
-          onAdd={async (p) => { setPictures([...pictures, p]); return true; }} />
-        <RatioPicker value={shape} onChange={setShape} />
-        <StylePicker value={style} onChange={setStyle} />
-        <div className="pair">
-          <VoicePicker state={state} value={voice} onChange={setVoice} />
-          <label className="check"><input type="checkbox" checked={checkPlan} onChange={(e) => setCheckPlan(e.target.checked)} />
-            <span>Show me the storyboard first <small>You can change it before the video is made.</small></span></label>
-        </div>
-        <div className="go">
-          <button type="submit" className="main" disabled={!ready || busy || !prompt.trim()}>Make video</button>
-          {ready ? <button type="button" className="plain" onClick={onModel}>Model: {modelName}</button> : <span>Ready as soon as the model is downloaded.</span>}
-        </div>
-        <details className="more">
-          <summary>More options <small>{seconds} seconds, {QUALITIES.find(([q]) => q === quality)?.[1].toLowerCase()} quality, saved in {shortPath(place)}</small></summary>
-          <div className="pair">
-            <fieldset>
-              <legend>Length in seconds</legend>
-              <div className="options">
-                {LENGTHS.map((s) => <button key={s} type="button" aria-pressed={seconds === s} onClick={() => setSeconds(s)}>{s}</button>)}
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend>Quality</legend>
-              <div className="options">
-                {QUALITIES.map(([q, label]) => (
-                  <button key={q} type="button" aria-pressed={quality === q} onClick={() => setQuality(q)}><span>{label} <small>{q}</small></span></button>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-          <div className="pair">
-            <div>
-              <label htmlFor="name">Project name</label>
-              <input id="name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Same as your idea" />
-            </div>
-            <div>
-              <span className="label" id="place-label">Project folder</span>
-              <div className="line">
-                <span className="place" title={place}>{shortPath(place)}</span>
-                <button type="button" onClick={onPlace} aria-describedby="place-label">Change</button>
-              </div>
-            </div>
-          </div>
-        </details>
-        {busy && <p>Another video is being made right now. You can start this one when it is done.</p>}
-      </form>
+      <div className="column">
+        <h1><Wave />What should your video explain?</h1>
+        {!ready && <FirstModel state={state} onMore={onModels} />}
+        <Composer value={prompt} onChange={setPrompt} label="Your idea" placeholder="Describe one idea in your own words" most={600} focus={ready}
+          ready={ready && !busy && prompt.trim().length > 3}
+          onSend={async () => { if (await onMake({ prompt, name: "", pictures, shape: now.shape, seconds: now.seconds, quality: now.quality, style: now.style, voice: now.voice, check_plan: now.check_plan })) draft = ""; }}
+          above={<PictureChips items={pictures.map((p) => ({ ...p, src: p.data }))} onRemove={(i) => setPictures(pictures.filter((_, j) => j !== i))} />}
+          tools={
+            <>
+              <AddPicture taken={pictures.map((p) => p.name)} onAdd={async (p) => { setPictures([...pictures, p]); return true; }} />
+              <Menu name="Video ratio" arrow={false} icon={<Outline shape={now.shape} />} label={ratioName(now.shape)}>
+                {RATIOS.map((r) => <Item key={r.shape} checked={now.shape === r.shape} icon={<Outline shape={r.shape} />} hint={r.use} onChoose={() => set({ shape: r.shape })}>{r.name} {r.shape}</Item>)}
+                <OwnRatio value={now.shape} onChange={(shape) => set({ shape })} />
+              </Menu>
+              <Menu name="Style" arrow={false} icon={<Swatch style={now.style} />} label={styleName(now.style)}>
+                {STYLES.map((s) => <Item key={s.id} checked={now.style === s.id} icon={<Swatch style={s.id} />} onChoose={() => set({ style: s.id })}>{s.name}</Item>)}
+              </Menu>
+              <Menu name="Voice" arrow={false} icon={<Icon name="voice" />} label={voiceName(state, now.voice)} panel={!voice.installed}>
+                {voice.installed ? (
+                  <>
+                    <Item checked={!now.voice} hint="Only text on the screen" onChoose={() => set({ voice: "" })}>No voice</Item>
+                    {languagesOf(state).map((language) => (
+                      <div key={language} role="group" aria-label={language}><p className="group">{language}</p>
+                        {voice.voices.filter((v) => v.language === language).map((v) => <Item key={v.id} checked={now.voice === v.id} onChoose={() => set({ voice: v.id })}>{v.name}</Item>)}</div>
+                    ))}
+                  </>
+                ) : <><h3>Let your videos speak</h3><p>A voice reads the captions aloud, without internet.</p><GetVoice state={state} /></>}
+              </Menu>
+              <Menu name="Length" arrow={false} icon={<Icon name="clock" />} label={`${now.seconds} s`}>
+                {LENGTHS.map((s) => <Item key={s} checked={now.seconds === s} onChoose={() => set({ seconds: s })}>{s} seconds</Item>)}
+              </Menu>
+              <Menu name="More options" icon={<Icon name="sliders" />} className="round" arrow={false} panel>
+                <div className="row"><div><h3>Storyboard first</h3><p>Check the steps before the video is made.</p></div>
+                  <Switch label="Show me the storyboard first" on={now.check_plan} onChange={(check_plan) => set({ check_plan })} /></div>
+                <div className="row"><h3>Quality</h3><Segments label="Quality" value={now.quality} options={QUALITIES} onChange={(quality) => set({ quality })} /></div>
+                <div className="row"><div><h3>Saved in</h3><p title={state.settings.place}>{shortPath(state.settings.place)}</p></div>
+                  <button type="button" onClick={() => void run(api.choosePlace)}>Change</button></div>
+              </Menu>
+              <span className="space" />
+              <ModelMenu state={state} run={run} onMore={onModels} />
+            </>
+          } />
+        {busy && <p className="under">Another video is being made right now. <button type="button" className="link" onClick={onShowJob}>Show it</button></p>}
+        <section className="examples" aria-label="Examples made with this app">
+          {EXAMPLES.map((e) => <Example key={e.file} {...e} onUse={() => { setPrompt(e.prompt); document.querySelector<HTMLElement>(".composer textarea")?.focus(); }} />)}
+        </section>
+      </div>
     </main>
   );
 }

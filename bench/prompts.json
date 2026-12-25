@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "note": "'choose' and 'full' prompts were used while building. 'fresh' prompts were written on 26 December 2026, before the work they test. Once their results lead to changes, they are no longer fresh: write new ones.",
+ "note": "'choose' and 'full' prompts were used while building. 'fresh' prompts were written on 26 December 2026, after the drawings were added and before anything was changed because of them. Once their results lead to changes, they are no longer fresh: move them to 'full' and write new ones.",
  "prompts": [
   {
    "id": "sine-wave",
@@ -531,7 +531,7 @@
     "the Sun",
     "not explained by distance"
    ],
-   "set": "fresh"
+   "set": "full"
   },
   {
    "id": "vaccine",
@@ -544,7 +544,7 @@
     "body learns",
     "later faster defence"
    ],
-   "set": "fresh"
+   "set": "full"
   },
   {
    "id": "parallelogram",
@@ -557,7 +557,7 @@
     "becomes a rectangle",
     "base times height"
    ],
-   "set": "fresh"
+   "set": "full"
   },
   {
    "id": "my-week",
@@ -569,7 +569,7 @@
     "all four numbers correct",
     "a chart"
    ],
-   "set": "fresh"
+   "set": "full"
   },
   {
    "id": "oxygen-atom",
@@ -582,7 +582,7 @@
     "2 inside, 6 outside",
     "nucleus"
    ],
-   "set": "fresh"
+   "set": "full"
   },
   {
    "id": "inflation",
@@ -594,7 +594,7 @@
     "prices rise",
     "same money buys less"
    ],
-   "set": "fresh"
+   "set": "full"
   },
   {
    "id": "break-even",
@@ -606,7 +606,7 @@
     "crossing at 6 visits",
     "two lines or a comparison"
    ],
-   "set": "fresh"
+   "set": "full"
   },
   {
    "id": "caterpillar",
@@ -617,7 +617,7 @@
    "must_show": [
     "egg, caterpillar, pupa, butterfly in order"
    ],
-   "set": "fresh"
+   "set": "full"
   },
   {
    "id": "three-coins",
@@ -629,6 +629,123 @@
     "8 outcomes",
     "1 of 8",
     "12.5 percent"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "volcano",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "How does a volcano erupt?",
+   "must_show": [
+    "melted rock underground",
+    "pressure pushes it up",
+    "lava comes out of the top"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "ice-floats",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Why does ice float on water?",
+   "must_show": [
+    "ice at the top of water",
+    "ice is less dense, or takes more space for the same weight"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "heart",
+   "category": "science",
+   "shape": "9:16",
+   "seconds": 20,
+   "prompt": "How does my heart pump blood around the body?",
+   "must_show": [
+    "the heart",
+    "blood goes to the lungs and to the body",
+    "it comes back to the heart"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "slope",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "What is the slope of the line through (1, 2) and (3, 6)?",
+   "must_show": [
+    "both points in the right place",
+    "up 4, across 2",
+    "slope 2"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "average",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "What is the average of 4, 8 and 9?",
+   "must_show": [
+    "the three numbers",
+    "sum 21, divided by 3",
+    "7"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "handshakes",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Five people all shake hands with each other. How many handshakes is that?",
+   "must_show": [
+    "five people or points",
+    "every pair joined",
+    "10"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "plant-growth",
+   "category": "chart",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "My plant was 3 cm tall in week 1, 5 cm in week 2, 9 cm in week 3 and 14 cm in week 4.",
+   "must_show": [
+    "all four numbers correct",
+    "weeks in order",
+    "growth shown"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "recycling",
+   "category": "general",
+   "shape": "1:1",
+   "seconds": 20,
+   "prompt": "What happens to a plastic bottle when I recycle it?",
+   "must_show": [
+    "collected",
+    "sorted, shredded or melted",
+    "made into something new",
+    "right order"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "bank",
+   "category": "general",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "What does a bank do with the money I put in?",
+   "must_show": [
+    "money goes to the bank",
+    "the bank lends it to others",
+    "interest"
    ],
    "set": "fresh"
   }

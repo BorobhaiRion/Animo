@@ -6,6 +6,10 @@ Type an idea, get a Manim animation. Everything runs on your own PC: no account,
 > See [docs/status.md](docs/status.md).
 > Manim-Claw is an independent project. It is not made or endorsed by the Manim Community.
 
+| Start with an idea | Get a video, then ask for changes |
+|---|---|
+| ![Start screen with a message box and three example videos](docs/images/start.jpg) | ![A conversation with a finished video about a sunflower](docs/images/conversation.jpg) |
+
 ## How it works
 
 1. A local AI model writes a short scene in Python.
@@ -74,6 +78,8 @@ it runs, but the Windows sandbox that isolates it arrives in stage 2.
 cd engine
 ..\.runtime\python\python.exe -m pytest
 ```
+
+All tests take several minutes. To run a quarter of them in each of four terminals, first set `$env:CLAW_TEST_PART = "1/4"`, then `"2/4"` and so on.
 
 ## Licence
 
