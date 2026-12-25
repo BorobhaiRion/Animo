@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { api, clock, pictureUrl, videoUrl, type Job, type Project, type Version } from "./api";
+import { api, clock, pictureUrl, videoUrl, type Job, type Project, type State, type Version } from "./api";
 import { Dialog } from "./Dialog";
+import { StylePicker, VoicePicker } from "./Look";
 import { Pictures } from "./Pictures";
 import { RatioPicker } from "./RatioPicker";
 
@@ -25,7 +26,7 @@ function Working({ job, shape, usual }: { job: Job; shape: string; usual: number
       <svg viewBox="0 0 200 60" aria-hidden="true"><path d="M5 30 C 20 0, 35 0, 50 30 S 80 60, 100 30 S 135 0, 150 30 S 180 60, 195 30" pathLength={1} /></svg>
       <p role="status">{job.stage}</p>
       <p className="time">{clock(job.elapsed)}</p>
-      {usual && <p className="time">Usually takes {about(usual)} on this PC</p>}
+      {usual && job.stage !== "Planning the video" && <p className="time">Usually takes {about(usual)} on this PC</p>}
       <button type="button" onClick={() => void api.stop()}>Stop</button>
     </div>
   );
@@ -63,6 +64,62 @@ function RatioDialog({ project, version, run, onClose }: { project: Project; ver
         Make this version
       </button>
     </Dialog>
+  );
+}
+
+function StyleDialog({ project, version, run, onClose }: { project: Project; version: Version; run: Run; onClose: () => void }) {
+  const now = version.style ?? "night";
+  const [style, setStyle] = useState(now);
+  return (
+    <Dialog title="Change the style" onClose={onClose}>
+      <p>Only the colours change. This doesn't use the model.</p>
+      <StylePicker value={style} onChange={setStyle} />
+      <button type="button" className="main" disabled={style === now}
+        onClick={async () => { if (await run(() => api.add(project.id, { kind: "style", base: version.id, style }))) onClose(); }}>
+        Make this version
+      </button>
+    </Dialog>
+  );
+}
+
+function VoiceDialog({ project, version, state, run, onClose }: { project: Project; version: Version; state: State; run: Run; onClose: () => void }) {
+  const now = version.voice ?? "";
+  const [voice, setVoice] = useState(now);
+  return (
+    <Dialog title="Read the text aloud" onClose={onClose}>
+      <p>The voice reads the captions, and the video waits for it. Choose the language your video is written in.</p>
+      <VoicePicker state={state} value={voice} onChange={setVoice} />
+      {state.voice.installed && (
+        <button type="button" className="main" disabled={voice === now}
+          onClick={async () => { if (await run(() => api.add(project.id, { kind: "voice", base: version.id, voice }))) onClose(); }}>
+          Make this version
+        </button>
+      )}
+    </Dialog>
+  );
+}
+
+/** The plan the model suggests. Nothing is drawn until the person is happy with it. */
+function PlanEditor({ project, version, busy, run }: { project: Project; version: Version; busy: boolean; run: Run }) {
+  const [lines, setLines] = useState(version.plan);
+  const change = (i: number, text: string) => setLines(lines.map((old, j) => (j === i ? text : old)));
+  return (
+    <form className="plan" onSubmit={(e) => { e.preventDefault(); void run(() => api.usePlan(project.id, version.id, lines)); }}>
+      <h2>Is this the video you want?</h2>
+      <p>Change the steps, remove some, or add your own. Then the video is made from them.</p>
+      <ol>
+        {lines.map((line, i) => (
+          <li key={i}>
+            <textarea aria-label={`Step ${i + 1}`} rows={2} maxLength={160} value={line} onChange={(e) => change(i, e.target.value)} />
+            {lines.length > 1 && <button type="button" className="plain" aria-label={`Remove step ${i + 1}`} onClick={() => setLines(lines.filter((_, j) => j !== i))}>Remove</button>}
+          </li>
+        ))}
+      </ol>
+      <div className="line">
+        <button type="submit" className="main" disabled={busy || !lines.some((l) => l.trim())}>Make the video</button>
+        {lines.length < 6 && <button type="button" onClick={() => setLines([...lines, ""])}>Add a step</button>}
+      </div>
+    </form>
   );
 }
 
@@ -107,14 +164,15 @@ function SaveDialog({ project, version, run, onClose }: { project: Project; vers
   );
 }
 
-export function Workspace({ project, job, usual, run }: { project: Project; job: Job | null; usual: number | null; run: Run }) {
+export function Workspace({ project, state, job, usual, run }: { project: Project; state: State; job: Job | null; usual: number | null; run: Run }) {
   const latest = project.versions.at(-1)!;
   const [chosen, setChosen] = useState<string | null>(null);
-  const [open, setOpen] = useState<"words" | "ratio" | "save" | null>(null);
+  const [open, setOpen] = useState<"words" | "ratio" | "save" | "style" | "voice" | null>(null);
+  const [subtitles, setSubtitles] = useState<string | null>(null);
   const [change, setChange] = useState("");
   const list = useRef<HTMLOListElement>(null);
   const count = project.versions.length;
-  useEffect(() => { setChosen(null); list.current?.lastElementChild?.scrollIntoView({ block: "nearest" }); }, [project.id, count]);
+  useEffect(() => { setChosen(null); setSubtitles(null); list.current?.lastElementChild?.scrollIntoView({ block: "nearest" }); }, [project.id, count]);
 
   const version = project.versions.find((v) => v.id === chosen) ?? latest;
   const working = job?.project === project.id && job.version === version.id && version.status === "working";
@@ -129,7 +187,7 @@ export function Workspace({ project, job, usual, run }: { project: Project; job:
             <li key={v.id}>
               <button type="button" aria-current={v.id === version.id} onClick={() => setChosen(v.id)}>
                 <span className="request">{v.request}</span>
-                <small>{v.status === "working" ? "Making it now" : v.status === "done" ? `Version ${i + 1}, ready in ${clock(v.took ?? 0)}` : v.status === "stopped" ? "Stopped" : "Didn't work"}</small>
+                <small>{v.status === "working" ? "Making it now" : v.status === "done" ? `Version ${i + 1}, ready in ${clock(v.took ?? 0)}` : v.status === "stopped" ? "Stopped" : v.status === "plan" ? "Waiting for you" : "Didn't work"}</small>
               </button>
             </li>
           ))}
@@ -150,17 +208,22 @@ export function Workspace({ project, job, usual, run }: { project: Project; job:
 
       <section className="stage" aria-label="Video">
         {working && job ? <Working job={job} shape={version.shape} usual={version.kind === "new" || version.kind === "retry" ? usual : null} />
-          : version.video ? <video key={version.id} className="screen" src={videoUrl(project.id, version.id)} controls autoPlay loop muted playsInline />
+          : version.status === "plan" ? <PlanEditor key={version.id} project={project} version={version} busy={busy} run={run} />
+          : version.video ? <video key={version.id} className="screen" src={videoUrl(project.id, version.id)} controls autoPlay loop={!version.voice} muted={!version.voice} playsInline />
           : <div className="screen empty"><p>{version.message ?? "There is no video here."}</p>
               <button type="button" className="main" disabled={busy} onClick={again}>Try again</button></div>}
         {version.video && <p className="where">Saved as <strong>{version.video.split("/").at(-1)}</strong></p>}
         {version.video && version.message && <p className="note">{version.message}</p>}
-        <Storyboard plan={working && job ? job.plan : version.plan} working={working} />
+        {subtitles && version.video && <p className="note" role="status"><strong>{subtitles}</strong> is in the output folder. YouTube accepts this file as subtitles.</p>}
+        {version.status !== "plan" && <Storyboard plan={working && job ? job.plan : version.plan} working={working} />}
         {version.video && (
           <div className="actions">
             <button type="button" className="main" onClick={() => run(() => api.showOutput(project.id))}>Open output folder</button>
             <button type="button" disabled={busy || !version.texts.length} onClick={() => setOpen("words")}>Edit words</button>
-            <button type="button" disabled={busy} onClick={() => setOpen("ratio")}>Change ratio</button>
+            <button type="button" disabled={busy} onClick={() => setOpen("ratio")}>Ratio</button>
+            <button type="button" disabled={busy} onClick={() => setOpen("style")}>Style</button>
+            <button type="button" disabled={busy} onClick={() => setOpen("voice")}>Voice</button>
+            <button type="button" onClick={() => run(async () => setSubtitles((await api.subtitles(project.id, version.id)).name))}>Subtitles</button>
             <button type="button" disabled={busy} onClick={() => setOpen("save")}>Other quality</button>
             <button type="button" disabled={busy} onClick={again}>Try another version</button>
           </div>
@@ -170,6 +233,8 @@ export function Workspace({ project, job, usual, run }: { project: Project; job:
 
       {open === "words" && <WordsDialog project={project} version={version} run={run} onClose={() => setOpen(null)} />}
       {open === "ratio" && <RatioDialog project={project} version={version} run={run} onClose={() => setOpen(null)} />}
+      {open === "style" && <StyleDialog project={project} version={version} run={run} onClose={() => setOpen(null)} />}
+      {open === "voice" && <VoiceDialog project={project} version={version} state={state} run={run} onClose={() => setOpen(null)} />}
       {open === "save" && <SaveDialog project={project} version={version} run={run} onClose={() => setOpen(null)} />}
     </main>
   );

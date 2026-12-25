@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { api, gigabytes, shortPath, type NewPicture, type NewVideo, type State } from "./api";
+import { StylePicker, VoicePicker } from "./Look";
 import { Pictures } from "./Pictures";
 import { RatioPicker } from "./RatioPicker";
 
@@ -16,7 +17,7 @@ const QUALITIES = [["480p", "Low"], ["720p", "Medium"], ["1080p", "High"]] as co
 function FirstModel({ state, onModel }: { state: State; onModel: () => void }) {
   const { download } = state;
   const best = state.models.find((m) => m.recommended) ?? state.models[0]!;
-  const loading = state.models.find((m) => m.id === download?.id);
+  const loading = state.models.find((m) => m.id === download?.id);  // not the voice
   const [problem, setProblem] = useState("");
   const start = (id: string) => { setProblem(""); api.downloadModel(id).catch((e: Error) => setProblem(e.message)); };
   if (download && loading && !download.error) {
@@ -58,7 +59,10 @@ export function Home({ state, busy, ready, modelName, place, onModel, onPlace, o
   const [seconds, setSeconds] = useState(20);
   const [quality, setQuality] = useState("720p");
   const [pictures, setPictures] = useState<NewPicture[]>([]);
-  const submit = (e: FormEvent) => { e.preventDefault(); if (prompt.trim() && !busy && ready) onMake({ prompt, name, shape, seconds, quality, pictures }); };
+  const [style, setStyle] = useState("night");
+  const [voice, setVoice] = useState("");
+  const [checkPlan, setCheckPlan] = useState(false);
+  const submit = (e: FormEvent) => { e.preventDefault(); if (prompt.trim() && !busy && ready) onMake({ prompt, name, shape, seconds, quality, pictures, style, voice, check_plan: checkPlan }); };
 
   return (
     <main className="home">
@@ -74,39 +78,48 @@ export function Home({ state, busy, ready, modelName, place, onModel, onPlace, o
         <Pictures items={pictures.map((p) => ({ ...p, src: p.data }))} onRemove={(i) => setPictures(pictures.filter((_, j) => j !== i))}
           onAdd={async (p) => { setPictures([...pictures, p]); return true; }} />
         <RatioPicker value={shape} onChange={setShape} />
+        <StylePicker value={style} onChange={setStyle} />
         <div className="pair">
-          <fieldset>
-            <legend>Length in seconds</legend>
-            <div className="options">
-              {LENGTHS.map((s) => <button key={s} type="button" aria-pressed={seconds === s} onClick={() => setSeconds(s)}>{s}</button>)}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>Quality</legend>
-            <div className="options">
-              {QUALITIES.map(([q, label]) => (
-                <button key={q} type="button" aria-pressed={quality === q} onClick={() => setQuality(q)}><span>{label} <small>{q}</small></span></button>
-              ))}
-            </div>
-          </fieldset>
-        </div>
-        <div className="pair">
-          <div>
-            <label htmlFor="name">Project name</label>
-            <input id="name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Same as your idea" />
-          </div>
-          <div>
-            <span className="label" id="place-label">Project folder</span>
-            <div className="line">
-              <span className="place" title={place}>{shortPath(place)}</span>
-              <button type="button" onClick={onPlace} aria-describedby="place-label">Change</button>
-            </div>
-          </div>
+          <VoicePicker state={state} value={voice} onChange={setVoice} />
+          <label className="check"><input type="checkbox" checked={checkPlan} onChange={(e) => setCheckPlan(e.target.checked)} />
+            <span>Show me the storyboard first <small>You can change it before the video is made.</small></span></label>
         </div>
         <div className="go">
           <button type="submit" className="main" disabled={!ready || busy || !prompt.trim()}>Make video</button>
           {ready ? <button type="button" className="plain" onClick={onModel}>Model: {modelName}</button> : <span>Ready as soon as the model is downloaded.</span>}
         </div>
+        <details className="more">
+          <summary>More options <small>{seconds} seconds, {QUALITIES.find(([q]) => q === quality)?.[1].toLowerCase()} quality, saved in {shortPath(place)}</small></summary>
+          <div className="pair">
+            <fieldset>
+              <legend>Length in seconds</legend>
+              <div className="options">
+                {LENGTHS.map((s) => <button key={s} type="button" aria-pressed={seconds === s} onClick={() => setSeconds(s)}>{s}</button>)}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Quality</legend>
+              <div className="options">
+                {QUALITIES.map(([q, label]) => (
+                  <button key={q} type="button" aria-pressed={quality === q} onClick={() => setQuality(q)}><span>{label} <small>{q}</small></span></button>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+          <div className="pair">
+            <div>
+              <label htmlFor="name">Project name</label>
+              <input id="name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Same as your idea" />
+            </div>
+            <div>
+              <span className="label" id="place-label">Project folder</span>
+              <div className="line">
+                <span className="place" title={place}>{shortPath(place)}</span>
+                <button type="button" onClick={onPlace} aria-describedby="place-label">Change</button>
+              </div>
+            </div>
+          </div>
+        </details>
         {busy && <p>Another video is being made right now. You can start this one when it is done.</p>}
       </form>
     </main>

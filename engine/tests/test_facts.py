@@ -1,10 +1,12 @@
 """Captions and formulas are compared with the picture. Every wrong sentence here comes from a real video."""
 
 import pytest
-from clawkit import GREEN, RED, atom, config, funnel, graph, known, machine, outcomes, pairs, set_shape, spin
+from clawkit import GREEN, RED, atom, bars, config, funnel, graph, known, machine, outcomes, pairs, pie, set_shape, spin
+from clawkit.geometry import text_of
 from clawkit.layout import SHAPES, fit, regions
 from test_parts import Fake
-from worker.facts import find_wrong, value_of, wrong_sums
+from generator.texts import correct_numbers
+from worker.facts import corrections, find_wrong, value_of, wrong_sums
 from worker.inspector import find_problems
 
 
@@ -138,3 +140,53 @@ def test_a_curve_stops_at_the_edge_of_the_graph():
     assert g.axes.p2c(steep.get_corner([1, 1, 0]))[:2] == pytest.approx([5, 10], abs=0.02)
     hyperbola = graph(lambda x: 1 / x if x else float("inf"), x_range=(-3, 3), y_range=(-4, 4))
     assert len(hyperbola.curve.get_subpaths()) == 2
+
+
+@pytest.mark.parametrize("sentence, wrong", [
+    ("Sleep is the biggest part.", 1), ("Free time is the biggest slice.", 0), ("Sport is the smallest slice.", 0), ("Work is the smallest.", 1),
+    ("Sleep is the second biggest part.", 0), ("Sport takes the least time.", 0), ("The biggest part is fun.", 0), ("I spend 56 hours sleeping each week.", 0),
+])
+def test_captions_about_the_largest_and_smallest(sentence, wrong):
+    bars({"Work": 40, "Sleep": 56, "Sport": 14, "Free time": 58})
+    assert len(find_wrong([sentence], [], known.things)) == wrong
+
+
+@pytest.mark.parametrize("sentence, wrong", [
+    ("Two electrons fill the outer shell.", 1), ("Both electrons are in the outer shell, making oxygen highly reactive.", 1), ("The outer shell has 6 electrons.", 0),
+    ("It needs two more electrons in the outer shell.", 0), ("The inner shell has 2 electrons and the outer shell 6.", 0),
+])
+def test_captions_about_the_outer_shell(sentence, wrong):
+    atom("oxygen")
+    assert len(find_wrong([sentence], [], known.things)) == wrong
+
+
+def test_simple_sums_are_corrected_without_the_model():
+    assert corrections(["40 + 56 + 14 + 58 = 178"]) == [("178", "168")]
+    assert corrections([r"\frac{6}{36} = \frac{1}{6}", "x = 178", r"900 \div 300 = 3", "2 = 3", r"\frac{1}{3} = 1"]) == []
+    code = 'self.show(formula("40", "+", "58", "=", "178"))\nself.say("That adds up to 178 hours, not 1178 or 178.5.")\nx = 178\n'
+    assert correct_numbers(code, [("178", "168")]) == code.replace('"178"', '"168"').replace("to 178 hours", "to 168 hours")
+
+
+def test_numbers_look_like_people_write_them():
+    g = graph(lambda x: 5 * x, x_range=(0, 12))
+    cross = g.meet(lambda x: 30)
+    assert f"{cross.x:.1f} {cross.y:.2f} {cross.x}" == "6 30 6"
+    assert [text_of(t) for t in pie({"Work": 40, "Sleep": 56, "Sport": 14, "Free": 58}).labels] == ["Work 24%", "Sleep 33%", "Sport 8%", "Free 35%"]
+
+
+def test_a_caterpillar_is_not_a_person():
+    from clawkit import icons, stick_figure
+    if not icons._all():
+        pytest.skip("the drawings are not installed")
+    with pytest.raises(ValueError, match='icon\\("caterpillar"\\)'):
+        stick_figure("caterpillar")
+    assert stick_figure("Ana") and stick_figure("doctor") and stick_figure()
+
+
+def test_supply_and_demand_cannot_be_swapped():
+    g = graph(lambda x: 1 + x / 2, x_range=(0, 10), x_label="quantity", y_label="price", name="demand")
+    g.add_curve(lambda x: 4 - x / 2, name="supply")
+    assert len(set(find_wrong(["The upward sloping line is the demand curve."], [], known.things))) == 2
+    known.forget()
+    market()
+    assert find_wrong(["Any caption."], [], known.things) == []

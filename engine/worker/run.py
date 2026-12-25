@@ -62,7 +62,9 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
 
     checking = job["action"] == "check"
     clawkit.set_shape(job.get("shape", "16:9"), job.get("quality", "480p"), job.get("fps", 30))
+    clawkit.use_style(job.get("style") or "night")
     clawkit.pictures.use(job.get("pictures") or {})
+    clawkit.known.speech[:] = job.get("speech") or []
     manim.Text.set_default(font=clawkit.theme.FONT)
     manim.config.media_dir = str(work / "media")  # never shared: Manim's caches are not safe across processes
     manim.config.verbosity = "ERROR"
@@ -89,6 +91,7 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
     scene.render()
     duration = float(scene.time)
     result = {"ok": True, "scene": name, "duration": round(duration, 2), "issues": inspector.report(duration)}
+    result["corrections"] = inspector.corrections
     result["said"] = getattr(scene, "claw_said", [])
     if not checking:
         result["video"] = str(scene.renderer.file_writer.movie_file_path)

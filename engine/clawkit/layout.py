@@ -82,6 +82,19 @@ def regions() -> dict[str, Region]:
     return parts
 
 
+def building_area() -> Region:
+    """The space a new picture will get: the main area, or the half next to a person who presents it."""
+    from . import known
+
+    return regions()["right" if known.presenter else "main"]
+
+
+def runs_across() -> bool:
+    """True if things in a row should go from left to right here."""
+    area = building_area()
+    return is_wide() and area.width > area.height * 1.6
+
+
 def fit(mob: Mobject, region: Region, grow: bool = False) -> Mobject:
     """Shrink (or grow) to the region, then centre in it."""
     if mob.width > 0 or mob.height > 0:

@@ -7,7 +7,7 @@ from clawkit import *
 class Video(ClawScene):
     def construct(self):
         self.title("Plant a tree in 4 steps")
-        way = self.show(steps(["Dig a hole", "Put in the tree", "Fill in the soil", "Water it"]))
+        way = self.show(steps(["Dig a hole", "Put in the tree", "Fill in the soil", "Water it"], icons=["tool", "plant", "tree", "water"]))
         texts = ["Make it twice as wide as the roots.", "Keep the trunk straight.", "Press the soil down gently.", "Give it a full bucket of water."]
         for step, sentence in zip(way, texts):
             self.play(step.animate.set_fill(GREEN, 0.9))

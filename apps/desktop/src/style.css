@@ -24,7 +24,7 @@ h2 { font-size: 1.3rem; font-weight: 650; }
 small { color: var(--soft); font-size: 0.85rem; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-button, input, textarea { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: 1.5px solid var(--line); background: var(--sheet); border-radius: 8px; padding: 0.5rem 0.9rem; min-height: 2.6rem; }
 button:hover:not(:disabled) { border-color: var(--ink); }
 button:disabled { opacity: 0.5; cursor: default; }
@@ -33,7 +33,7 @@ button.main { background: var(--chalk); border-color: var(--chalk); color: var(-
 button.main:hover:not(:disabled) { background: #ffc233; }
 button.plain { background: none; border-color: transparent; text-decoration: underline; text-underline-offset: 3px; padding-inline: 0.4rem; }
 :focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
-input, textarea { width: 100%; background: var(--sheet); border: 1.5px solid var(--line); border-radius: 8px; padding: 0.6rem 0.8rem; resize: none; }
+input, textarea, select { width: 100%; background: var(--sheet); border: 1.5px solid var(--line); border-radius: 8px; padding: 0.6rem 0.8rem; resize: none; }
 ::placeholder { color: var(--soft); opacity: 1; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend, .label, form label { font-weight: 600; padding: 0; margin-bottom: 0.4rem; }
@@ -125,6 +125,20 @@ summary { cursor: pointer; }
 .words label span { color: var(--soft); font-weight: 400; }
 .words input { font-weight: 400; }
 .words .main { justify-self: start; }
+
+.styles svg { width: 3rem; flex: none; border-radius: 3px; }
+.voice .download { margin: 0; }
+.voice .hint, .check small { color: var(--soft); font-size: 0.95rem; font-weight: 400; }
+.pair .check { display: flex; align-items: flex-start; gap: 0.7rem; margin: 0; align-self: end; cursor: pointer; padding-bottom: 0.4rem; }
+.home .check input { width: 1.35rem; height: 1.35rem; flex: none; margin: 0.1rem 0 0; accent-color: var(--mark); }
+.check small { display: block; }
+.more[open] { display: grid; gap: 1.15rem; }
+.more summary { font-weight: 600; }
+.more summary small { font-weight: 400; margin-left: 0.5rem; }
+.plan { width: min(100%, 44rem); display: grid; gap: 1rem; background: var(--sheet); border: 1.5px solid var(--line); border-radius: 14px; padding: 1.6rem; }
+.plan ol { display: grid; gap: 0.7rem; counter-reset: step; }
+.plan li { counter-increment: step; display: grid; grid-template-columns: 1.6rem 1fr auto; gap: 0.5rem; align-items: center; }
+.plan li::before { content: counter(step); font-weight: 650; font-size: 1.2rem; color: var(--mark); }
 
 .pictures { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
 .pictures figure { margin: 0; display: grid; justify-items: center; gap: 0.15rem; }

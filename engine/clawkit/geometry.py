@@ -103,6 +103,12 @@ def collect(mob: Mobject, items: list[Item], in_axes: bool, in_plane: bool) -> N
             letter = max(float(np.ptp(m.points[:, 1])) for m in members)
             items.append(Item("tick" if in_axes else "text", text_of(mob)[:40], _bounds(members), letter, order=len(items), mob=mob))
         return
+    if hasattr(mob, "claw_icon"):  # one drawing, however many shapes it is made of
+        members = [m for m in mob.get_family() if is_visible(m)]
+        if members:
+            largest = max(members, key=lambda m: m.width * m.height)
+            items.append(Item("shape", f"{mob.claw_icon} picture", _bounds(members), order=len(items), mob=largest))
+        return
     in_plane = in_plane or isinstance(mob, NumberPlane)
     in_axes = in_axes or isinstance(mob, (Axes, NumberLine))
     if is_visible(mob) and not in_plane:

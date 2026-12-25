@@ -137,6 +137,7 @@ class Handler(BaseHTTPRequestHandler):
         limit = 40_000_000 if re.fullmatch(r"/api/projects(/\w+/pictures)?", urlparse(self.path).path) else 100_000  # room for pictures
         if not self._allowed() or length > limit or not (self.headers.get("Content-Type") or "").startswith("application/json"):
             self.close_connection = True
+            self.rfile.read(min(length, 200_000))  # hanging up in the middle would hide the answer
             self._send(403, b"Not allowed.", "text/plain")
             return
         body = self.rfile.read(length)
@@ -146,14 +147,19 @@ class Handler(BaseHTTPRequestHandler):
         studio, answer = self.studio, {}
         if path == "/api/projects":
             answer = {"id": studio.create(str(data.get("prompt", "")), str(data.get("shape", "16:9")), int(data.get("seconds", 20)), str(data.get("name", "")),
-                                          str(data.get("quality", "720p")), data.get("pictures") or [])}
+                                          str(data.get("quality", "720p")), data.get("pictures") or [], str(data.get("style") or "night"),
+                                          str(data.get("voice") or ""), bool(data.get("check_plan")))}
         elif match := re.fullmatch(r"/api/projects/(\w+)/pictures", path):
             studio.add_picture(match[1], data)
-        elif match := re.fullmatch(r"/api/projects/(\w+)/(versions|save|forget|show)", path):
+        elif match := re.fullmatch(r"/api/projects/(\w+)/(versions|save|forget|show|plan|subtitles)", path):
             project = match[1]
             if match[2] == "versions":
                 studio.add_version(project, str(data.get("kind")), data.get("base"), text=data.get("text", ""),
-                                   shape=data.get("shape", ""), changes=data.get("changes", {}))
+                                   shape=data.get("shape", ""), changes=data.get("changes", {}), style=data.get("style", ""), voice=data.get("voice", ""))
+            elif match[2] == "plan":
+                studio.continue_plan(project, str(data.get("version")), list(data.get("plan") or []))
+            elif match[2] == "subtitles":
+                answer = studio.subtitles(project, str(data.get("version")))
             elif match[2] == "save":
                 answer = studio.save(project, str(data.get("version")), str(data.get("quality")), int(data.get("fps", 30)))
             elif match[2] == "show":
@@ -170,6 +176,8 @@ class Handler(BaseHTTPRequestHandler):
             studio.choose_model(str(data.get("id")))
         elif path == "/api/models/download":
             studio.download_model(str(data.get("id")))
+        elif path == "/api/voice/download":
+            studio.download_voice()
         elif path == "/api/models/stop":
             studio.stop_download()
         elif path == "/api/models/add":

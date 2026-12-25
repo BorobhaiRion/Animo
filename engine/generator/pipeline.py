@@ -9,11 +9,13 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from . import recipes
+from . import recipes, voice as voices
 from .hints import hint_for
 from .llm import ROOT, RUNTIME, LocalModel
 from .mend import mend
+from .models import ModelError
 from .process import Cancel, Child
+from .texts import correct_numbers
 
 ENGINE = ROOT / "engine"
 PROMPTS = ROOT / "prompts"
@@ -83,6 +85,9 @@ class Result:
     video: str | None
     render_seconds: float
     total_seconds: float
+    said: list = field(default_factory=list)  # every sentence with its start time in the finished video
+    duration: float = 0
+    note: str | None = None  # something the user should know about a video that did work
 
     def to_json(self) -> dict:
         data = asdict(self)
@@ -188,18 +193,39 @@ def _missing(code: str, prompt: str, pictures: list[dict]) -> list[dict]:
     return [{"kind": kind, "message": message, "time": 0, "line": None} for kind, message in found]
 
 
+def add_voice(said: list[dict], voice: str, out: Path, cancel: Cancel | None = None) -> tuple[list[dict], str | None]:
+    """The spoken captions. If the voice fails, the video is made without sound and a note says so."""
+    try:
+        return voices.speech_for(said, voice, out, cancel), None
+    except (ModelError, OSError, ValueError):
+        return [], "The voice didn't work this time, so this video has no sound."
+
+
 def _messages(attempt: Attempt) -> list[str]:
     return sorted(issue["message"] for issue in attempt.issues)
 
 
+def write_plan(model: LocalModel, prompt: str, shape: str = "16:9", seconds: int = 20, seed: int = 0, pictures: list[dict] | None = None,
+               cancel: Cancel | None = None, on_plan: Callable[[list[str]], None] = lambda lines: None) -> list[str]:
+    """Only the storyboard, so that people can change it before the video is made."""
+    pictures = pictures or []
+    messages = load_messages("kit", shape, prompt, people=any(p["use"] == "head" for p in pictures))
+    messages.append({"role": "user", "content": f"{prompt} ({shape} video, about {seconds} seconds){describe_pictures(pictures)}\n\n"
+                     "First write only the plan: 3 to 5 comment lines like # 1. ... with one idea each. No code yet."})
+    reply = model.chat(messages, seed=seed, temperature=0.3, max_tokens=220, cancel=cancel, on_text=lambda text: on_plan(plan_lines(text)))
+    return plan_lines(reply.text + "\n")[:6]
+
+
 def make_video(model: LocalModel, prompt: str, out: Path, method: str = "kit", shape: str = "16:9", seconds: int = 20,
                quality: str = "480p", fps: int = 30, seed: int = 0, repairs: int = 3, render: bool = True,
-               previous: str | None = None, change: str | None = None, pictures: list[dict] | None = None, cancel: Cancel | None = None,
+               previous: str | None = None, change: str | None = None, pictures: list[dict] | None = None, style: str = "night", voice: str = "",
+               plan: list[str] | None = None, cancel: Cancel | None = None,
                on_step: Callable[[str], None] = lambda message: None,
                on_plan: Callable[[list[str]], None] = lambda lines: None) -> Result:
     """Make a video from a prompt. With ``previous`` and ``change``, edit an earlier scene instead.
 
     ``pictures`` are pictures the user added: {"name": "me", "use": "head" or "picture", "path": file}.
+    ``plan`` is a storyboard the user has checked, ``voice`` reads the captions aloud, ``style`` sets the colours.
     """
     started = time.monotonic()
     out = out.resolve()  # the worker runs in another folder
@@ -208,7 +234,8 @@ def make_video(model: LocalModel, prompt: str, out: Path, method: str = "kit", s
     files = {p["name"]: str(p["path"]) for p in pictures}
     base = load_messages(method, shape, prompt, people=any(p["use"] == "head" for p in pictures))
     shown = [m["content"] for m in base if m["role"] == "assistant"]
-    base.append({"role": "user", "content": f"{prompt} ({shape} video, about {seconds} seconds){describe_pictures(pictures)}"})
+    base.append({"role": "user", "content": f"{prompt} ({shape} video, about {seconds} seconds){describe_pictures(pictures)}"
+                 + ("\n\nUse exactly this plan, with one part of the video for each line:\n" + "\n".join(f"# {i}. {line}" for i, line in enumerate(plan, 1)) if plan else "")})
     if previous and change:
         base += [{"role": "assistant", "content": f"```python\n{previous}```"},
                  {"role": "user", "content": f"Change this: {change}\nKeep everything else the same. Reply with the complete Python code block only."}]
@@ -229,9 +256,14 @@ def make_video(model: LocalModel, prompt: str, out: Path, method: str = "kit", s
         if attempt.error is None:
             on_step("Checking the layout")
             work = out / f"try{number}"
-            result = run_worker({"action": "check", "code": attempt.code, "shape": shape, "seed": seed, "pictures": files}, work, 60, cancel)
+            result = run_worker({"action": "check", "code": attempt.code, "shape": shape, "seed": seed, "pictures": files, "style": style}, work, 60, cancel)
             attempt.ok, attempt.error = result["ok"], result.get("error")
             attempt.issues, attempt.duration = result.get("issues", []), result.get("duration", 0)
+            if attempt.ok and result.get("corrections"):  # 40 + 56 = 98 needs no model, only the right number
+                fixed = correct_numbers(attempt.code, result["corrections"])
+                again = run_worker({"action": "check", "code": fixed, "shape": shape, "seed": seed, "pictures": files, "style": style}, work, 60, cancel)
+                if again["ok"] and len(again.get("issues", [])) < len(attempt.issues):
+                    attempt.code, attempt.issues, result = fixed, again["issues"], again
             attempt.said = result.get("said", [])
             if attempt.ok and method == "kit" and change is None:
                 attempt.issues = attempt.issues + _missing(attempt.code, prompt, pictures)
@@ -260,23 +292,28 @@ def make_video(model: LocalModel, prompt: str, out: Path, method: str = "kit", s
         except json.JSONDecodeError as error:  # cut off in the middle
             attempt = Attempt(reply.text, error=f"This is not valid JSON: {error}", simple=True)
         else:
-            result = run_worker({"action": "check", "code": attempt.code, "shape": shape, "seed": seed}, out / "simple", 60, cancel)
+            result = run_worker({"action": "check", "code": attempt.code, "shape": shape, "seed": seed, "style": style}, out / "simple", 60, cancel)
+            attempt.said = result.get("said", [])
             attempt.ok, attempt.error = result["ok"], result.get("error")
             attempt.issues, attempt.duration, attempt.check_seconds = result.get("issues", []), result.get("duration", 0), result["seconds"]
         attempt.model_seconds, attempt.tokens = round(reply.seconds, 1), reply.tokens
         attempts.append(attempt)
 
     best = min(range(len(attempts)), key=lambda i: (attempts[i].cost, i))
-    video, render_seconds = None, 0.0
+    video, render_seconds, result, speech, note = None, 0.0, {}, [], None
     if render and attempts[best].ok:
+        if voice:
+            on_step("Speaking the text")
+            speech, note = add_voice(attempts[best].said, voice, out / "speech", cancel)
         on_step("Making the video")
-        result = run_worker({"action": "render", "code": attempts[best].code, "shape": shape, "quality": quality, "pictures": files,
+        result = run_worker({"action": "render", "code": attempts[best].code, "shape": shape, "quality": quality, "pictures": files, "style": style, "speech": speech,
                              "fps": fps, "seed": seed}, out / "render", 600, cancel)
         render_seconds = result["seconds"]
         video = result.get("video")
         if not result["ok"]:
             attempts[best].error = result["error"]
-    final = Result(method, model.id, attempts, best, video, render_seconds, round(time.monotonic() - started, 1))
+    final = Result(method, model.id, attempts, best, video, render_seconds, round(time.monotonic() - started, 1),
+                   result.get("said", []), result.get("duration", 0), note)
     (out / "scene.py").write_text(attempts[best].code, "utf-8")
     (out / "result.json").write_text(json.dumps(final.to_json(), ensure_ascii=False, indent=1), "utf-8")
     return final

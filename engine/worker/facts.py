@@ -120,7 +120,10 @@ def _trend(sentence: str, graph) -> list[str]:
                 if re.search(rf"\b{word}\b{gap}\b(?:{words})\b", sentence, re.I) or re.search(rf"\b(?:{words})\b{gap}\bis (?:the )?{word}\b", sentence, re.I)}
         a, b = (float(function(x)) for x in graph.x_range)
         actual = (b > a) - (b < a)
-        if len(said) == 1 and actual and actual not in said:
+        by_nature = {"demand": -1, "supply": 1}.get(name.lower())  # true in every textbook, and small models mix them up
+        if by_nature and actual and actual != by_nature:
+            found.append(f'The curve "{name}" goes {"up" if actual > 0 else "down"}, but {name} always goes {"up" if by_nature > 0 else "down"}. Swap the two curves and correct the captions.')
+        elif len(said) == 1 and actual and actual not in said:
             found.append(f'"{sentence}" is wrong: the curve "{name}" goes {"up" if actual > 0 else "down"} in the picture. Correct the curve or its name.')
     return found
 
@@ -136,6 +139,30 @@ def _counts(sentence: str, facts: dict[str, set]) -> list[str]:
     return found
 
 
+_MOST, _LEAST = r"biggest|largest|highest|most|greatest|longest|best|top", r"smallest|lowest|least|fewest|shortest|worst"
+
+
+def _extremes(sentence: str, data: dict[str, float]) -> list[str]:
+    """"Sleep is the biggest part" has to be true for the chart."""
+    named = [k for k in data if re.search(rf"\b{re.escape(k.lower())}", sentence.lower())]
+    said = re.search(rf"\b(?:is|was|are|were|has|had|takes?|gets?|got|sold|sells)\b[^.]{{0,20}}?\bthe ({_MOST}|{_LEAST})\b", sentence, re.I)
+    if len(named) != 1 or not said or re.search(r"second|third|\bnot\b|after|than|except", sentence, re.I):
+        return []
+    most = bool(re.fullmatch(_MOST, said[1], re.I))
+    right = (max if most else min)(data, key=data.get)
+    if data[named[0]] == data[right]:
+        return []
+    return [f'"{sentence}" is wrong. In the chart, {right} is the {said[1]} with {data[right]:g}, and {named[0]} has {data[named[0]]:g}.']
+
+
+def _outer_shell(sentence: str, outer: int) -> list[str]:
+    said = re.search(rf"\b({_COUNT}|both)\s+(?:[a-z]+\s+){{0,2}}electrons?\b", sentence, re.I)
+    if not said or not re.search(r"outer|valence|last shell", sentence, re.I) or re.search(r"inner|first shell|need|more|gain|lose|shar", sentence, re.I):
+        return []
+    count = 2 if said[1].lower() == "both" else _amount(said[1])
+    return [] if count == outer else [f'"{sentence}" is wrong. The outer shell has {outer} electrons. Use the number from the atom: a.per_shell[-1].']
+
+
 def _chances(sentence: str, grid) -> list[str]:
     share = float(grid.claw_chance)
     said = [_amount(n) / 100 for n in re.findall(rf"{_NUMBER}\s*(?:%|percent)", sentence, flags=re.I)]
@@ -148,12 +175,26 @@ def _chances(sentence: str, grid) -> list[str]:
             "Use grid.chance, grid.percent and grid.formula."] if wrong else []
 
 
+def corrections(formulas: list[str]) -> list[tuple[str, str]]:
+    """Wrong results that can simply be replaced, such as 178 by 168 in 40 + 56 + 14 + 58 = 178."""
+    found = []
+    for line in (part for latex in formulas for part in latex.split(r"\\")):
+        sides = _sides(line)
+        if len(sides) >= 2 and re.search(r"[<>≠]", line) is None and re.search(r"[+\-*/]|frac|cdot|times|div|\^", sides[0][0]):
+            result, right = sides[-1][0], sides[0][1]
+            if re.fullmatch(r"\d+", result) and right > 0 and float(right).is_integer() and float(result) != right:
+                found.append((result, f"{right:.0f}"))
+    return found
+
+
 def find_wrong(sentences: list[str], formulas: list[str], things: list) -> list[str]:
     """Everything that contradicts the pictures or plain arithmetic. The messages tell the model what is right."""
     found = [message for latex in formulas for message in wrong_sums(latex)]
     dots = [t for t in things if getattr(t, "claw_crossing", False)]
     graphs = [t for t in things if hasattr(t, "named") and t.named]
     grids = [t for t in things if getattr(t, "claw_chance", None) is not None]
+    charts = [t for t in things if getattr(t, "claw_data", None)]
+    atoms = [t for t in things if hasattr(t, "claw_outer")]
     facts: dict[str, set] = {}
     for thing in things:
         for noun, allowed in getattr(thing, "claw_facts", {}).items():
@@ -163,6 +204,8 @@ def find_wrong(sentences: list[str], formulas: list[str], things: list) -> list[
         found += _crossing(sentence, dots[-1]) if dots else []
         found += _trend(sentence, graphs[-1]) if graphs else []
         found += _counts(sentence, facts)
+        found += _extremes(sentence, charts[-1].claw_data) if charts else []
+        found += _outer_shell(sentence, atoms[-1].claw_outer) if len(atoms) == 1 else []
         found += _chances(sentence, grids[-1]) if len(grids) == 1 else []
     if len(grids) == 1:
         for latex in formulas:

@@ -15,8 +15,8 @@ from manim import DOWN, LEFT, RIGHT, TAU, UP, Animation, Circle, Dot, Line, Math
 
 from . import theme
 from .known import remember
-from .layout import fit, is_wide, regions, wrapped_text
-from .parts import Listed, Worded, _accent, _number, ball, box, connect, formula
+from .layout import building_area, fit, is_wide, runs_across, wrapped_text
+from .parts import Listed, Worded, _accent, _icons, _number, ball, box, connect, formula
 from .tidy import forgiving
 
 # Symbol, protons, neutrons of the most common kind, electrons per shell.
@@ -51,6 +51,7 @@ def atom(element, color=None) -> Listed:
     group.nucleus, group.shells, group.electrons = nucleus, rings, electrons
     group.protons, group.neutrons, group.electron_count, group.per_shell = protons, neutrons, protons, list(shells)
     group.claw_facts = {"electron": {protons, *shells, *itertools.accumulate(shells)}, "proton": {protons}, "neutron": {neutrons}, "shell": {len(shells)}}
+    group.claw_outer = shells[-1]
     return remember(group)
 
 
@@ -88,7 +89,7 @@ def spin(thing, turns: float = 1, run_time: float = 4) -> Spin:
 def funnel(data: dict, color=None) -> Listed:
     """Numbers that get smaller step by step, from {"Applied": 200, "Interviewed": 40, "Hired": 5}."""
     names, values = [str(k) for k in data], [float(v) for v in data.values()]
-    area, top = regions()["main"], max(values) or 1
+    area, top = building_area(), max(values) or 1
     widest = min(6.4, area.width * (0.5 if is_wide() else 0.62))
     widths = [max(0.5, widest * math.sqrt(max(v, 0) / top)) for v in values]  # the true proportions would make small steps invisible
     height = min(1.15, (area.height - 0.12 * len(values)) / max(1, len(values)))
@@ -127,19 +128,23 @@ def pairs(items, color=None) -> Listed:
 
 
 @forgiving
-def machine(inputs, name, outputs) -> VGroup:
+def machine(inputs, name, outputs, icons=None) -> VGroup:
     """What goes in, what does the work, what comes out: ``machine(["Fuel", "Air"], "Engine", ["Motion"])``."""
     sides = [[s] if isinstance(s, (str, Mobject)) else list(s) for s in (inputs, outputs)]
-    across = is_wide()
-    groups = [VGroup(*(s if isinstance(s, Mobject) else box(s, _accent(i + 3 * side), 2.7) for i, s in enumerate(things)))
+    across = runs_across()
+    low = building_area().height < 6.5 and not across  # little height, so drawings go beside the words
+    pictures = _icons([*sides[0], *sides[1]], icons)
+    pictures = [pictures[: len(sides[0])], pictures[len(sides[0]):]]
+    groups = [VGroup(*(s if isinstance(s, Mobject) else box(s, _accent(i + 3 * side), 2.7, icon=pictures[side][i], beside=low) for i, s in enumerate(things)))
               .arrange(DOWN if across else RIGHT, buff=0.35) for side, things in enumerate(sides)]
     middle = box(name, _accent(1), 2.7, 32)
-    VGroup(groups[0], middle, groups[1]).arrange(RIGHT if across else DOWN, buff=1.5 if across else 1.1)
+    VGroup(groups[0], middle, groups[1]).arrange(RIGHT if across else DOWN, buff=1.5 if across else 0.7 if low else 1.1)
     arrows_in = VGroup(*(connect(thing, middle) for thing in groups[0]))
     arrows_out = VGroup(*(connect(middle, thing) for thing in groups[1]))
     group = VGroup(groups[0], arrows_in, middle, arrows_out, groups[1])
     group.inputs, group.arrows_in, group.middle, group.arrows_out, group.outputs = group.submobjects
-    return group
+    group.claw_whole = True
+    return remember(group)
 
 
 @forgiving
@@ -156,7 +161,7 @@ def outcomes(*choices, value=None, hit=None) -> Listed:
     results = [combine(*parts) for parts in itertools.product(*choices)]
     if not 1 < len(results) <= 64:
         raise ValueError(f"This gives {len(results)} results. A grid can show 2 to 64.")
-    longest, area = max(len(str(r)) for r in results), regions()["main"]
+    longest, area = max(len(str(r)) for r in results), building_area()
     cells = VGroup(*(box(r, _accent(0), width=max(1.0, 0.32 * longest + 0.5), size=theme.BODY) for r in results))
     if len(choices) > 1 and len(choices[-1]) > 2:
         columns = len(choices[-1])  # one row for each first choice

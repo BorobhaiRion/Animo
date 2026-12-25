@@ -7,7 +7,7 @@ from clawkit import *
 class Video(ClawScene):
     def construct(self):
         self.title("Inside a car engine")
-        engine = fit_main(machine(["Fuel", "Air"], "Engine", ["Motion", "Exhaust gas"]))
+        engine = fit_main(machine(["Fuel", "Air"], "Engine", ["Motion", "Exhaust gas"], icons=["fuel", "wind", "car", "smoke"]))
         self.play(FadeIn(engine.middle))
         self.say("An engine burns fuel to make the car move.")
         self.play(FadeIn(engine.inputs), FadeIn(engine.arrows_in))

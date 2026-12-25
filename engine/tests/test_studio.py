@@ -281,3 +281,49 @@ def test_two_open_apps_do_not_lock_each_other_out(studio):
         c.request("GET", "/api/state", headers={"Cookie": "; ".join(jar)})
         assert c.getresponse().status == 200
         server.shutdown()
+
+
+def test_the_storyboard_can_be_changed_before_the_video(studio, monkeypatch):
+    monkeypatch.setattr(studio_module, "write_plan", lambda *a, on_plan, **k: on_plan(["One"]) or ["One", "Two"])
+    seen, make = [], studio_module.make_video
+    monkeypatch.setattr(studio_module, "make_video", lambda *a, **k: seen.append(k["plan"]) or make(*a, **k))
+    project = studio.create("Explain a circle", check_plan=True)
+    version = finish(studio, project)
+    assert version["status"] == "plan" and version["plan"] == ["One", "Two"] and not seen
+    with pytest.raises(UserError, match="at least one step"):
+        studio.continue_plan(project, "v1", ["  "])
+    studio.continue_plan(project, "v1", ["My  own step", "", "Two"])
+    version = finish(studio, project)
+    assert version["status"] == "done" and version["id"] == "v1" and seen == [["My own step", "Two"]]
+    assert len(studio.project(project)["versions"]) == 1
+    studio.add_version(project, "retry")
+    finish(studio, project)
+    assert seen[-1] == ["My own step", "Two"]  # trying again keeps the corrected storyboard
+
+
+def test_style_and_voice_make_new_versions_without_the_model(studio, monkeypatch):
+    jobs, worker = [], studio_module.run_worker
+    monkeypatch.setattr(studio_module, "run_worker", lambda job, *a, **k: jobs.append(job) or {**worker(job, *a, **k), "said": [{"line": 4, "kind": "say", "text": "Hi", "start": 1.0}]})
+    monkeypatch.setattr(studio_module, "add_voice", lambda said, voice, *a, **k: ([{"file": voice, "seconds": 1}], None) if voice else ([], None))
+    monkeypatch.setattr(studio_module.voice, "is_installed", lambda: True)
+    project = studio.create("Explain a circle", style="chalkboard")
+    finish(studio, project)
+    studio.add_version(project, "style", style="paper")
+    assert finish(studio, project)["style"] == "paper" and jobs[-1]["style"] == "paper"
+    studio.add_version(project, "voice", voice="bf_emma")
+    version = finish(studio, project)
+    assert (version["request"], version["style"], jobs[-1]["speech"][0]["file"]) == ("Read aloud by Emma", "paper", "bf_emma")
+    studio.add_version(project, "ratio", shape="1:1")
+    assert finish(studio, project)["voice"] == "bf_emma"  # a new ratio keeps the voice and the style
+    name = studio.subtitles(project, version["id"])["name"]
+    assert "Hi" in (Path(studio.project(project)["folder"]) / "output" / name).read_text("utf-8")
+    for bad in ({"kind": "style", "style": "neon"}, {"kind": "voice", "voice": "nobody"}):
+        with pytest.raises(UserError, match="from the list"):
+            studio.add_version(project, bad.pop("kind"), **bad)
+
+
+def test_a_voice_has_to_be_downloaded_first(studio, monkeypatch):
+    monkeypatch.setattr(studio_module.voice, "is_installed", lambda: False)
+    with pytest.raises(UserError, match="Download the voice first"):
+        studio.create("Explain a circle", speaker="af_heart")
+    assert studio.state()["voice"]["installed"] is False and studio.state()["projects"] == []

@@ -98,16 +98,11 @@ def add_own(link: str) -> dict:
     return model
 
 
-def download(model_id: str, on_progress: Callable[[int, int], None], cancel: Cancel) -> None:
-    """Download with resume, then verify. A stopped download continues next time."""
-    model = find(model_id)
-    target, size = FOLDER / model["file"], model["size"]
-    part = _part(model)
-    FOLDER.mkdir(parents=True, exist_ok=True)
+def fetch(url: str, target: Path, size: int, checksum: str, on_progress: Callable[[int], None], cancel: Cancel) -> None:
+    """Download one file with resume, then verify it. A stopped download continues next time."""
+    part = target.with_name(target.name + ".part")
+    target.parent.mkdir(parents=True, exist_ok=True)
     have = part.stat().st_size if part.exists() else 0
-    if shutil.disk_usage(FOLDER).free < size - have + 2 * 2**30:
-        raise ModelError(f"Not enough disk space. This model needs {size / 1e9:.1f} GB plus 2 GB spare.")
-    url = f"{HOST}/{model['repo']}/resolve/{model['revision']}/{model.get('path', model['file'])}"
     failures = 0
     while have < size:
         cancel.check()
@@ -118,7 +113,7 @@ def download(model_id: str, on_progress: Callable[[int, int], None], cancel: Can
                 while block := response.read(1 << 19):
                     f.write(block)
                     have += len(block)
-                    on_progress(have, size)
+                    on_progress(have)
                     cancel.check()
             failures = 0
         except (urllib.error.URLError, TimeoutError, ConnectionError):
@@ -130,7 +125,18 @@ def download(model_id: str, on_progress: Callable[[int, int], None], cancel: Can
         while block := f.read(1 << 22):
             digest.update(block)
             cancel.check()
-    if digest.hexdigest() != model["sha256"]:
+    if digest.hexdigest() != checksum:
         part.unlink()
         raise ModelError("The downloaded file is damaged. Please download it again.")
     part.replace(target)
+
+
+def download(model_id: str, on_progress: Callable[[int, int], None], cancel: Cancel) -> None:
+    model = find(model_id)
+    size, part = model["size"], _part(model)
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    have = part.stat().st_size if part.exists() else 0
+    if shutil.disk_usage(FOLDER).free < size - have + 2 * 2**30:
+        raise ModelError(f"Not enough disk space. This model needs {size / 1e9:.1f} GB plus 2 GB spare.")
+    url = f"{HOST}/{model['repo']}/resolve/{model['revision']}/{model.get('path', model['file'])}"
+    fetch(url, FOLDER / model["file"], size, model["sha256"], lambda done: on_progress(done, size), cancel)

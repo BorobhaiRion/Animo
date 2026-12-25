@@ -13,7 +13,7 @@ from manim import (
 from . import theme
 from .geometry import contrast, words_in
 from .known import remember
-from .layout import baseline, fit_picture, is_square, is_wide, regions, side_by_side, wrapped_text
+from .layout import baseline, building_area, fit_picture, is_square, is_wide, regions, runs_across, side_by_side, wrapped_text
 from .tidy import forgiving
 
 
@@ -25,6 +25,11 @@ def _number(value: float) -> str:
     return f"{value:,.0f}" if float(value).is_integer() else f"{value:,.4g}"
 
 
+def _share(percent: float) -> str:
+    """Percentages as people say them: 24 and not 23.81, but 0.4 and not 0."""
+    return _number(round(percent) if percent >= 1 or percent == 0 else round(percent, 1))
+
+
 class Value(float):
     """A number that looks right in a sentence: f"The price is {dot.y}." gives 6 and not 6.000000001."""
 
@@ -32,7 +37,8 @@ class Value(float):
         return _number(round(float(self), 2))
 
     def __format__(self, spec: str) -> str:
-        return format(float(self), spec) if spec else str(self)
+        """Whole numbers stay whole, even if the scene asks for {dot.x:.1f}."""
+        return format(float(self), spec) if spec and not round(float(self), 2).is_integer() else str(self)
 
 
 class Worded(VGroup):
@@ -54,7 +60,9 @@ class Worded(VGroup):
             return super().set_fill(color, opacity, family)
         # Mixed with the background instead of see-through, so a wire behind a box stays behind it.
         strength = solid.get_fill_opacity() if opacity is None else min(float(opacity), 1)
-        fill = interpolate_color(theme.BACKGROUND, ManimColor(color), strength)
+        if hasattr(self, "picture"):  # only a tint, or a green tree would vanish on a green box
+            strength *= 0.4
+        fill = interpolate_color(theme.PANEL if hasattr(self, "picture") else theme.BACKGROUND, ManimColor(color), strength)
         solid.set_fill(fill, 1)
         if self.words is not None and not self.outside:
             self.words.set_fill(max((theme.INK, theme.BACKGROUND), key=lambda ink: contrast(ink, fill)))
@@ -83,6 +91,7 @@ class Listed(VGroup):
     def __init__(self, items: VGroup, *parts: Mobject):
         super().__init__(*parts)
         self.items = items
+        remember(self)
 
     def __getitem__(self, index):
         return self.items[index]
@@ -97,7 +106,7 @@ class Listed(VGroup):
 @forgiving
 def text(content, size: float = theme.BODY, color=None, width: float | None = None) -> Mobject:
     """Text that wraps by itself."""
-    return wrapped_text(content, size, width or regions()["main"].width,
+    return wrapped_text(content, size, width or building_area().width,
                         color=color or theme.INK, font=theme.FONT)
 
 
@@ -112,23 +121,47 @@ def formula(*latex: str, size: float = 80, color=None) -> MathTex:
 
 
 @forgiving
-def box(content, color=None, width: float = 3.0, size: float = theme.SMALL) -> VGroup:
-    """Text inside a rounded box that is always big enough."""
+def box(content, color=None, width: float = 3.0, size: float = theme.SMALL, icon=None, beside: bool = False) -> VGroup:
+    """Text inside a rounded box that is always big enough. ``icon="sun"`` adds a colour drawing above the text, or ``beside`` it."""
+    from .icons import _draw, find
+
     color = color or _accent(0)
-    label = wrapped_text(content, size, width - 0.5, color=theme.INK, font=theme.FONT)
-    frame = RoundedRectangle(corner_radius=0.18, width=max(width, label.width + 0.5),
-                             height=max(1.0, label.height + 0.5), stroke_color=color, stroke_width=4,
+    found = find(icon) if icon else None
+    drawing = _draw(found, 0.75 if beside else min(1.1, 0.4 * width)) if found else None
+    room = drawing.width + 0.25 if drawing and beside else 0
+    label = wrapped_text(content, size, width - 0.5 - room, color=theme.INK, font=theme.FONT)
+    inner = max(label.height, drawing.height if drawing else 0) if beside else label.height + (drawing.height + 0.2 if drawing else 0)
+    frame = RoundedRectangle(corner_radius=0.18, width=max(width, label.width + 0.5 + room),
+                             height=max(1.0, inner + 0.5), stroke_color=color, stroke_width=4,
                              fill_color=theme.PANEL, fill_opacity=1)
     label.set_z_index(1)  # animating the frame would otherwise bring it in front of its own text
     group = Worded(frame, label.move_to(frame))
+    if drawing:
+        if beside:
+            drawing.next_to(frame.get_left(), RIGHT, buff=0.25)
+            label.set_x((drawing.get_right()[0] + frame.get_right()[0]) / 2)
+        else:
+            label.align_to(frame.get_bottom() + UP * 0.25, DOWN)
+            drawing.move_to([frame.get_x(), frame.get_top()[1] - 0.25 - drawing.height / 2, 0])
+        drawing.set_z_index(1)
+        group.add(drawing)
+        group.picture = drawing
     group.frame, group.label = frame, label
     return group
+
+
+def _icons(items, wanted) -> list:
+    """One drawing per item: the ones asked for, or obvious ones if every item has one."""
+    from .icons import for_all
+
+    wanted = list(wanted or [])
+    return (wanted + [None] * len(items))[: len(items)] if wanted else for_all(items)
 
 
 @forgiving
 def bullets(items, color=None, size: float = theme.BODY, width: float | None = None, gap: float = 0.42) -> VGroup:
     """A list. Rows line up on the left."""
-    width = width or regions()["main"].width * 0.9
+    width = width or building_area().width * 0.9
     rows = VGroup()
     for index, item in enumerate(items):
         body = wrapped_text(item, size, width - 0.6, align=LEFT, color=theme.INK, font=theme.FONT)
@@ -147,21 +180,25 @@ def bullets(items, color=None, size: float = theme.BODY, width: float | None = N
 
 
 @forgiving
-def steps(items, color=None) -> VGroup:
-    """Boxes joined by arrows, in order. Runs across wide videos and down tall ones."""
+def steps(items, color=None, icons=None) -> VGroup:
+    """Boxes joined by arrows, in order. Runs across wide videos and down tall ones. ``icons`` has one word per step."""
     items = list(items)
-    area = regions()["main"]
-    across = is_wide() and len(items) <= 5
+    icons = _icons(items, icons)
+    area = building_area()
+    across = runs_across() and len(items) <= 5
     gap = 0.75
     if across:
         width = min(3.4, (area.width - gap * (len(items) - 1)) / max(1, len(items)))
     else:
         width = area.width if is_square() else min(area.width, 6.2)
-    boxes = VGroup(*(box(item, color or _accent(i), width) for i, item in enumerate(items)))
+    boxes = VGroup(*(box(item, color or _accent(i), width, icon=icons[i], beside=not across) for i, item in enumerate(items)))
     if across:
         tallest = max(b.height for b in boxes)
         for b in boxes:
             b.frame.stretch_to_fit_height(tallest)
+            if hasattr(b, "picture"):  # pictures in one line, the words below them
+                b.picture.move_to([b.frame.get_x(), b.frame.get_top()[1] - 0.25 - b.picture.height / 2, 0])
+                b.label.move_to([b.frame.get_x(), (b.picture.get_bottom()[1] + b.frame.get_bottom()[1]) / 2, 0])
     boxes.arrange(RIGHT if across else DOWN, buff=gap if across else 0.45)
     arrows = VGroup(*(
         Arrow(a.get_right() if across else a.get_bottom(), b.get_left() if across else b.get_top(),
@@ -175,15 +212,20 @@ def steps(items, color=None) -> VGroup:
 
 
 @forgiving
-def cycle(items, color=None) -> VGroup:
-    """Boxes in a ring with arrows, for things that repeat."""
+def cycle(items, color=None, icons=None) -> VGroup:
+    """Boxes in a ring with arrows, for things that repeat. ``icons`` has one word per box."""
     items = list(items)
-    area = regions()["main"]
+    icons = _icons(items, icons)
+    area = building_area()
     count = len(items)
-    width = 2.7 if is_wide() else 2.2
-    rx, ry = min(4.2, (area.width - width) / 2), min(3.2, (area.height - 1.0) / 2)
+    low = area.height < 6.5 and not runs_across()  # little height, so drawings go beside the words
+    width = 2.7 if is_wide() or (low and any(icons)) else 2.2
+    boxes = VGroup(*(box(item, color or _accent(i), width, icon=icons[i], beside=low) for i, item in enumerate(items)))
+    tallest = max(b.height for b in boxes)
+    rx, ry = max(0.75 * width, min(4.2, (area.width - width) / 2)), max(0.95 * tallest, min(3.2, (area.height - tallest) / 2))
     points = [np.array([rx * math.sin(TAU * i / count), ry * math.cos(TAU * i / count), 0]) for i in range(count)]
-    boxes = VGroup(*(box(item, color or _accent(i), width).move_to(points[i]) for i, item in enumerate(items)))
+    for b, point in zip(boxes, points):
+        b.move_to(point)
     arrows = VGroup()
     for a, b in zip(boxes, [*boxes[1:], boxes[0]]):
         direction = b.get_center() - a.get_center()
@@ -195,11 +237,11 @@ def cycle(items, color=None) -> VGroup:
 
 
 @forgiving
-def loop(items, color=None) -> Listed:
+def loop(items, color=None, icons=None) -> Listed:
     """A closed wire or pipe with boxes on it, such as a battery and a bulb. ``flow`` makes something run around it."""
     items = list(items)
-    area = regions()["main"]
-    wide = min(area.width - 2.6, 8.5)
+    area = building_area()
+    wide = max(3.4, min(area.width - 2.6, 8.5))  # in a small place it is drawn larger and then shrunk as a whole
     tall = min(area.height - 1.2, 3.2 if is_wide() else 6)
     wire = Rectangle(width=wide, height=tall, color=color or theme.MUTED, stroke_width=8)
     # The first two sit opposite each other, left and right. More of them share the wire evenly.
@@ -207,11 +249,13 @@ def loop(items, color=None) -> Listed:
              [wire.point_from_proportion((i / len(items) + 0.25) % 1) for i in range(len(items))]
     if len(items) == 4:
         places = [places[0], places[2], places[1], places[3]]
-    boxes = VGroup(*(box(item, _accent(i + 1), 2.2) for i, item in enumerate(items)))
+    icons = _icons(items, icons)
+    boxes = VGroup(*(box(item, _accent(i + 1), 2.2, icon=icons[i]) for i, item in enumerate(items)))
     for item, place in zip(boxes, places):
         item.move_to(place)
         item.solid.set_z_index(1)
-        item.words.set_z_index(2)
+        for part in item.submobjects[1:]:
+            part.set_z_index(2)
     group = Listed(boxes, wire, boxes)
     group.wire, group.boxes = wire, boxes
     return group
@@ -241,7 +285,7 @@ def flow(path: Mobject, turns: float = 1, color=None, run_time: float = 4) -> Fl
 @forgiving
 def bars(data: dict, highlight: str | None = None, unit: str = "", color=None) -> VGroup:
     """A bar chart from {"label": value}. Each bar shows its value."""
-    area = regions()["main"]
+    area = building_area()
     labels, values = [str(k) for k in data], [float(v) for v in data.values()]
     top = max([abs(v) for v in values] + [1e-9])
     slot = min(2.2, area.width / max(1, len(values)))
@@ -262,6 +306,8 @@ def bars(data: dict, highlight: str | None = None, unit: str = "", color=None) -
                 color=theme.MUTED)
     group = Listed(columns, base, columns, names, amounts)
     group.base, group.columns, group.names, group.amounts = base, columns, names, amounts
+    group.claw_data = dict(zip(labels, values))
+    remember(group)
     return group.center()
 
 
@@ -269,7 +315,7 @@ def bars(data: dict, highlight: str | None = None, unit: str = "", color=None) -
 def pie(data: dict) -> VGroup:
     """A pie chart from {"label": value} with labels outside the slices."""
     total = sum(float(v) for v in data.values()) or 1
-    area = regions()["main"]
+    area = building_area()
     radius, angle = min(1.9, (area.height - 1.3) / 2, (area.width - 4.6) / 2), PI / 2
     slices, labels = VGroup(), VGroup()
     for i, (name, value) in enumerate(data.items()):
@@ -278,13 +324,15 @@ def pie(data: dict) -> VGroup:
                           fill_opacity=1, stroke_color=theme.BACKGROUND, stroke_width=3))
         middle = angle - sweep / 2
         side = np.array([math.cos(middle), math.sin(middle), 0])
-        label = wrapped_text(f"{name} {_number(100 * float(value) / total)}%", theme.SMALL, 2.2,
+        label = wrapped_text(f"{name} {_share(100 * float(value) / total)}%", theme.SMALL, 2.2,
                              color=theme.INK, font=theme.FONT)
         reach = radius + 0.3 + abs(side[0]) * label.width / 2 + abs(side[1]) * label.height / 2
         labels.add(label.move_to(side * reach))
         angle -= sweep
     group = Listed(slices, slices, labels)
     group.slices, group.labels = slices, labels
+    group.claw_data = {str(k): float(v) for k, v in data.items()}
+    remember(group)
     return group
 
 
@@ -427,7 +475,7 @@ def _nice_step(span) -> float:
 def graph(function, x_range=(-5, 5), y_range=None, x_label="", y_label="", color=None,
           width: float | None = None, height: float | None = None, numbers: bool = True, name: str = "") -> Graph:
     """Plot a Python function. The y range is chosen for you if you leave it out."""
-    area = regions()["main"]
+    area = building_area()
     return Graph(function, x_range, y_range, x_label, y_label, color,
                  width or min(area.width - 1.6, 9.5), height or min(area.height - 0.9, 5.2), numbers, name)
 
@@ -436,7 +484,7 @@ def graph(function, x_range=(-5, 5), y_range=None, x_label="", y_label="", color
 def timeline(events) -> VGroup:
     """Events in order from [("2020", "Idea"), ...]."""
     events = [(str(a), str(b)) for a, b in (events.items() if isinstance(events, dict) else events)]
-    area, wide = regions()["main"], is_wide()
+    area, wide = building_area(), is_wide()
     count = max(1, len(events))
     span = area.width / count if wide else max(area.height / count, 1.5)
     marks, line_ends = VGroup(), []
@@ -506,7 +554,11 @@ def label(mob: Mobject, content, side=DOWN, size: float = theme.SMALL, color=Non
 
 @forgiving
 def inside(shape: Mobject, content, size: float = theme.BODY, color=None) -> Mobject:
-    """Text in the middle of a shape."""
+    """Text in the middle of a shape. A colour that cannot be read there is replaced."""
+    behind = interpolate_color(theme.BACKGROUND, shape.get_fill_color(), min(shape.get_fill_opacity(), 1)) if shape.has_points() else theme.BACKGROUND
+    color = color or theme.INK
+    if contrast(color, behind) < 2:
+        color = max((theme.INK, theme.BACKGROUND), key=lambda ink: contrast(ink, behind))
     return wrapped_text(content, size, max(shape.width * 0.9, 0.8), color=color or theme.INK, font=theme.FONT).move_to(shape).set_z_index(1)
 
 
@@ -557,7 +609,7 @@ def stack(*things: Mobject, gap: float = 0.5) -> VGroup:
 
 
 def _runs_across() -> bool:
-    return is_wide()
+    return runs_across()
 
 
 @forgiving

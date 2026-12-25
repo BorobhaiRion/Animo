@@ -27,15 +27,18 @@ from pathlib import Path
 
 from clawkit_shapes import check_shape
 
-from . import files, models
+from . import files, models, voice
 from .llm import DATA, LocalModel
-from .pipeline import make_video, run_worker
+from .pipeline import add_voice, make_video, run_worker, write_plan
 from .process import Cancel, Cancelled
+from .subtitles import to_srt
 from .texts import list_texts, replace_texts, with_finished_words
 
 LENGTHS = (10, 20, 30, 60)
 QUALITIES = ("480p", "720p", "1080p", "1440p", "4k")
 MOST_PICTURES = 6
+REDRAWN = ("words", "ratio", "style", "voice")  # new versions that do not need the model
+STYLES = ("night", "paper", "chalkboard", "blueprint")
 
 
 class UserError(ValueError):
@@ -83,7 +86,8 @@ class Studio:
             job = {**self._job, "elapsed": round(time.time() - self._job["started"])} if self._job else None
             projects = self._list()
             return {"settings": self.settings(), "models": models.overview(), "job": job, "usual": self._usual(),
-                    "download": dict(self._download) if self._download else None, "projects": projects}
+                    "download": dict(self._download) if self._download else None, "projects": projects,
+                    "voice": voice.overview()}
 
     def _known(self) -> dict[str, str]:
         """Project id to folder."""
@@ -218,11 +222,21 @@ class Studio:
             self._unload()
 
     def download_model(self, model_id: str) -> None:
-        model = models.find(model_id)
+        def after() -> None:
+            if not models.is_installed(models.find(self.settings()["model"])):
+                self.choose_model(model_id)
+
+        size = models.find(model_id)["size"]
+        self._fetch(model_id, size, lambda progress, cancel: models.download(model_id, progress, cancel), after)
+
+    def download_voice(self) -> None:
+        self._fetch("voice", voice.MANIFEST["size"], voice.download, lambda: None)
+
+    def _fetch(self, name: str, size: int, load, after) -> None:
         with self._lock:
             if self._download and not self._download["error"]:
-                raise UserError("Another model is downloading. Wait for it or stop it first.")
-            self._download = {"id": model_id, "done": 0, "size": model["size"], "error": None}
+                raise UserError("Something else is downloading. Wait for it or stop it first.")
+            self._download = {"id": name, "done": 0, "size": size, "error": None}
             self._download_cancel = cancel = Cancel()
 
         def progress(done: int, _size: int) -> None:
@@ -230,10 +244,9 @@ class Studio:
 
         def work() -> None:
             try:
-                models.download(model_id, progress, cancel)
+                load(progress, cancel)
                 self._download = None
-                if not models.is_installed(models.find(self.settings()["model"])):
-                    self.choose_model(model_id)
+                after()
             except Cancelled:
                 self._download = None
             except models.ModelError as error:
@@ -267,7 +280,8 @@ class Studio:
     # -- making videos -----------------------------------------------------------------
 
     def create(self, prompt: str, shape: str = "16:9", seconds: int = 20, name: str = "",
-               quality: str = "720p", pictures: list | None = None) -> str:
+               quality: str = "720p", pictures: list | None = None, style: str = "night", speaker: str = "",
+               check_plan: bool = False) -> str:
         prompt = " ".join(prompt.split())
         if len(prompt) < 4:
             raise UserError("Describe what the video should show.")
@@ -278,6 +292,7 @@ class Studio:
         shape = check_shape(shape)
         if quality not in QUALITIES:
             raise UserError("Choose low, medium or high quality.")
+        self._check_look(style, speaker)
         place = Path(self.settings()["place"])
         if not files.can_write(place):
             raise UserError("The project folder can't be used right now. Choose another folder and try again.")
@@ -289,10 +304,32 @@ class Studio:
         folder = files.free_path(place, files.safe_name(title))
         (folder / "output").mkdir(parents=True)
         self._remember(project_id, folder)
-        project = {"id": project_id, "title": title, "prompt": prompt, "seconds": seconds if seconds in LENGTHS else 20, "quality": quality,
+        project = {"id": project_id, "title": title, "prompt": prompt, "seconds": seconds if seconds in LENGTHS else 20, "quality": quality, "style": style, "voice": speaker,
                    "created": time.time(), "pictures": self._save_pictures(folder, checked), "versions": []}
-        self._start(project, {"kind": "new", "request": prompt, "shape": shape})
+        self._start(project, {"kind": "new", "request": prompt, "shape": shape, "check_plan": bool(check_plan)})
         return project_id
+
+    @staticmethod
+    def _check_look(style: str, speaker: str) -> None:
+        if style not in STYLES:
+            raise UserError("Choose a style from the list.")
+        try:
+            voice.check(speaker)
+        except ValueError as error:
+            raise UserError(str(error)) from None
+        if speaker and not voice.is_installed():
+            raise UserError("Download the voice first.")
+
+    def continue_plan(self, project_id: str, version_id: str, plan: list) -> None:
+        """Make the video from a storyboard that the user has checked."""
+        project = self._load(project_id)
+        version = next((v for v in project["versions"] if v["id"] == version_id and v["status"] == "plan"), None)
+        lines = [" ".join(str(line).split())[:160] for line in plan if str(line).strip()][:6]
+        if version is None or not lines:
+            raise UserError("Write at least one step for the storyboard.")
+        self._need_model()
+        project["versions"].remove(version)
+        self._start(project, {**{k: version[k] for k in ("kind", "request", "shape", "base")}, "plan": lines, "checked": True}, number=version_id)
 
     def add_version(self, project_id: str, kind: str, base: str | None = None, **options) -> None:
         project = self._load(project_id)
@@ -300,8 +337,12 @@ class Studio:
             (v for v in reversed(project["versions"]) if v.get("code")), None)
         shape = source["shape"] if source else project["versions"][-1]["shape"]
         version = {"kind": kind, "shape": shape, "base": source["id"] if source else None}
+        if source and kind in ("words", "ratio", "change", "style", "voice"):
+            version |= {k: source.get(k) for k in ("style", "voice")}
         if kind == "retry":
             version["request"] = "Make a different version"
+            if checked := next((v for v in reversed(project["versions"]) if v.get("checked")), None):
+                version |= {"plan": checked["plan"], "checked": True}  # keep the storyboard the user has corrected
         elif source is None:
             raise UserError("There is no finished video to change yet.")
         elif kind == "change":
@@ -319,13 +360,21 @@ class Studio:
                 raise UserError("Nothing was changed.")
             version["request"] = "Change the words"
             version["code"] = replace_texts(words, changes)
+        elif kind == "style":
+            version["style"] = str(options.get("style", ""))
+            version["request"] = f"Change the style to {version['style']}"
+        elif kind == "voice":
+            version["voice"] = str(options.get("voice", ""))
+            name = next((v[1].split(",")[0] for v in voice.VOICES if v[0] == version["voice"]), None)
+            version["request"] = f"Read aloud by {name}" if name else "Without a voice"
         else:
             raise UserError("Unknown action.")
         if kind in ("retry", "change"):
             self._need_model()
-        if kind == "ratio":
+        self._check_look(version.get("style") or project.get("style") or "night", version.get("voice") or "")
+        if kind in ("ratio", "style", "voice"):
             version.update(code=source["code"], said=source.get("said"))
-        if kind in ("words", "ratio"):
+        if kind in REDRAWN:
             version["plan"] = source["plan"]
         self._start(project, version)
 
@@ -390,17 +439,18 @@ class Studio:
         if not models.is_installed(models.find(self.settings()["model"])):
             raise UserError("Download a model first. Open the model menu to choose one.")
 
-    def _start(self, project: dict, version: dict) -> None:
+    def _start(self, project: dict, version: dict, number: str | None = None) -> None:
         with self._lock:
             if self._job:
                 raise UserError("One video is already being made. Wait for it or stop it first.")
-            version = {"id": f"v{len(project['versions']) + 1}", "status": "working", "plan": [], "code": None, "video": None,
+            version = {"id": number or f"v{len(project['versions']) + 1}", "status": "working", "plan": [], "code": None, "video": None,
                        "message": None, "details": None, "took": None, "model": None,
-                       "quality": project["quality"], "created": time.time(), **version}
+                       "quality": project["quality"], "style": project.get("style") or "night", "voice": project.get("voice") or "",
+                       "said": [], "base": None, "created": time.time(), **version}
             project["versions"].append(version)
             self._save(project)
             self._cancel = Cancel()
-            self._job = {"project": project["id"], "version": version["id"], "stage": "Getting ready", "plan": [], "started": time.time()}
+            self._job = {"project": project["id"], "version": version["id"], "stage": "Getting ready", "plan": version["plan"], "started": time.time()}
         threading.Thread(target=self._work, args=(project, version, self._cancel), daemon=True).start()
 
     def _stage(self, text: str) -> None:
@@ -416,7 +466,7 @@ class Studio:
         # Manim creates many small files with long names, so the work happens in the app's own folder.
         out = self.home / "work" / project["id"]
         try:
-            if version["kind"] in ("words", "ratio"):
+            if version["kind"] in REDRAWN:
                 self._redraw(project, version, out, cancel)
             else:
                 self._write_with_model(project, version, out, cancel)
@@ -442,16 +492,23 @@ class Studio:
         model = self._ready_model()
         cancel.check()
         base = next((v for v in project["versions"] if v["id"] == version["base"]), None) if version["kind"] == "change" else None
+        if version.pop("check_plan", False):
+            self._stage("Planning the video")
+            lines = write_plan(model, project["prompt"], version["shape"], project["seconds"], pictures=self._pictures(project), cancel=cancel, on_plan=self._plan)
+            version.update(status="plan" if lines else "failed", plan=lines, model=model.id,
+                           message=None if lines else "The storyboard didn't work this time. Try again.")
+            return
         result = make_video(
             model, project["prompt"], out, shape=version["shape"], seconds=project["seconds"], seed=len(project["versions"]) * 100,
             quality=version["quality"], previous=base["code"] if base else None, change=version["request"] if base else None,
-            pictures=self._pictures(project),
+            pictures=self._pictures(project), style=version["style"], voice=version["voice"], plan=version["plan"] if version.get("checked") else None,
             cancel=cancel, on_step=self._stage, on_plan=self._plan,
         )
         best = result.attempts[result.best]
         version.update(model=model.id, code=best.code if best.ok else None, said=best.said, plan=self._job["plan"])
         if result.video:
-            version.update(status="done", video=self._keep(result.video, project, version), duration=best.duration)
+            version.update(status="done", video=self._keep(result.video, project, version), duration=result.duration or best.duration,
+                           said=result.said or best.said, message=result.note)
             if best.simple:
                 version["message"] = "The first ideas didn't work, so this is a simpler version. Try again for a different one."
             elif best.cost:
@@ -464,14 +521,19 @@ class Studio:
     def _redraw(self, project: dict, version: dict, out: Path, cancel: Cancel) -> None:
         self._stage("Checking the layout")
         job = {"code": version["code"], "shape": version["shape"], "seed": 0,
-               "pictures": {p["name"]: str(p["path"]) for p in self._pictures(project)}}
+               "pictures": {p["name"]: str(p["path"]) for p in self._pictures(project)}, "style": version["style"]}
         checked = run_worker({**job, "action": "check"}, out / "try0", 60, cancel)
+        speech, note = [], None
+        if version["voice"] and checked["ok"]:
+            self._stage("Speaking the text")
+            speech, note = add_voice(checked.get("said", []), version["voice"], out / "speech", cancel)
         self._stage("Making the video")
-        result = run_worker({**job, "action": "render", "quality": version["quality"], "fps": 30}, out / "render", 600, cancel) if checked["ok"] else checked
+        result = run_worker({**job, "action": "render", "quality": version["quality"], "fps": 30, "speech": speech}, out / "render", 600, cancel) if checked["ok"] else checked
         if not result["ok"]:
             version.update(status="failed", message="This change broke the video. The earlier version is still there.", details=result["error"])
             return
-        version.update(status="done", video=self._keep(result["video"], project, version), duration=result["duration"])
+        version.update(status="done", video=self._keep(result["video"], project, version), duration=result["duration"], message=note,
+                       said=result.get("said", []))
         if checked.get("issues"):
             version.update(message="The text may not fit well here. Try shorter words or another ratio.",
                            details="\n".join(i["message"] for i in checked["issues"]))
@@ -501,8 +563,9 @@ class Studio:
         work = self.home / "work" / f"{project_id}-save"
         try:
             pictures = {p["name"]: str(p["path"]) for p in self._pictures(project)}
+            speech, _ = add_voice(version.get("said") or [], version.get("voice") or "", work / "speech", cancel)
             result = run_worker({"action": "render", "code": version["code"], "shape": version["shape"], "quality": quality,
-                                 "fps": fps, "seed": 0, "pictures": pictures}, work, 3600, cancel)
+                                 "fps": fps, "seed": 0, "pictures": pictures, "style": version.get("style") or "night", "speech": speech}, work, 3600, cancel)
             if not result["ok"]:
                 raise UserError("Saving failed. Try a lower quality.")
             note = f" - {quality}" + (" 60 fps" if fps == 60 else "")
@@ -515,6 +578,16 @@ class Studio:
             shutil.rmtree(work, ignore_errors=True)
             with self._lock:
                 self._job = self._cancel = None
+
+    def subtitles(self, project_id: str, version_id: str) -> dict:
+        """Write a subtitle file next to the video, with the same name."""
+        video = self.video(project_id, version_id)
+        version = next(v for v in self._load(project_id)["versions"] if v["id"] == version_id)
+        if not any(s.get("start") for s in version.get("said") or []):
+            raise UserError("This older video has no subtitles. Make it again to get them, for example with Change style.")
+        target = video.with_suffix(".srt")
+        target.write_text(to_srt(version["said"], version["duration"]), "utf-8")
+        return {"name": target.name}
 
     def stop(self) -> None:
         if self._cancel:

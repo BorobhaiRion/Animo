@@ -32,6 +32,9 @@ machine(["Fuel", "Air"], "Engine", ["Motion"])   what goes in and out. It has .i
 atom("carbon")   nucleus and the right number of electrons. a.protons a.neutrons a.electron_count   self.play(spin(a))
 outcomes([1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6], hit=7)   all results of two dice as a grid. It has .hits .count .total .percent .formula
 loop(["Battery", "Bulb"])   a closed wire or pipe. Then self.play(flow(circuit)): something runs around it
+icon("sun", height=2, label="Sun")   a colour drawing of almost any everyday thing: animals, food, weather, vehicles, tools, jobs, body
+self.play(fly(bird, RIGHT * 4 + UP))   something flies off in a curve
+steps, cycle, loop and machine also take icons=["egg", "fire"], one everyday word for each box
 row(a, b, c)   puts things next to each other. In tall videos it puts them below each other
 connect(a, b)   arrow from a to b
 inside(shape, "text")   text in the middle of a shape
@@ -44,6 +47,7 @@ square_on(A, B, away=C, color=BLUE, area=True)   the square on one side of a tri
 self.play(fall(thing, ground))   the thing drops until it touches the ground
 
 PEOPLE
+Only for people. Animals and things are icons.
 person = stick_figure("Ana")   self.show(person, "left")   self.talk(person, "Hello!") is a speech bubble
 self.play(walk(person, RIGHT * 3))   wave(person)   jump(person)   point_at(person, thing)
 When a person is on screen, self.show(picture) puts the picture next to them and they stay to explain it.
@@ -56,6 +60,7 @@ thing.get_center(), get_top(), next_to(...), because show may resize the group.
 
 RULES
 - Colors: BLUE, YELLOW, GREEN, RED, PURPLE, ORANGE, WHITE.
+- If people know what a thing looks like, show it with icon(...), not as a circle with a word.
 - Show the idea with movement or change. Do not only show text.
 - Captions only describe what the picture shows at that moment. If you say it moves, animate it.
 - Take numbers in captions from the picture, never from your head: self.say(f"They cross at {cross.x}.")

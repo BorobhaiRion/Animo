@@ -83,7 +83,8 @@ NUMBERS = '''class Video(ClawScene):
 
 
 def test_calculated_captions_can_be_edited():
-    said = [(4, "They cross at 5 trips."), (6, "Ten people visit."), (6, "Two of them buy."), (8, "Number 0"), (8, "Number 1"), (9, "Hi é!")]
+    said = [{"line": line, "text": text} for line, text in ((4, "They cross at 5 trips."), (6, "Ten people visit."), (6, "Two of them buy."),
+                                                            (8, "Number 0"), (8, "Number 1"), (9, "Hi é!"))]
     code = with_finished_words(NUMBERS, said)
     assert [t["text"] for t in list_texts(code)] == ["trips", "taxi", "They cross at 5 trips.", "Visit", "Buy", "Ten people visit.", "Two of them buy.", "Hi é!"]
     changed = replace_texts(code, {2: "Both meet at 5 trips.", 5: "Ten came."})

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import re
 
 _EDITABLE = {"title": "Title", "say": "Caption", "talk": "Speech", "text": "Text", "Text": "Text", "box": "Box", "label": "Label", "inside": "Label",
              "ball": "Label", "bullets": "List", "steps": "Step", "cycle": "Step", "loop": "Box", "timeline": "Event", "compare": "Comparison",
@@ -38,7 +39,7 @@ def _found(source: str):
     return sorted(texts, key=lambda f: (f[1].lineno, f[1].col_offset))
 
 
-def with_finished_words(source: str, said: list) -> str:
+def with_finished_words(source: str, said: list[dict]) -> str:
     """Replace captions such as f"At {cross.x} trips" by what was really shown, "At 5 trips".
 
     Otherwise people could not see or edit them. Captions in a loop change every time, so they stay.
@@ -47,11 +48,24 @@ def with_finished_words(source: str, said: list) -> str:
     places = [node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
               and node.func.attr in ("title", "say", "talk")]
     for call in sorted(places, key=lambda n: (n.lineno, n.col_offset), reverse=True):
-        shown = [text for line, text in said if call.lineno <= line <= call.end_lineno]
+        shown = [s["text"] for s in said if call.lineno <= s["line"] <= call.end_lineno]
         fstring = next((a for a in call.args if isinstance(a, ast.JoinedStr)), None)
         if fstring is not None and len(shown) == 1:
             first, last = fstring.lineno - 1, fstring.end_lineno - 1
             lines[first:last + 1] = [lines[first][:fstring.col_offset] + repr(shown[0]).encode() + lines[last][fstring.end_col_offset:]]
+    return b"".join(lines).decode()
+
+
+def correct_numbers(source: str, corrections: list) -> str:
+    """Replace a wrong result in every visible text, formulas included. The code itself stays as it is."""
+    lines = [line.encode() for line in source.splitlines(keepends=True)]
+    texts = [n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.lineno == n.end_lineno]
+    for node in sorted(texts, key=lambda n: (n.lineno, n.col_offset), reverse=True):
+        old = lines[node.lineno - 1][node.col_offset:node.end_col_offset].decode()
+        new = old
+        for wrong, right in corrections:
+            new = re.sub(rf"(?<![\d.,]){re.escape(str(wrong))}(?![\d]|[.,]\d)", str(right), new)
+        lines[node.lineno - 1] = lines[node.lineno - 1][:node.col_offset] + new.encode() + lines[node.lineno - 1][node.end_col_offset:]
     return b"".join(lines).decode()
 
 

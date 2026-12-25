@@ -53,3 +53,10 @@ def test_class_names_get_their_capital_letter():
         "def f():\n    arrow_picture = Arrow()\n    return row(text('a'), Circle(), arrow_picture)"
     own = "def dot(x):\n    return x\n\ndef f(line):\n    return dot(line(1))"
     assert mend(own) == own
+
+
+def test_a_variable_made_inside_a_call_is_kept():
+    code = "def f(self):\n    self.play(FadeIn(bee = icon('bee', height = 2).shift(UP)), run_time=2)\n    self.play(bee.animate.shift(LEFT))"
+    assert mend(code) == code.replace("bee = icon", "bee := icon")
+    fine = "def f(self):\n    color = pick()\n    return box('a', color=color), graph(name=str(1))"
+    assert mend(fine) == fine

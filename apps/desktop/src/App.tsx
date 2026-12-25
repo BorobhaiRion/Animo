@@ -83,7 +83,7 @@ export function App() {
       </nav>
       {error && <p className="problem banner" role="alert">{error} <button type="button" className="plain" onClick={() => setError(null)}>Hide</button></p>}
       {opened.current
-        ? project && <Workspace project={project} job={state.job} usual={state.usual} run={run} />
+        ? project && <Workspace project={project} state={state} job={state.job} usual={state.usual} run={run} />
         : <Home state={state} busy={state.job !== null} ready={!!model?.installed} modelName={model?.name ?? ""} place={state.settings.place}
             onModel={() => setModels(true)} onPlace={() => void run(api.choosePlace)}
             onMake={(video) => void run(async () => { opened.current = (await api.create(video)).id; })} />}

@@ -14,6 +14,9 @@ Type an idea, get a Manim animation. Everything runs on your own PC: no account,
    a caption or formula contradicts the picture, for example a wrong percentage. This happens up to 3 times.
 4. The best version becomes the video. If no version runs, the model fills in a simple storyboard instead.
 
+Videos can speak: choose one of 15 voices in 6 languages, and the captions are read aloud, offline. There are four
+styles, over 1,500 colour drawings the model can use, and subtitle files. If you like, you check the storyboard first.
+
 You can add pictures too. Crop your head out of a photo, call it "me", and ask for "me waving and explaining
 gravity". The model only learns the name. The photo stays in your project folder.
 
@@ -54,15 +57,16 @@ it runs, but the Windows sandbox that isolates it arrives in stage 2.
 
 | Folder | Contents |
 |---|---|
-| `engine/clawkit` | Scene kit: layout, charts, graphs, stick figures, pictures, formulas without LaTeX |
+| `engine/clawkit` | Scene kit: layout, charts, graphs, stick figures, drawings, styles, formulas without LaTeX |
 | `engine/worker` | Code check, layout inspector, fact check, rendering |
-| `engine/generator` | Local model, repair loop |
+| `engine/generator` | Local model, repair loop, projects, voice |
+| `engine/voice` | Turns captions into speech |
 | `apps/desktop` | The app window |
-| `prompts` | Instructions, examples and 43 scene recipes for the model |
+| `prompts` | Instructions, examples and 44 scene recipes for the model |
 | `models/registry.json` | Supported models with checksums |
 | `bench` | Test prompts, runner, blind scoring page |
-| `docs` | Build plan and status |
-| `docs/research` | Studies made before the project started |
+| `docs` | Build plan, status and [licences of everything used](docs/third-party.md) |
+| `docs/research` | Studies of tools, models and similar apps |
 
 ## Tests
 

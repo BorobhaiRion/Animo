@@ -119,4 +119,4 @@ def round_picture(name, radius: float) -> VMobject:
 
 
 def has_picture(mob: Mobject) -> bool:
-    return any(hasattr(m, "claw_filling") for m in mob.get_family())
+    return any(hasattr(m, "claw_filling") or hasattr(m, "claw_icon") for m in mob.get_family())

@@ -35,4 +35,5 @@ class Video(ClawScene):
         self.say(f"The chance is {grid.chance}.")
 '''
     result = run_worker({"action": "check", "code": code, "shape": "16:9"}, tmp_path, 60)
-    assert result["ok"] and result["issues"] == [] and result["said"] == [[4, "Dice"], [6, "The chance is 1/3."]]
+    assert result["ok"] and result["issues"] == [] and [(s["line"], s["kind"], s["text"]) for s in result["said"]] == [
+        (4, "title", "Dice"), (6, "say", "The chance is 1/3.")]

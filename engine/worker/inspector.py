@@ -16,7 +16,7 @@ from clawkit.geometry import (
 from manim import Cross, Scene, config, interpolate_color
 from manim.mobject.text.tex_mobject import SingleStringMathTex
 
-from worker.facts import find_wrong
+from worker.facts import corrections, find_wrong
 
 FAINT = 1.6  # words with less contrast than this disappear into what is behind them
 
@@ -109,6 +109,7 @@ class Inspector:
         self.plays = 0
         self.blank = 0.0
         self.pictures = False
+        self.corrections: list[tuple[str, str]] = []  # wrong results of sums, with the right number
         self._last = 0.0
 
     def _line(self) -> int | None:
@@ -129,6 +130,7 @@ class Inspector:
         for message in find_wrong([text_of(i.mob) for i in items_on(scene.mobjects) if i.kind == "text" and not isinstance(i.mob, SingleStringMathTex)],
                                   formulas_in(scene.mobjects), known.things):
             problems["fact", message] = message
+        self.corrections += [c for c in corrections(formulas_in(scene.mobjects)) if c not in self.corrections]
         for note in getattr(scene, "claw_notes", []):
             problems["stale", note] = note
         for key, message in problems.items():

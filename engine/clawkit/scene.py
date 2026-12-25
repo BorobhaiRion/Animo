@@ -9,20 +9,32 @@ import numpy as np
 from manim import (
     DOWN, LEFT, RIGHT, UP, AddTextLetterByLetter, Animation, AnimationGroup, Circumscribe, Create, DrawBorderThenFill, FadeIn, FadeOut,
     GrowFromPoint, Indicate, LaggedStart, MathTex, Mobject,
-    ReplacementTransform, Scene, Text, TransformMatchingShapes, VGroup, VMobject, Write,
+    ReplacementTransform, Scene, Text, TransformMatchingShapes, VGroup, VMobject, Write, there_and_back,
 )
 from manim.mobject.mobject import _AnimationBuilder
 
 from . import known, theme
 from .figures import Act, StickFigure, figures_in, speech, walk
-from .geometry import Item, is_visible, items_on, shared_area, words_in
+from .geometry import Item, is_visible, items_on, shared_area, text_of, words_in
 from .layout import fit, fit_picture, is_square, regions, side_by_side, wrapped_text
+from .parts import Listed
 from .pictures import has_picture
 from .tidy import forgiving, settle
 
 _MOVES = {"shift", "move_to", "next_to", "rotate", "scale", "to_edge", "to_corner", "align_to", "set_x", "set_y"}
 _DRAWN = (Create, DrawBorderThenFill)
 _ENTRANCES = (Create, FadeIn, DrawBorderThenFill, GrowFromPoint, AddTextLetterByLetter)  # Write is a DrawBorderThenFill
+
+
+def _darken_white(mob: Mobject) -> None:
+    """Manim draws lines white unless told otherwise. On white paper they become dark."""
+    for part in mob.family_members_with_points():
+        if has_picture(part) or not isinstance(part, VMobject):
+            continue
+        if part.get_stroke_width() and part.get_stroke_color().to_hex().upper() == "#FFFFFF":
+            part.set_stroke(theme.INK, family=False)
+        if part.get_fill_opacity() and part.get_fill_color().to_hex().upper() == "#FFFFFF" and part.z_index == 0:
+            part.set_fill(theme.INK, family=False)
 
 
 class ClawScene(Scene):
@@ -36,6 +48,7 @@ class ClawScene(Scene):
     def setup(self) -> None:
         self.camera.background_color = theme.BACKGROUND
         known.forget()
+        known.presenter = False
         self._title: Mobject | None = None
         self._bubble: Mobject | None = None  # what a stick figure is saying
         self._caption: Mobject | None = None
@@ -43,17 +56,29 @@ class ClawScene(Scene):
         self._in_a_row = 0  # animations since the last caption
         self._seen_until = 0.0  # when the words in the picture have been read
         self._captions_lead = self._says_first()
+        self._ever: dict[int, Mobject] = {}  # everything that was visible at some time
         self._shown: dict[int, Mobject] = {}  # what was visible after the last animation
         self._cleared: dict[int, Mobject] = {}  # keeps the objects alive, so ids stay unique
         self.claw_notes: list[str] = []
-        self.claw_said: list[tuple[int, str]] = []  # line in the scene file and the finished sentence
+        self.claw_said: list[dict] = []  # every title, caption and speech bubble: line, text, kind, who, start
 
-    def _remember_words(self, content) -> None:
+    def _remember_words(self, content, kind: str, who: str = "") -> None:
         frame = sys._getframe(1)
         while frame and frame.f_globals.get("__name__") != "claw_scene":  # the name the worker gives a scene file
             frame = frame.f_back
-        if frame:
-            self.claw_said.append((frame.f_lineno, str(content)))
+        text = words_in(content) if isinstance(content, Mobject) else " ".join(str(content).split())
+        self.claw_said.append({"line": frame.f_lineno if frame else 0, "text": text, "kind": kind, "who": who, "start": 0.0})
+
+    def _speak(self) -> float:
+        """Start the sound of the newest sentence, if this video has a voice. Returns its length."""
+        sentence = self.claw_said[-1]
+        sentence["start"] = round(self.time, 2)
+        number = sum(s["kind"] != "title" for s in self.claw_said) - 1
+        if number >= len(known.speech):
+            return 0.0
+        sound = known.speech[number]
+        self.add_sound(sound["file"])
+        return sound["seconds"] + 0.35  # a short breath before the next sentence
 
     def _says_first(self) -> bool:
         """True if each caption comes before its picture: say, show, say, show.
@@ -71,6 +96,10 @@ class ClawScene(Scene):
         # A photo cannot be drawn stroke by stroke, so it fades in.
         animations = tuple(FadeIn(a) if isinstance(a, Mobject) else FadeIn(a.mobject) if isinstance(a, _DRAWN) and has_picture(a.mobject) else a
                            for a in animations)
+        # Drawings would melt into a mess of shapes, so one leaves while the other arrives.
+        animations = tuple(part for a in animations for part in (
+            (FadeOut(a.mobject, scale=0.8), FadeIn(a.target_mobject, scale=0.8))
+            if type(a) is ReplacementTransform and (has_picture(a.mobject) or has_picture(a.target_mobject)) else (a,)))
         for act in self._flatten(animations):
             if self._bubble is not None and isinstance(act, Act) and act.mobject is self._bubble.speaker:
                 if act.travels:
@@ -84,6 +113,9 @@ class ClawScene(Scene):
         animations = kept
         new = [a.mobject for a in self._flatten(animations) if isinstance(a, _ENTRANCES)
                and a.mobject is not None and not self._is_shown(a.mobject)]
+        if theme.is_light():
+            for mob in new:
+                _darken_white(mob)
         if new:
             settle(new, self.mobjects, regions()["main"])
         for animation in animations:
@@ -107,6 +139,8 @@ class ClawScene(Scene):
         super().play(*animations, **kwargs)
         self._look_at(new)
         self._shown = {id(m): m for top in self.mobjects for m in top.get_family() if is_visible(m)}
+        self._ever |= self._shown
+        known.presenter = len({id(f) for m in self._drawn() for f in figures_in(m)}) == 1
 
     def _is_shown(self, mob: Mobject | None) -> bool:
         """True if every visible part of the object was on screen after the last animation."""
@@ -144,7 +178,7 @@ class ClawScene(Scene):
     @forgiving
     def title(self, content: str) -> Mobject:
         """Show or replace the title."""
-        self._remember_words(content)
+        self._remember_words(content, "title")
         area = regions()["title"]
         new = fit(wrapped_text(content, theme.TITLE * (0.8 if is_square() else 1), area.width, color=theme.INK, font=theme.FONT, weight="BOLD"), area)
         old, self._title = self._title, new
@@ -154,16 +188,17 @@ class ClawScene(Scene):
     @forgiving
     def say(self, content: str) -> Mobject:
         """Show or replace the caption. Waits until the previous caption could be read."""
-        self._remember_words(content)
+        self._remember_words(content, "say")
         self.finish_reading()
         if self._captions_lead:
             self._wait_until(self._seen_until)
         area = regions()["caption"]
         new = fit(wrapped_text(content, theme.BODY * (0.85 if is_square() else 1), area.width, color=theme.INK, font=theme.FONT), area)
         old, self._caption = self._caption, new
+        spoken = self.time + self._speak()
         self._swap_words(old, new)
         self._in_a_row = 0
-        self._read_until = self.time + max(1.2, 0.3 * len(words_in(new).split()))
+        self._read_until = max(spoken, self.time + max(1.2, 0.3 * len(words_in(new).split())))
         return new
 
     def _swap_words(self, old: Mobject | None, new: Mobject) -> None:
@@ -191,19 +226,20 @@ class ClawScene(Scene):
     @forgiving
     def talk(self, figure: Mobject, words: str) -> Mobject | None:
         """A stick figure says something in a speech bubble. It replaces the bubble before."""
-        self._remember_words(words)
         speakers = figures_in(figure) if isinstance(figure, Mobject) else []
         if not speakers:
             raise ValueError("Only a stick_figure() can talk: self.talk(person, \"Hello!\"). Use self.say(\"...\") for captions.")
+        self._remember_words(words, "talk", str(id(speakers[0])))
         self.finish_reading()
         self._hush()
         if not self._is_shown(speakers[0]):
             self.show(figure)
         around = [m for m in self._drawn() if not figures_in(m)] + [f for m in self._drawn() for f in figures_in(m)]
         self._bubble = speech(speakers[0], words, around, regions()["main"])
+        spoken = self.time + self._speak()
         super().play(FadeIn(self._bubble, scale=0.8), run_time=0.4)
         self._in_a_row = 0
-        self._read_until = max(self._read_until, self.time + max(1.2, 0.3 * len(words_in(self._bubble).split())))
+        self._read_until = max(self._read_until, spoken, self.time + max(1.2, 0.3 * len(words_in(self._bubble).split())))
         return self._bubble
 
     def _hush(self) -> None:
@@ -309,7 +345,14 @@ class ClawScene(Scene):
             new.scale(scale).move_to(old)
         both_formulas = isinstance(old, MathTex) and isinstance(new, MathTex)
         self.finish_looking()
-        self.play((TransformMatchingShapes if both_formulas else ReplacementTransform)(old, new), run_time=1.2)
+        if has_picture(old) or has_picture(new):  # drawings do not melt into each other, one gives way to the next
+            super().play(FadeOut(old, scale=0.8), run_time=0.4)
+            self._cleared.update((id(part), part) for part in old.get_family())
+            super().play(FadeIn(new, scale=0.8), run_time=0.6)
+            self._shown = {id(m): m for top in self.mobjects for m in top.get_family() if is_visible(m)}
+            self._ever |= self._shown
+        else:
+            self.play((TransformMatchingShapes if both_formulas else ReplacementTransform)(old, new), run_time=1.2)
         self._look_at([new], at_least=1.0)
         return new
 
@@ -318,7 +361,12 @@ class ClawScene(Scene):
         """Draw attention to an object that is already on screen."""
         color = color or theme.ACCENTS[1]
         big = mob.width > 4 or mob.height > 2.5
-        self.play(Circumscribe(self._with_neighbours(mob), color=color, fade_out=True) if big else Indicate(mob, color=color, scale_factor=1.15))
+        if big:
+            self.play(Circumscribe(self._with_neighbours(mob), color=color, fade_out=True))
+        elif has_picture(mob):  # a drawing keeps its own colours
+            self.play(mob.animate(rate_func=there_and_back, run_time=1).scale(1.18))
+        else:
+            self.play(Indicate(mob, color=color, scale_factor=1.15))
 
     def _with_neighbours(self, mob: Mobject, gap: float = 0.15) -> Mobject:
         """The object and the labels a frame around it would cut through, such as the number on a bar."""
@@ -342,7 +390,21 @@ class ClawScene(Scene):
         self._caption = None
         self._clear(gone, 0.6)
 
+    def _half_shown(self) -> list[str]:
+        """Words of ready-made pictures that never appeared, although the rest of the picture did."""
+        missing = []
+        for thing in known.things:
+            if isinstance(thing, Listed) or hasattr(thing, "claw_whole"):
+                texts = [i.mob for i in items_on([thing]) if i.kind == "text"]
+                seen = [any(id(m) in self._ever for m in t.get_family()) for t in texts]
+                if any(seen) or any(id(m) in self._ever for m in thing.get_family()):
+                    missing += [text_of(t) for t, s in zip(texts, seen) if not s]
+        return list(dict.fromkeys(missing))
+
     def tear_down(self) -> None:
+        if missing := self._half_shown():
+            words = ", ".join(f'"{w}"' for w in missing[:6])
+            self.claw_notes.append(f"These parts of a picture are never shown: {words}. Bring in every part, or show the whole picture with self.show(...).")
         self._wait_until(max(self._read_until, self._seen_until))
         self.wait(1)
 

@@ -1,6 +1,6 @@
 # Research
 
-These three studies were written before the build plan. They are kept as a record.
+The first three studies were written before the build plan and are kept as a record.
 Where they disagree with the plan, the plan wins.
 
 | Study | Covers |
@@ -8,6 +8,7 @@ Where they disagree with the plan, the plan wins.
 | [01](01-web-app.md) | A free web app |
 | [02](02-on-device.md) | Running the model on the user's own device |
 | [03](03-desktop-app.md) | An install-and-go desktop app |
+| [04](04-finds-to-build.md) | Libraries, similar apps, and which finds were built |
 
 ## What changed afterwards
 

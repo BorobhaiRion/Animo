@@ -8,7 +8,7 @@ class Video(ClawScene):
     def construct(self):
         self.title("Why plants need sun")
         tom = self.show(stick_figure("Tom"), "left")
-        chain = self.show(VGroup(box("Sunlight", YELLOW), box("Sugar", WHITE), box("Growth", GREEN)).arrange(DOWN, buff=0.4), "right")
+        chain = self.show(steps(["Sunlight", "Sugar", "Growth"], icons=["sun", "candy", "plant"]), "right")
         self.play(point_at(tom, chain[0]))
         self.talk(tom, "Leaves catch the light.")
         self.highlight(chain[0])

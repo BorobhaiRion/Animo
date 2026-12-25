@@ -3,7 +3,7 @@
 import pytest
 from clawkit import (
     DOWN, GREEN, LEFT, RED, RIGHT, UP, Circle, ClawScene, Create, Dot, FadeIn, GrowFromEdge, Line, Rotate, Square, VGroup, ball, bars, bullets,
-    config, fall, flow, graph, label, loop, set_shape, steps,
+    config, fall, flow, graph, label, loop, pairs, set_shape, steps,
 )
 from worker.inspector import Inspector, find_problems
 
@@ -229,3 +229,20 @@ def test_something_new_waits_until_the_caption_was_read(tmp_path):
         s.late = s.time
     scene = run(tmp_path, body)
     assert scene.early < 2 and scene.late - scene.said > 3.9
+
+
+def test_notices_a_picture_that_is_only_half_shown(tmp_path):
+    def half(s):
+        rows = pairs([("A", "T"), ("G", "C")])
+        s.play(FadeIn(rows[0].left))
+        s.play(FadeIn(rows[1].right))
+
+    def whole(s):
+        rows = pairs([("A", "T"), ("G", "C")])
+        for row in rows:
+            s.play(FadeIn(row.left), FadeIn(row.link), FadeIn(row.right))
+        s.show(steps(["one", "two"]))
+        pairs([("never", "used")])  # made but not shown at all is harmless
+    notes = run(tmp_path, half).claw_notes
+    assert len(notes) == 1 and '"T", "G"' in notes[0]
+    assert run(tmp_path, whole).claw_notes == []

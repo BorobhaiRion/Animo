@@ -182,6 +182,10 @@ def _tail(figure: StickFigure, bubble: Mobject) -> Polygon:
 @forgiving
 def stick_figure(name="", color=None, height: float = 3.3) -> StickFigure:
     """A person. With the name of a head the user added, that photo is the head."""
+    from .icons import is_animal_or_plant
+
+    if not pictures.exists(name) and is_animal_or_plant(name):
+        raise ValueError(f'"{name}" is not a person. Draw it with icon("{name}").')
     return StickFigure(name, color, height)
 
 

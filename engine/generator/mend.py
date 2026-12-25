@@ -61,9 +61,22 @@ def _play_forgotten(tree: ast.AST, code: str) -> str:
     return b"\n".join(lines).decode()
 
 
+def _name_inside_call(tree: ast.AST, code: str) -> str:
+    """``FadeIn(bee = icon("bee"))`` is meant to create a variable and use it at once. Python writes that as ``:=``."""
+    bound = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+    used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+    lines = [line.encode() for line in code.split("\n")]
+    keywords = [k for n in ast.walk(tree) if isinstance(n, ast.Call) for k in n.keywords
+                if k.arg in used and k.arg not in bound and isinstance(k.value, ast.Call) and k.lineno == k.value.lineno]
+    for k in sorted(keywords, key=lambda k: (k.lineno, k.col_offset), reverse=True):
+        line = lines[k.lineno - 1]
+        lines[k.lineno - 1] = line[:k.col_offset] + f"{k.arg} := ".encode() + line[k.value.col_offset:]
+    return b"\n".join(lines).decode()
+
+
 def mend(code: str) -> str:
-    """Rename variables that hide the function they are made with, play forgotten animations, and write
-    class names such as ``Arrow`` with a capital letter.
+    """Rename variables that hide the function they are made with, play forgotten animations, keep
+    variables made inside a call, and write class names such as ``Arrow`` with a capital letter.
 
     Everything else, comments included, stays as it is.
     """
@@ -71,9 +84,9 @@ def mend(code: str) -> str:
         tree = ast.parse(code)
     except SyntaxError:
         return code
-    played = _play_forgotten(tree, code)
-    if played != code:
-        code, tree = played, ast.parse(played)
+    for repair in (_name_inside_call, _play_forgotten):
+        code = repair(tree, code)
+        tree = ast.parse(code)
     taken = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
     places: dict[tuple[int, int], tuple[str, str]] = {}
     own = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)} | {a.arg for a in ast.walk(tree) if isinstance(a, ast.arg)}

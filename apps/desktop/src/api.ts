@@ -7,13 +7,14 @@ export type Model = {
 export type Job = { project: string; version: string; stage: string; plan: string[]; elapsed: number };
 export type Download = { id: string; done: number; size: number; error: string | null };
 export type Listed = { id: string; title: string; changed: number; missing: boolean };
-export type State = { settings: { model: string; place: string }; models: Model[]; job: Job | null; usual: number | null; download: Download | null; projects: Listed[] };
+export type State = { settings: { model: string; place: string }; models: Model[]; job: Job | null; usual: number | null; download: Download | null; projects: Listed[];
+  voice: { installed: boolean; size: number; voices: { id: string; name: string; language: string }[] } };
 /** A head goes on a stick figure. "data" is a PNG as a data address. */
 export type NewPicture = { name: string; use: "head" | "picture"; data: string };
-export type NewVideo = { prompt: string; shape: string; seconds: number; quality: string; name: string; pictures: NewPicture[] };
+export type NewVideo = { prompt: string; shape: string; seconds: number; quality: string; name: string; pictures: NewPicture[]; style: string; voice: string; check_plan: boolean };
 export type Words = { id: number; kind: string; text: string };
 export type Version = {
-  id: string; kind: string; request: string; shape: string; quality: string; status: "working" | "done" | "failed" | "stopped";
+  id: string; kind: string; request: string; shape: string; quality: string; status: "working" | "plan" | "done" | "failed" | "stopped"; style?: string; voice?: string;
   plan: string[]; video: string | null; message: string | null; details: string | null; took: number | null;
   duration?: number; texts: Words[];
 };
@@ -37,8 +38,11 @@ export const api = {
   state: () => call<State>("/api/state"),
   project: (id: string) => call<Project>(`/api/projects/${id}`),
   create: (video: NewVideo) => call<{ id: string }>("/api/projects", video),
-  add: (project: string, body: { kind: string; base?: string; text?: string; shape?: string; changes?: Record<number, string> }) =>
+  add: (project: string, body: { kind: string; base?: string; text?: string; shape?: string; changes?: Record<number, string>; style?: string; voice?: string }) =>
     call(`/api/projects/${project}/versions`, body),
+  usePlan: (project: string, version: string, plan: string[]) => call(`/api/projects/${project}/plan`, { version, plan }),
+  subtitles: (project: string, version: string) => call<{ name: string }>(`/api/projects/${project}/subtitles`, { version }),
+  downloadVoice: () => call("/api/voice/download", {}),
   addPicture: (project: string, picture: NewPicture) => call(`/api/projects/${project}/pictures`, picture),
   save: (project: string, version: string, quality: string, fps: number) =>
     call<{ name: string }>(`/api/projects/${project}/save`, { version, quality, fps }),

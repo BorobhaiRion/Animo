@@ -50,10 +50,11 @@ def all_recipes() -> tuple[Recipe, ...]:
 
 
 GENERAL = "how_to_steps"  # shows the most useful helpers, for when there is no second good match
+STORY = "pictures_tell_a_story"  # the best start for a topic nobody has prepared: drawings that move
 
 
 def closest(prompt: str, people: bool = False) -> list[Recipe]:
-    """The two best matching recipes, best first. Empty if nothing fits, so general examples are used.
+    """The two best matching recipes, best first. If nothing fits, two that suit almost any topic.
 
     With ``people``, the first is about the topic and the second shows how a stick figure is used.
     """
@@ -62,9 +63,9 @@ def closest(prompt: str, people: bool = False) -> list[Recipe]:
     if people:
         with_person = [r for _, r in _scores(prompt + " person") if "stick_figure" in r.code]
         return [*[r for r in good if r not in with_person][:1], with_person[0]]
+    general, story = (next(r for r in all_recipes() if r.name == name) for name in (GENERAL, STORY))
     if not good:
-        return []
-    general = next(r for r in all_recipes() if r.name == GENERAL)
+        return [story, general]
     return [good[0], good[1] if len(good) > 1 else general][: 1 if good[0] is general and len(good) == 1 else 2]
 
 

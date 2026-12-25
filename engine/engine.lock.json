@@ -24,6 +24,14 @@
       "size": 112653,
       "sha256": "0d61f11a20d340470bd7de8bc7cf2dd3e3815381f073fd69fd975689f9f7d31c",
       "unpack_to": "typst-packages/preview/mitex/0.2.8"
+    },
+    "drawings": {
+      "version": "1.2.6",
+      "license": "MIT",
+      "url": "https://registry.npmjs.org/@iconify-json/fluent-emoji-flat/-/fluent-emoji-flat-1.2.6.tgz",
+      "size": 1172438,
+      "sha256": "7d064769dee690815f823bc5bcc511d957198caf9f5edd8dd9c1aa48a6aeb175",
+      "unpack_to": "assets/fluent-emoji-flat"
     }
   },
   "python_packages": [

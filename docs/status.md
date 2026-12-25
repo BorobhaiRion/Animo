@@ -10,6 +10,9 @@ Last updated on 26 December 2026. The [build plan](plan.md) lists all stages.
   a check compares sums, percentages, crossings, rising or falling curves and counts with the picture.
 - Changing words or ratio without the model. Asking for a change, trying again, stopping, older versions.
 - Projects are folders the user places. Finished videos go into `output`. The app never deletes them.
+- Videos that speak, with 15 voices in 6 languages, offline. The voice is a separate download of 127 MB.
+- Over 1,500 colour drawings the model can use, four video styles, and subtitle files.
+- The storyboard can be checked and changed before the video is made.
 - Pictures: a photo becomes the head of a stick figure that walks, waves, jumps, points and talks. Whole pictures work too.
 - Starting without a model. The first screen downloads one, and the download survives a broken connection, a stop and a
   restart. Tested with a local copy of the model file, not yet over the internet.
@@ -22,7 +25,7 @@ Last updated on 26 December 2026. The [build plan](plan.md) lists all stages.
 |---|---|---|
 | SQLite | One `project.json` per project folder | Projects can be moved, copied and backed up |
 | Tailwind | One plain style sheet | The app is small and this removes a dependency |
-| Two general examples in the prompt | The two closest of 43 hand-made recipes | The 8B model adapts scenes well but invents geometry badly |
+| Two general examples in the prompt | The two closest of 44 hand-made recipes | The 8B model adapts scenes well but invents geometry badly |
 | Interface after stage 2 | Built early | Asked for, to test how easy the app is |
 
 ## Known limits
@@ -48,32 +51,42 @@ Judged by looking at frames: facts correct, easy to read, matches the prompt.
 |---|---|---|
 | 1, older version | 5 of 12 | Many faults that every automatic check had missed |
 | 2, after the first fixes | 10 of 17 | 6 of 8 familiar prompts in the first round, but only 1 of 4 new ones |
-| 3, current version | 13 of 27 | 9 of 15 for prompts that failed before, 4 of 12 for new ones |
+| 3, with pictures of people and a simple storyboard as fallback | 13 of 27 | 9 of 15 for prompts that failed before, 4 of 12 for new ones |
+| 4, with the fact check and ready-made parts | 20 of 42 | 10 of 15 for the five worst prompts of run 3, which had 3 of 15 then. 10 of 27 for nine new ones |
 
-The target is 80 percent, so this is not good enough yet. In run 3 every prompt was made three times:
+The target is 80 percent for new prompts. **It is not reached.** Run 4 in detail, every prompt made three times:
 
-| Prompt | Good | What went wrong |
+| New prompt | Good | What went wrong |
 |---|---|---|
-| Circuit | 3 of 3 | |
-| Company growth | 3 of 3 | |
-| Water cycle | 2 of 3 | The simple storyboard invented numbers for a chart. Fixed after the run |
-| Machine learning (new) | 2 of 3 | An arrow that points at nothing |
-| Supply and demand | 1 of 3 | The caption names another crossing point than the picture |
-| Hiring funnel (new) | 1 of 3 | Not drawn as a funnel, or numbers without names |
-| DNA (new) | 1 of 3 | Boxes on top of each other, or every letter shown twice |
-| Dice | 0 of 3 | One wrong result. Two showed 16.7 instead of 16.7%, fixed after the run |
-| Carbon atom (new) | 0 of 3 | 4 electrons instead of 6 |
+| Three coins | 3 of 3 | |
+| Gym membership | 3 of 3 | |
+| Inflation | 2 of 3 | An arrow that starts from nothing |
+| Oxygen atom | 1 of 3 | "Two electrons fill the outer shell." It has 6 |
+| My week | 1 of 3 | A sum of 178 instead of 168. The second largest part called the biggest |
+| Seasons | 0 of 3 | The axis is drawn upright, the Sun is missing |
+| Vaccine | 0 of 3 | Circles that mean nothing |
+| Parallelogram | 0 of 3 | The cut piece never makes a parallelogram |
+| Caterpillar | 0 of 3 | Drawn as a stick figure |
 
-25 of the 27 videos had no layout problem left. Good layout is not enough:
+| Prompt from run 3 | Before | Now | What went wrong |
+|---|---|---|---|
+| Hiring funnel | 1 of 3 | 3 of 3 | |
+| Supply and demand | 1 of 3 | 2 of 3 | The two curves swapped |
+| DNA | 1 of 3 | 2 of 3 | Half of the pairs never shown |
+| Dice | 0 of 3 | 2 of 3 | "36 possible totals" instead of results |
+| Carbon atom | 0 of 3 | 1 of 3 | One outer electron instead of four, and a shell called full that is not |
 
-- **Prompts with a ready-made building block work.** `loop` and `bars` gave 6 good videos out of 6 for the circuit and
-  company growth prompts. Where the model has to invent the drawing, it mostly fails.
-- **Numbers and facts in captions were the largest remaining problem.** The fact check was built after this run.
+- **Ready-made parts decide.** New prompts that could use one: 8 good videos of 12. The others: 2 of 15.
+- **Facts that can be calculated are now mostly right.** What remains are drawings the model has to invent.
+
+Changed after run 4, and not measured yet: colour drawings, checks for the biggest and smallest part, the outer shell of an
+atom, supply and demand and half-shown pictures. Simple sums are corrected without the model, and animals can no longer be
+stick figures. The nine prompts are not new any more, so the next fair test needs new ones.
 
 ## Next
 
-1. Judge run 4, which is running: nine new prompts written before the fact check and the new building blocks, and the
-   five worst prompts of run 3.
+1. Write new prompts, then measure whether the colour drawings help. Then parts for geometry that is cut and moved, and for
+   the Sun, the Earth and the Moon.
 2. Windows sandbox for model-written code.
 3. Try the model download over the internet, the folder window and "Open project" in the app.
 4. Tauri window and installer. Rust has to be installed first, ask before doing that.

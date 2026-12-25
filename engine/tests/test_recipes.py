@@ -27,9 +27,10 @@ def test_similar_prompts_find_the_right_recipe():
         assert recipes.closest(prompt)[0].name == name
 
 
-def test_unknown_topics_fall_back_to_general_examples():
-    assert recipes.closest("haiku poetry") == []
-    assert len(load_messages("kit", "16:9", "haiku poetry")) == 7
+def test_unknown_topics_get_drawings_that_move():
+    names = [r.name for r in recipes.closest("haiku poetry")]
+    assert names == [recipes.STORY, recipes.GENERAL]
+    assert all("icon" in r.code for r in recipes.closest("How does a caterpillar become a butterfly?"))
 
 
 def test_copies_are_noticed():
