@@ -4,21 +4,55 @@ from __future__ import annotations
 
 import ast
 
-_EDITABLE = {"title": "Title", "say": "Caption", "text": "Text", "Text": "Text", "box": "Box", "label": "Label", "ball": "Label",
-             "bullets": "List", "steps": "Step", "cycle": "Step", "timeline": "Event", "compare": "Comparison"}
+_EDITABLE = {"title": "Title", "say": "Caption", "talk": "Speech", "text": "Text", "Text": "Text", "box": "Box", "label": "Label", "inside": "Label",
+             "ball": "Label", "bullets": "List", "steps": "Step", "cycle": "Step", "loop": "Box", "timeline": "Event", "compare": "Comparison",
+             "machine": "Box", "pairs": "Box", "bars": "Label", "pie": "Label", "funnel": "Label", "graph": "Label", "add_curve": "Label"}
+_NAMED = {"name", "x_label", "y_label"}
+
+
+def _strings(node: ast.AST) -> list[ast.Constant]:
+    """The texts of an argument: one string, a list of them, or the names in {"name": number}."""
+    if isinstance(node, ast.Constant):
+        return [node]
+    if isinstance(node, (ast.List, ast.Tuple)):
+        return [n for n in ast.walk(node) if isinstance(n, ast.Constant)]
+    return [k for k in node.keys if isinstance(k, ast.Constant)] if isinstance(node, ast.Dict) else []
 
 
 def _found(source: str):
-    """Yield (kind, string node) for every visible text, in the order it is written."""
-    for node in sorted((n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Call)), key=lambda n: (n.lineno, n.col_offset)):
-        name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
-        if name in _EDITABLE:
-            for argument in node.args:
-                parts = [argument] if isinstance(argument, ast.Constant) else (
-                    [n for n in ast.walk(argument) if isinstance(n, ast.Constant)] if isinstance(argument, (ast.List, ast.Tuple)) else [])
-                for part in parts:
-                    if isinstance(part.value, str) and part.value.strip():
-                        yield _EDITABLE[name], part
+    """Every visible text as (kind, string node), in the order it is written."""
+    tree, found = ast.parse(source), {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+            if name in _EDITABLE:
+                named = [k.value for k in node.keywords if k.arg in _NAMED]
+                for argument in [*([] if name in ("graph", "add_curve") else node.args), *named]:
+                    found |= {id(part): (_EDITABLE[name], part) for part in _strings(argument)}
+        elif isinstance(node, (ast.For, ast.Assign)):  # sentences in a list that a loop goes through
+            for part in (n for n in ast.walk(node.iter if isinstance(node, ast.For) else node.value) if isinstance(n, (ast.List, ast.Tuple))):
+                sentences = [n for n in part.elts if isinstance(n, ast.Constant) and isinstance(n.value, str) and " " in n.value.strip()]
+                for sentence in sentences:
+                    found.setdefault(id(sentence), ("Caption", sentence))
+    texts = [(kind, node) for kind, node in found.values() if isinstance(node.value, str) and node.value.strip()]
+    return sorted(texts, key=lambda f: (f[1].lineno, f[1].col_offset))
+
+
+def with_finished_words(source: str, said: list) -> str:
+    """Replace captions such as f"At {cross.x} trips" by what was really shown, "At 5 trips".
+
+    Otherwise people could not see or edit them. Captions in a loop change every time, so they stay.
+    """
+    lines = [line.encode() for line in source.splitlines(keepends=True)]
+    places = [node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+              and node.func.attr in ("title", "say", "talk")]
+    for call in sorted(places, key=lambda n: (n.lineno, n.col_offset), reverse=True):
+        shown = [text for line, text in said if call.lineno <= line <= call.end_lineno]
+        fstring = next((a for a in call.args if isinstance(a, ast.JoinedStr)), None)
+        if fstring is not None and len(shown) == 1:
+            first, last = fstring.lineno - 1, fstring.end_lineno - 1
+            lines[first:last + 1] = [lines[first][:fstring.col_offset] + repr(shown[0]).encode() + lines[last][fstring.end_col_offset:]]
+    return b"".join(lines).decode()
 
 
 def list_texts(source: str) -> list[dict]:

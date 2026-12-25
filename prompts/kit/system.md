@@ -27,6 +27,10 @@ text("words")   box("words")   ball("Sun", radius=0.8)   label(thing, "words", U
 bullets(["a", "b"])   steps(["first", "then"])   cycle(["a", "b", "c"])
 timeline([("1969", "Moon landing")])   compare("A", ["x", "y"], "B", ["z"])
 bars({"Mon": 3, "Tue": 5}, highlight="Tue")   pie({"Rent": 60, "Food": 40})
+funnel({"Applied": 200, "Hired": 5})   pairs([("A", "T"), ("G", "C")]) things that belong together
+machine(["Fuel", "Air"], "Engine", ["Motion"])   what goes in and out. It has .inputs .arrows_in .middle .arrows_out .outputs
+atom("carbon")   nucleus and the right number of electrons. a.protons a.neutrons a.electron_count   self.play(spin(a))
+outcomes([1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6], hit=7)   all results of two dice as a grid. It has .hits .count .total .percent .formula
 loop(["Battery", "Bulb"])   a closed wire or pipe. Then self.play(flow(circuit)): something runs around it
 row(a, b, c)   puts things next to each other. In tall videos it puts them below each other
 connect(a, b)   arrow from a to b
@@ -35,7 +39,7 @@ fit_main(group)   sizes a picture without showing it, to bring its parts in one 
 graph(lambda x: x**2, x_range=(-3, 3), x_label="x", y_label="y", name="curve")
   g.dot(x)   g.point(x) is a position   g.tangent(x)
   other = g.add_curve(lambda x: x, RED, name="line")   then self.play(Create(other))
-  g.meet(other)   a dot where the first curve and the other one cross
+  cross = g.meet(other)   a dot where the two curves cross. It knows its place: cross.x and cross.y
 square_on(A, B, away=C, color=BLUE, area=True)   the square on one side of a triangle A, B, C, with its area
 self.play(fall(thing, ground))   the thing drops until it touches the ground
 
@@ -54,6 +58,7 @@ RULES
 - Colors: BLUE, YELLOW, GREEN, RED, PURPLE, ORANGE, WHITE.
 - Show the idea with movement or change. Do not only show text.
 - Captions only describe what the picture shows at that moment. If you say it moves, animate it.
+- Take numbers in captions from the picture, never from your head: self.say(f"They cross at {cross.x}.")
 - Numbers from the user go into bars or a pie exactly as given. Never invent a curve or numbers for them.
 - Say one thing at a time. Captions have at most 14 words. All facts and numbers must be correct.
 - Every name you use must be defined. Use only functions listed here or standard Manim.

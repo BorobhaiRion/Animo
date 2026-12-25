@@ -8,11 +8,11 @@ class Video(ClawScene):
     def construct(self):
         self.title("Taxi or own car?")
         g = self.show(graph(lambda x: x, x_range=(0, 10), y_range=(0, 10), x_label="trips", y_label="cost", color=YELLOW, name="taxi"))
-        self.say("Every taxi trip costs the same.")
+        self.say("Every taxi trip costs the same, so the line goes up quickly.")
         car = g.add_curve(lambda x: 4 + 0.2 * x, color=BLUE, name="own car")
         self.play(Create(car))
         self.say("A car is expensive at first, but each trip is cheap.")
         cross = g.meet(car)
         self.play(FadeIn(cross), Flash(cross, color=WHITE))
-        self.say("Here both cost the same.")
+        self.say(f"At {cross.x} trips, both have the same cost of {cross.y}.")
         self.say("With more trips than that, your own car wins.")

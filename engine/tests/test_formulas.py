@@ -1,7 +1,7 @@
 """Formulas must work with no LaTeX installed and no network."""
 
 import pytest
-from clawkit import RED, YELLOW, Axes, BarChart, MathTex, Tex, config
+from clawkit import RED, YELLOW, Axes, BarChart, MathTex, Tex, config, formula
 from clawkit.formulas import FormulaError
 
 
@@ -63,3 +63,14 @@ def test_broken_formula_gives_a_clear_error():
 def test_bars_are_visible(latex):
     bars = [m for m in MathTex(latex).family_members_with_points() if m.width > 6 * m.height]
     assert bars and all(m.get_fill_opacity() == 1 for m in bars)
+
+
+@pytest.mark.parametrize("latex, letters", [("16.7%", 5), (r"16.7\%", 5), (r"50% = \frac{1}{2}", 7)])
+def test_a_percent_sign_is_not_a_comment(latex, letters):
+    assert len(MathTex(latex)[0]) == letters
+
+
+def test_joining_words_are_words():
+    f = formula("P = 5", "and", "Q = 5")
+    assert len(f) == 3 and len(f[1]) == 3
+    assert f[1].get_left()[0] - f[0].get_right()[0] > 0.1

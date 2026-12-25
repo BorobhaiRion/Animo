@@ -1,4 +1,4 @@
-"""What is carbon dioxide made of? | molecule atom bond chemistry water oxygen hydrogen carbon electron compound formula"""
+"""What is carbon dioxide made of? | molecule bond chemistry water oxygen hydrogen carbon compound formula"""
 # 1. One carbon atom in the middle
 # 2. An oxygen atom on each side
 # 3. The formula counts the atoms

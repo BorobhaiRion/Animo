@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from manim import (
-    Axes, DecimalNumber, ManimColor, MarkupText, Mobject, NumberLine, NumberPlane, Paragraph, Rectangle, Text, VMobject,
+    Axes, DecimalNumber, ManimColor, MarkupText, MathTex, Mobject, NumberLine, NumberPlane, Paragraph, Rectangle, Text, VMobject,
 )
 from manim.mobject.text.tex_mobject import SingleStringMathTex
 
@@ -77,7 +77,7 @@ def _is_upright(mob: Mobject) -> bool:
     return area > 0.9 * np.ptp(x) * np.ptp(y)
 
 
-def _text_of(mob: Mobject) -> str:
+def text_of(mob: Mobject) -> str:
     for attribute in ("claw_text", "original_text", "text", "tex_string"):
         value = getattr(mob, attribute, None)
         if isinstance(value, str) and value.strip():
@@ -87,7 +87,13 @@ def _text_of(mob: Mobject) -> str:
 
 def words_in(mob: Mobject) -> str:
     """Everything that can be read in a picture, except the numbers on axes."""
-    return " ".join(_text_of(item.mob) for item in items_on([mob]) if item.kind == "text")
+    return " ".join(text_of(item.mob) for item in items_on([mob]) if item.kind == "text")
+
+
+def formulas_in(mobjects) -> list[str]:
+    """The LaTeX of every visible formula."""
+    return [m.tex_string for top in mobjects for m in top.get_family()
+            if isinstance(m, MathTex) and any(is_visible(p) for p in m.get_family())]
 
 
 def collect(mob: Mobject, items: list[Item], in_axes: bool, in_plane: bool) -> None:
@@ -95,7 +101,7 @@ def collect(mob: Mobject, items: list[Item], in_axes: bool, in_plane: bool) -> N
         members = [m for m in mob.get_family() if is_visible(m)]
         if members:
             letter = max(float(np.ptp(m.points[:, 1])) for m in members)
-            items.append(Item("tick" if in_axes else "text", _text_of(mob)[:40], _bounds(members), letter, order=len(items), mob=mob))
+            items.append(Item("tick" if in_axes else "text", text_of(mob)[:40], _bounds(members), letter, order=len(items), mob=mob))
         return
     in_plane = in_plane or isinstance(mob, NumberPlane)
     in_axes = in_axes or isinstance(mob, (Axes, NumberLine))

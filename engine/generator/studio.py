@@ -31,7 +31,7 @@ from . import files, models
 from .llm import DATA, LocalModel
 from .pipeline import make_video, run_worker
 from .process import Cancel, Cancelled
-from .texts import list_texts, replace_texts
+from .texts import list_texts, replace_texts, with_finished_words
 
 LENGTHS = (10, 20, 30, 60)
 QUALITIES = ("480p", "720p", "1080p", "1440p", "4k")
@@ -118,10 +118,15 @@ class Studio:
     def project(self, project_id: str) -> dict:
         project, folder = self._load(project_id), self._path(project_id)
         for version in project["versions"]:
-            version["texts"] = list_texts(version["code"]) if version.get("code") else []
+            version["texts"] = list_texts(self._words_of(version)) if version.get("code") else []
             if version["video"] and not (folder / version["video"]).exists():
                 version.update(video=None, message="This video was moved or deleted from the output folder.")
         return {**project, "folder": str(folder)}
+
+    @staticmethod
+    def _words_of(version: dict) -> str:
+        """The scene with finished sentences. Older versions do not have them, so the code is used as it is."""
+        return with_finished_words(version["code"], version.get("said") or [])
 
     def _path(self, project_id: str) -> Path:
         folder = self._known().get(project_id)
@@ -309,16 +314,17 @@ class Studio:
             version["request"] = f"Change the ratio to {version['shape']}"
         elif kind == "words":
             changes = {int(k): str(v)[:300] for k, v in dict(options.get("changes", {})).items() if str(v).strip()}
-            if not changes or max(changes) >= len(list_texts(source["code"])):
+            words = self._words_of(source)
+            if not changes or max(changes) >= len(list_texts(words)):
                 raise UserError("Nothing was changed.")
             version["request"] = "Change the words"
-            version["code"] = replace_texts(source["code"], changes)
+            version["code"] = replace_texts(words, changes)
         else:
             raise UserError("Unknown action.")
         if kind in ("retry", "change"):
             self._need_model()
         if kind == "ratio":
-            version["code"] = source["code"]
+            version.update(code=source["code"], said=source.get("said"))
         if kind in ("words", "ratio"):
             version["plan"] = source["plan"]
         self._start(project, version)
@@ -443,7 +449,7 @@ class Studio:
             cancel=cancel, on_step=self._stage, on_plan=self._plan,
         )
         best = result.attempts[result.best]
-        version.update(model=model.id, code=best.code if best.ok else None, plan=self._job["plan"])
+        version.update(model=model.id, code=best.code if best.ok else None, said=best.said, plan=self._job["plan"])
         if result.video:
             version.update(status="done", video=self._keep(result.video, project, version), duration=best.duration)
             if best.simple:

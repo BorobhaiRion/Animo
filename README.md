@@ -10,7 +10,8 @@ Type an idea, get a Manim animation. Everything runs on your own PC: no account,
 
 1. A local AI model writes a short scene in Python.
 2. The code is checked, then run without making a video. Every object on screen is measured.
-3. If text overlaps, leaves the screen or is too small, the exact problem goes back to the model. This happens up to 3 times.
+3. If text overlaps, leaves the screen or is too small, the exact problem goes back to the model. The same happens if
+   a caption or formula contradicts the picture, for example a wrong percentage. This happens up to 3 times.
 4. The best version becomes the video. If no version runs, the model fills in a simple storyboard instead.
 
 You can add pictures too. Crop your head out of a photo, call it "me", and ask for "me waving and explaining
@@ -54,10 +55,10 @@ it runs, but the Windows sandbox that isolates it arrives in stage 2.
 | Folder | Contents |
 |---|---|
 | `engine/clawkit` | Scene kit: layout, charts, graphs, stick figures, pictures, formulas without LaTeX |
-| `engine/worker` | Code check, layout inspector, rendering |
+| `engine/worker` | Code check, layout inspector, fact check, rendering |
 | `engine/generator` | Local model, repair loop |
 | `apps/desktop` | The app window |
-| `prompts` | Instructions, examples and 42 scene recipes for the model |
+| `prompts` | Instructions, examples and 43 scene recipes for the model |
 | `models/registry.json` | Supported models with checksums |
 | `bench` | Test prompts, runner, blind scoring page |
 | `docs` | Build plan and status |

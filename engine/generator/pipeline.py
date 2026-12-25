@@ -20,7 +20,7 @@ PROMPTS = ROOT / "prompts"
 METHODS = ("kit", "plain", "plan")
 # What each problem costs when versions are compared. Anything over 0 triggers a repair.
 WEIGHT = {"overlap": 3, "hidden": 3, "off": 3, "boxes": 2, "leak": 2, "tiny": 1, "blank": 4, "static": 6, "short": 3, "long": 1, "stale": 4, "covers": 3, "faint": 4, "struck": 2,
-          "words": 3, "topic": 9, "picture": 5}
+          "words": 3, "topic": 9, "picture": 5, "fact": 5}
 _STEPS = ["say", "formula", "text", "bullets", "steps", "cycle", "timeline", "compare", "bars", "pie", "graph",
           "slide", "draw", "move", "orbit", "arrow", "highlight"]
 _TEXT, _NUMBER = {"type": "string"}, {"type": "number"}
@@ -41,13 +41,18 @@ def _step(do: str, **fields) -> dict:
 
 PLAN_SCHEMA = _plan_schema([{"type": "object", "required": ["do"], "properties": {"do": {"enum": _STEPS}}}])
 # For the last resort: only steps that cannot go wrong, with every value they need.
-SAFE_SCHEMA = _plan_schema([
+_SAFE = [
     _step("say", text=_TEXT), _step("steps", items=_many(_TEXT, 2, 5)), _step("cycle", items=_many(_TEXT, 3, 6)),
     _step("bullets", items=_many(_TEXT, 2, 5)), _step("formula", latex=_many(_TEXT, 1, 7)),
     _step("compare", left_title=_TEXT, left=_many(_TEXT, 1, 4), right_title=_TEXT, right=_many(_TEXT, 1, 4)),
     _step("timeline", events=_many(_many(_TEXT, 2, 2), 2, 5)),
-    _step("bars", labels=_many(_TEXT, 2, 8), values=_many(_NUMBER, 2, 8)), _step("pie", labels=_many(_TEXT, 2, 6), values=_many(_NUMBER, 2, 6)),
-])
+]
+# Charts only if the user gave numbers, because otherwise the model makes them up.
+_CHARTS = [_step("bars", labels=_many(_TEXT, 2, 8), values=_many(_NUMBER, 2, 8)), _step("pie", labels=_many(_TEXT, 2, 6), values=_many(_NUMBER, 2, 6))]
+
+
+def safe_schema(prompt: str) -> dict:
+    return _plan_schema(_SAFE + _CHARTS if len(re.findall(r"\d+", prompt)) > 1 else _SAFE)
 
 
 @dataclass
@@ -61,6 +66,7 @@ class Attempt:
     check_seconds: float = 0
     tokens: int = 0
     simple: bool = False  # made by the last resort
+    said: list = field(default_factory=list)  # line and finished text of every caption
 
     @property
     def cost(self) -> int:
@@ -226,6 +232,7 @@ def make_video(model: LocalModel, prompt: str, out: Path, method: str = "kit", s
             result = run_worker({"action": "check", "code": attempt.code, "shape": shape, "seed": seed, "pictures": files}, work, 60, cancel)
             attempt.ok, attempt.error = result["ok"], result.get("error")
             attempt.issues, attempt.duration = result.get("issues", []), result.get("duration", 0)
+            attempt.said = result.get("said", [])
             if attempt.ok and method == "kit" and change is None:
                 attempt.issues = attempt.issues + _missing(attempt.code, prompt, pictures)
             attempt.check_seconds = result["seconds"]
@@ -247,7 +254,7 @@ def make_video(model: LocalModel, prompt: str, out: Path, method: str = "kit", s
         # Nothing ran, so ask for a plan that only allows ready-made pictures. That practically always works.
         on_step("Trying a simpler version")
         messages = [*load_messages("plan", shape), {"role": "user", "content": base[-1]["content"]}]
-        reply = model.chat(messages, seed=seed, temperature=0.3, schema=SAFE_SCHEMA, cancel=cancel)
+        reply = model.chat(messages, seed=seed, temperature=0.3, schema=safe_schema(prompt), cancel=cancel)
         try:
             attempt = Attempt(extract_code(reply.text, "plan"), simple=True)
         except json.JSONDecodeError as error:  # cut off in the middle

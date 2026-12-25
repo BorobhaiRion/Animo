@@ -24,3 +24,15 @@ def test_check_and_render_see_the_same_problems(tmp_path):
     first = run_worker({**job, "action": "check"}, tmp_path, 60)
     second = run_worker({**job, "action": "render"}, tmp_path, 60)
     assert [i["message"] for i in first["issues"]] == [i["message"] for i in second["issues"]] != []
+
+
+def test_reports_the_finished_sentences(tmp_path):
+    code = '''from clawkit import *
+class Video(ClawScene):
+    def construct(self):
+        self.title("Dice")
+        grid = self.show(outcomes([1, 2, 3], [1, 2, 3], hit=4))
+        self.say(f"The chance is {grid.chance}.")
+'''
+    result = run_worker({"action": "check", "code": code, "shape": "16:9"}, tmp_path, 60)
+    assert result["ok"] and result["issues"] == [] and result["said"] == [[4, "Dice"], [6, "The chance is 1/3."]]

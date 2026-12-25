@@ -173,6 +173,7 @@ def _group_parts(root: ET.Element, ids: list[str]) -> None:
 
 def latex_to_svg(expression: str, environment: str | None = None, tex_template=None) -> Path:
     """Drop-in replacement for ``manim.utils.tex_file_writing.tex_to_svg_file``."""
+    expression = re.sub(r"(?<!\\)%", r"\\%", expression)  # in LaTeX a plain % would hide the rest of the line
     text_mode = environment is None or environment == "center"
     plain, colored, ids = _split_markers(expression)
     if not text_mode and ("&" in plain or r"\\" in plain) and r"\begin{" not in plain:

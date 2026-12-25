@@ -1,0 +1,172 @@
+"""Compare what a scene says with what it shows.
+
+Only things that can be known for certain are checked: sums and percentages in formulas, the place
+where two curves cross, whether a named curve goes up or down, how many electrons an atom has, and
+the chance that a grid of outcomes shows. A sentence that fits none of these is left alone.
+"""
+
+from __future__ import annotations
+
+import ast
+import operator
+import re
+
+_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen",
+          "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
+_COUNT = rf"(\d+|{'|'.join(_WORDS)})"
+_NUMBER = r"(\d+(?:,\d{3})*(?:\.\d+)?|\d+,\d+)"
+_CROSSING = re.compile(r"cross|meet|equilib|intersect|both|same|break|equal|\bat e\b|at this point|\bhere\b", re.I)
+_NOT_A_COUNT = re.compile(r"need|more|gain|los[et]|shar|giv|tak|miss|room|up to|at most|hold|fit|fill", re.I)
+_UP, _DOWN = r"ris(?:es|ing)|increas\w+|upwards?|goes up|slop\w* up|going up", r"fall(?:s|ing)|decreas\w+|downwards?|goes down|slop\w* down|going down"
+_OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Pow: operator.pow}
+
+
+def _amount(text: str) -> float:
+    text = text.lower()
+    if text in _WORDS:
+        return _WORDS.index(text)
+    return float(re.sub(r",(?=\d{3}(\D|$))", "", text).replace(",", "."))
+
+
+def _calculate(node: ast.AST) -> float:
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return float(node.value)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        return -_calculate(node.operand)
+    if isinstance(node, ast.BinOp) and type(node.op) in _OPERATORS:
+        left, right = _calculate(node.left), _calculate(node.right)
+        if isinstance(node.op, ast.Pow) and (abs(right) > 60 or abs(left) > 1e6):
+            raise ValueError
+        return _OPERATORS[type(node.op)](left, right)
+    raise ValueError
+
+
+def value_of(latex: str) -> float | None:
+    """The value of a formula without variables, or None if it has any."""
+    text = re.sub(r"\\(left|right|displaystyle|,|;|!|quad|qquad| )", " ", latex)
+    text = re.sub(r"\\[dt]?frac\s*(\d)\s*(\d)", r"(\1/\2)", text)
+    for _ in range(4):  # from the inside out
+        text = re.sub(r"\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}", r"((\1)/(\2))", text)
+        text = re.sub(r"\\sqrt\s*\{([^{}]*)\}", r"((\1)**0.5)", text)
+        text = re.sub(r"\^\s*\{([^{}]*)\}", r"**(\1)", text)
+    text = re.sub(r"\^\s*(\d)", r"**\1", text)
+    text = re.sub(r"\\cdot|\\times|×|·", "*", text)
+    text = re.sub(r"\\div|÷", "/", text)
+    text = re.sub(r"\\?%", "/100", text)
+    text = re.sub(r"(?<=\d)[,\s](?=\d{3}(\D|$))", "", text).replace("−", "-")
+    text = re.sub(r"\)\s*\(", ")*(", text)
+    if not re.search(r"\d", text) or re.search(r"[^\d\s.+\-*/()]", text):
+        return None
+    try:
+        return _calculate(ast.parse(text.strip(), mode="eval").body)
+    except (SyntaxError, ValueError, ZeroDivisionError, OverflowError):
+        return None
+
+
+def _sides(latex: str) -> list[tuple[str, float]]:
+    parts = re.split(r"=|\\approx|≈|\\Rightarrow|\\rightarrow|→", latex)
+    return [(p.strip(), v) for p in parts if (v := value_of(p)) is not None]
+
+
+def _agree(a: tuple[str, float], b: tuple[str, float]) -> bool:
+    rounded = any(re.search(r"\.|%", text) for text, _ in (a, b))
+    return abs(a[1] - b[1]) <= (0.02 if rounded else 1e-6) * max(abs(a[1]), abs(b[1]), 1e-9)
+
+
+def wrong_sums(latex: str) -> list[str]:
+    """Equations between numbers that do not hold, such as 6/36 = 16.7."""
+    found = []
+    for line in latex.split(r"\\"):
+        if re.search(r"[<>≠]|\\ne|\\le|\\ge|\\to|rightarrow", line):
+            continue
+        sides = _sides(line)
+        found += [f"The formula says {a[0]} = {b[0]}, but that is wrong. {a[0]} is {a[1]:.4g}."
+                  for a, b in zip(sides, sides[1:]) if not _agree(a, b)]
+    return found
+
+
+def _stem(label: str) -> str:
+    word = re.sub(r"[^a-z]", "", label.lower().split(" ")[0]) if label else ""
+    return re.escape(re.sub(r"(es|s)$", "", word)) if len(word) > 2 else ""
+
+
+def _crossing(sentence: str, dot) -> list[str]:
+    graph, found = dot.claw_part_of, []
+    for label, actual, span in zip(graph.labels, (float(dot.x), float(dot.y)), (graph.x_range, graph.y_range)):
+        stem, near = _stem(label), 0.02 * (span[1] - span[0])
+        said = []
+        if stem and _CROSSING.search(sentence):
+            said += re.findall(rf"\b{stem}\w*\W+(?:(?:is|of|equals|are|about|only|at|now|to)\W+)*{_NUMBER}", sentence, flags=re.I)
+            said += re.findall(rf"{_NUMBER}\s+{stem}", sentence, flags=re.I)
+        if short := re.fullmatch(rf"\s*([A-Za-z])\w*\s*[=:]\s*{_NUMBER}\s*", sentence):
+            said += [short[2]] if stem and short[1].lower() == stem[0] else []
+        axis = "x" if label == graph.labels[0] else "y"
+        # "Cheaper from 7 visits on" is right if the lines cross at 6 visits.
+        next_one = 1 if axis == "x" and re.search(r"from|after|more|least|start", sentence, re.I) else 0
+        wrong = [s for s in said if not -near <= _amount(s) - actual <= near + next_one]
+        if wrong:
+            found.append(f'"{sentence}" says {label} {wrong[0]}, but in the picture the curves cross at {label} {actual:.4g}. '
+                         f'Take the number from the dot: f"... {{dot.{axis}}} ..."')
+    return found
+
+
+def _trend(sentence: str, graph) -> list[str]:
+    found = []
+    for name, function in graph.named.items():
+        others = "|".join(re.escape(o) for o in graph.named if o != name) or "$^"
+        gap = rf"(?:(?!{others}|[.;,]).){{0,30}}?"
+        word = re.escape(name)
+        said = {direction for direction, words in ((1, _UP), (-1, _DOWN))
+                if re.search(rf"\b{word}\b{gap}\b(?:{words})\b", sentence, re.I) or re.search(rf"\b(?:{words})\b{gap}\bis (?:the )?{word}\b", sentence, re.I)}
+        a, b = (float(function(x)) for x in graph.x_range)
+        actual = (b > a) - (b < a)
+        if len(said) == 1 and actual and actual not in said:
+            found.append(f'"{sentence}" is wrong: the curve "{name}" goes {"up" if actual > 0 else "down"} in the picture. Correct the curve or its name.')
+    return found
+
+
+def _counts(sentence: str, facts: dict[str, set]) -> list[str]:
+    if _NOT_A_COUNT.search(sentence):
+        return []
+    found = []
+    for noun, allowed in facts.items():
+        for said in re.findall(rf"\b{_COUNT}\s+(?:(?!and|or|of)[a-z\-]+\s+){{0,2}}{noun}s?\b", sentence, flags=re.I):
+            if _amount(said) > 1 and _amount(said) not in allowed:
+                found.append(f'"{sentence}" says {said} {noun}s, but the picture has {" or ".join(str(n) for n in sorted(allowed, reverse=True)[:1])}.')
+    return found
+
+
+def _chances(sentence: str, grid) -> list[str]:
+    share = float(grid.claw_chance)
+    said = [_amount(n) / 100 for n in re.findall(rf"{_NUMBER}\s*(?:%|percent)", sentence, flags=re.I)]
+    about = re.search(r"chance|probab|likel|odds|percent|%", sentence, re.I)
+    for a, b in re.findall(rf"\b{_COUNT}\s*(?:out of|in|of(?: the)?|/)\s*{_COUNT}\b", sentence, flags=re.I):
+        if _amount(b) and (about or _amount(b) == grid.total):
+            said.append(_amount(a) / _amount(b))
+    wrong = [s for s in said if min(abs(s - share), abs(s - (1 - share))) > 0.006]
+    return [f'"{sentence}" is wrong. The picture shows {grid.count} of {grid.total}, so the chance is {grid.chance} or {grid.percent}. '
+            "Use grid.chance, grid.percent and grid.formula."] if wrong else []
+
+
+def find_wrong(sentences: list[str], formulas: list[str], things: list) -> list[str]:
+    """Everything that contradicts the pictures or plain arithmetic. The messages tell the model what is right."""
+    found = [message for latex in formulas for message in wrong_sums(latex)]
+    dots = [t for t in things if getattr(t, "claw_crossing", False)]
+    graphs = [t for t in things if hasattr(t, "named") and t.named]
+    grids = [t for t in things if getattr(t, "claw_chance", None) is not None]
+    facts: dict[str, set] = {}
+    for thing in things:
+        for noun, allowed in getattr(thing, "claw_facts", {}).items():
+            facts.setdefault(noun, set()).update(allowed)
+    for sentence in sentences:
+        found += wrong_sums(sentence) if re.search(r"\d\s*=\s*\d", sentence) else []
+        found += _crossing(sentence, dots[-1]) if dots else []
+        found += _trend(sentence, graphs[-1]) if graphs else []
+        found += _counts(sentence, facts)
+        found += _chances(sentence, grids[-1]) if len(grids) == 1 else []
+    if len(grids) == 1:
+        for latex in formulas:
+            sides = _sides(latex) if latex.lstrip().startswith("P") or "%" in latex else []
+            if sides and min(abs(sides[0][1] - s) for s in (float(grids[0].claw_chance), 1 - float(grids[0].claw_chance))) > 0.006:
+                found.append(f"The formula gives {sides[0][0]}, but the picture shows {grids[0].count} of {grids[0].total}. Use self.show(grid.formula).")
+    return found

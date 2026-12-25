@@ -37,7 +37,7 @@ def frozen_engine(folder: Path) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--name", required=True, help="folder in bench/runs for the results")
-    parser.add_argument("--set", choices=["choose", "full"], default="choose", help="first 20 prompts, or all 40")
+    parser.add_argument("--set", choices=["choose", "full", "fresh"], default="choose", help="first 20 prompts, all, or only the new ones")
     parser.add_argument("--only", nargs="*", help="prompt ids")
     parser.add_argument("--models", nargs="+", required=True)
     parser.add_argument("--methods", nargs="+", choices=METHODS, default=list(METHODS))
@@ -47,7 +47,7 @@ def main() -> None:
     a = parser.parse_args()
 
     prompts = json.loads((ROOT / "bench/prompts.json").read_text("utf-8"))["prompts"]
-    prompts = [p for p in prompts if (a.set == "full" or p["set"] == "choose") and (not a.only or p["id"] in a.only)]
+    prompts = [p for p in prompts if (a.set == "full" or p["set"] == a.set) and (not a.only or p["id"] in a.only)]
     folder = ROOT / "bench/runs" / a.name
     frozen_engine(folder)
     from generator.llm import LocalModel

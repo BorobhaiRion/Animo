@@ -7,13 +7,10 @@ from clawkit import *
 class Video(ClawScene):
     def construct(self):
         self.title("How a spam filter learns")
-        examples = stack(box('"Win money now!"', RED, 3.6), box('"Lunch at noon?"', GREEN, 3.6))
-        brain = box("Computer", YELLOW, 2.6, size=34)
-        answer = box("Rule: money + hurry = spam", BLUE, 3.6)
-        fit_main(row(examples, brain, answer, gap=1.6))
-        self.play(FadeIn(examples))
+        learn = fit_main(machine(["Win money now!", "Lunch at noon?"], "Computer", ["Money + hurry = spam"]))
+        self.play(FadeIn(learn.inputs))
         self.say("We show it many emails and say which ones are spam.")
-        self.play(FadeIn(brain), *[GrowArrow(connect(e, brain)) for e in examples])
+        self.play(FadeIn(learn.arrows_in), FadeIn(learn.middle))
         self.say("It looks for what the bad ones have in common.")
-        self.play(GrowArrow(connect(brain, answer)), FadeIn(answer))
+        self.play(FadeIn(learn.arrows_out), FadeIn(learn.outputs))
         self.say("Now it can judge emails it has never seen.")

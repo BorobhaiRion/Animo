@@ -89,6 +89,7 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
     scene.render()
     duration = float(scene.time)
     result = {"ok": True, "scene": name, "duration": round(duration, 2), "issues": inspector.report(duration)}
+    result["said"] = getattr(scene, "claw_said", [])
     if not checking:
         result["video"] = str(scene.renderer.file_writer.movie_file_path)
     return result

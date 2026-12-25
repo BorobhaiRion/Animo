@@ -12,6 +12,7 @@ from manim import (
 
 from . import theme
 from .geometry import contrast, words_in
+from .known import remember
 from .layout import baseline, fit_picture, is_square, is_wide, regions, side_by_side, wrapped_text
 from .tidy import forgiving
 
@@ -22,6 +23,16 @@ def _accent(index: int):
 
 def _number(value: float) -> str:
     return f"{value:,.0f}" if float(value).is_integer() else f"{value:,.4g}"
+
+
+class Value(float):
+    """A number that looks right in a sentence: f"The price is {dot.y}." gives 6 and not 6.000000001."""
+
+    def __str__(self) -> str:
+        return _number(round(float(self), 2))
+
+    def __format__(self, spec: str) -> str:
+        return format(float(self), spec) if spec else str(self)
 
 
 class Worded(VGroup):
@@ -90,9 +101,13 @@ def text(content, size: float = theme.BODY, color=None, width: float | None = No
                         color=color or theme.INK, font=theme.FONT)
 
 
+_JOINING = {"and", "or", "if", "then", "so", "when", "where", "with", "because", "is"}  # words, not variables
+
+
 @forgiving
 def formula(*latex: str, size: float = 80, color=None) -> MathTex:
     """A formula written in LaTeX. Several strings make several parts you can colour or move."""
+    latex = [rf"\text{{ {part.strip()} }}" if part.strip().lower() in _JOINING else part for part in latex]
     return MathTex(*latex, font_size=size, color=color or theme.INK)
 
 
@@ -279,6 +294,7 @@ class Graph(VGroup):
     def __init__(self, function, x_range, y_range, x_label, y_label, color, width, height, numbers=True, name=""):
         xs = np.linspace(x_range[0], x_range[1], 400)
         self.function = function
+        self.labels = (str(x_label), str(y_label))
         self.curves = 0
         if y_range is None:
             with np.errstate(all="ignore"):
@@ -307,7 +323,10 @@ class Graph(VGroup):
                 anchor = self.axes.c2p(*(np.clip(v, *r) for v, r in zip(end, (self.x_range, self.y_range))))
                 mob = wrapped_text(label, theme.SMALL, 3, color=theme.MUTED, font=theme.FONT)
                 self.add(mob.next_to(anchor, UP if where is UP else RIGHT, buff=0.15))
+        self.named = {}  # name to function, for the inspector
+        remember(self)
         if name:
+            self.named[str(name)] = function
             self.add(self._name_at_end(function, name, color or theme.ACCENTS[0]))
 
     def _name_at_end(self, function, name, color) -> Mobject:
@@ -320,9 +339,27 @@ class Graph(VGroup):
 
     def plot_on_axes(self, function, color):
         low, high = self.y_range
-        return self.axes.plot(lambda x: float(np.clip(function(x), low, high)),
-                              x_range=[*self.x_range, (self.x_range[1] - self.x_range[0]) / 300],
-                              color=color, stroke_width=6, use_smoothing=False)
+        curve = self.axes.plot(lambda x: float(np.clip(function(x), low, high)),
+                               x_range=[*self.x_range, (self.x_range[1] - self.x_range[0]) / 300],
+                               color=color, stroke_width=6, use_smoothing=False)
+        xs = np.linspace(*self.x_range, 601)
+        with np.errstate(all="ignore"):
+            ys = np.array([float(function(x)) for x in xs])
+        margin = 1e-9 * (high - low)
+        inside = np.isfinite(ys) & (ys >= low - margin) & (ys <= high + margin)
+        if inside.any() and not inside.all():  # stop at the edge of the graph instead of running along it
+            curve.clear_points()
+            for run in np.split(np.arange(len(xs)), np.flatnonzero(np.diff(inside)) + 1):
+                if inside[run[0]]:
+                    points = [(xs[i], ys[i]) for i in run]
+                    for end, i, j in ((0, run[0], run[0] - 1), (len(points), run[-1], run[-1] + 1)):
+                        if 0 <= j < len(xs) and np.isfinite(ys[j]) and abs(ys[j] - ys[i]) < (high - low):  # up to the edge itself
+                            edge = high if ys[j] > high else low
+                            points.insert(end, (xs[i] + (xs[j] - xs[i]) * (edge - ys[i]) / (ys[j] - ys[i]), edge))
+                    if len(points) > 1:
+                        curve.start_new_path(self.axes.c2p(*points[0]))
+                        curve.add_points_as_corners([self.axes.c2p(*p) for p in points[1:]])
+        return curve
 
     @forgiving
     def add_curve(self, function, color=None, name=""):
@@ -331,6 +368,7 @@ class Graph(VGroup):
         color = color or _accent(self.curves)
         curve = self.plot_on_axes(function, color)
         if name:
+            self.named[str(name)] = function
             curve = VGroup(curve, self._name_at_end(function, name, color))
         curve.function = function
         self.add(curve)
@@ -338,7 +376,7 @@ class Graph(VGroup):
 
     @forgiving
     def meet(self, curve, color=None) -> Dot:
-        """A dot where the first curve crosses another one from ``add_curve``."""
+        """A dot where the first curve crosses another one from ``add_curve``. It knows its place: ``dot.x`` and ``dot.y``."""
         other = getattr(curve, "function", curve)
         gap = lambda x: float(self.function(x)) - float(other(x))  # noqa: E731
         xs = np.linspace(*self.x_range, 2001)
@@ -347,7 +385,9 @@ class Graph(VGroup):
                 for _ in range(40):
                     middle = (a + b) / 2
                     a, b = (a, middle) if gap(a) * gap(middle) <= 0 else (middle, b)
-                return self.dot(a, color=color or theme.INK)
+                dot = self.dot(a, color=color or theme.INK)
+                dot.claw_crossing = True
+                return remember(dot)
         raise ValueError(f"These curves do not cross between x = {self.x_range[0]:g} and {self.x_range[1]:g}.")
 
     def at(self, x, y):
@@ -363,6 +403,7 @@ class Graph(VGroup):
         """A dot on the curve at x, or at (x, y)."""
         dot = Dot(self.point(x) if y is None else self.at(x, y), radius=0.11, color=color or theme.ACCENTS[1])
         dot.claw_part_of = self
+        dot.x, dot.y = Value(x), Value(self.function(x) if y is None else y)
         return dot
 
     @forgiving

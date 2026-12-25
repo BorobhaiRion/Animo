@@ -12,6 +12,7 @@ from .parts import (
 )
 from .pictures import picture
 from .scene import ClawScene
+from .things import atom, funnel, machine, outcomes, pairs, spin
 
 formulas.install()
 pictures.install()

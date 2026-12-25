@@ -7,7 +7,7 @@ import time
 import pytest
 from generator import pipeline
 from generator.process import Cancel, Cancelled, Child
-from generator.texts import list_texts, replace_texts
+from generator.texts import list_texts, replace_texts, with_finished_words
 
 LOOP = "from clawkit import *\nclass Video(ClawScene):\n    def construct(self):\n        while True: pass\n"
 
@@ -68,3 +68,24 @@ def test_replaces_only_the_chosen_words():
     new = replace_texts(SCENE, {0: 'Say "hi"', 3: "ü done"})
     assert [t["text"] for t in list_texts(new)] == ['Say "hi"', "one", "two", "ü done"]
     assert 'self.show(steps(["one", "two"]), "left")' in new and 'self.show(formula("a^2"))' in new
+
+
+NUMBERS = '''class Video(ClawScene):
+    def construct(self):
+        g = self.show(graph(lambda x: x, x_label="trips", name="taxi"))
+        self.say(f"They cross at {g.x} trips.")
+        for stage, line in zip(funnel({"Visit": 10, "Buy": 2}), ["Ten people visit.", "Two of them buy."]):
+            self.say(line)
+        for n in range(2):
+            self.say(f"Number {n}")
+        self.talk(ana, "Hi é!")
+'''
+
+
+def test_calculated_captions_can_be_edited():
+    said = [(4, "They cross at 5 trips."), (6, "Ten people visit."), (6, "Two of them buy."), (8, "Number 0"), (8, "Number 1"), (9, "Hi é!")]
+    code = with_finished_words(NUMBERS, said)
+    assert [t["text"] for t in list_texts(code)] == ["trips", "taxi", "They cross at 5 trips.", "Visit", "Buy", "Ten people visit.", "Two of them buy.", "Hi é!"]
+    changed = replace_texts(code, {2: "Both meet at 5 trips.", 5: "Ten came."})
+    assert "self.say('Both meet at 5 trips.')" in changed and "'Ten came.'" in changed and 'f"Number {n}"' in changed
+    assert with_finished_words(NUMBERS, []) == NUMBERS

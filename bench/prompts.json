@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "note": "'choose' prompts pick the method. The final test uses all 40.",
+ "note": "'choose' and 'full' prompts were used while building. 'fresh' prompts were written on 26 December 2026, before the work they test. Once their results lead to changes, they are no longer fresh: write new ones.",
  "prompts": [
   {
    "id": "sine-wave",
@@ -519,6 +519,118 @@
     "growth shown"
    ],
    "set": "full"
+  },
+  {
+   "id": "seasons",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Why do we have summer and winter?",
+   "must_show": [
+    "Earth's axis is tilted",
+    "the Sun",
+    "not explained by distance"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "vaccine",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "How does a vaccine protect you?",
+   "must_show": [
+    "harmless part of a germ",
+    "body learns",
+    "later faster defence"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "parallelogram",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Show why the area of a parallelogram is base times height.",
+   "must_show": [
+    "cut and move a triangle",
+    "becomes a rectangle",
+    "base times height"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "my-week",
+   "category": "chart",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "My week: 40 hours work, 56 hours sleep, 14 hours sport, 58 hours free time.",
+   "must_show": [
+    "all four numbers correct",
+    "a chart"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "oxygen-atom",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Show an oxygen atom and its electrons.",
+   "must_show": [
+    "8 electrons",
+    "2 inside, 6 outside",
+    "nucleus"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "inflation",
+   "category": "general",
+   "shape": "9:16",
+   "seconds": 20,
+   "prompt": "What is inflation? Explain it simply.",
+   "must_show": [
+    "prices rise",
+    "same money buys less"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "break-even",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "A gym costs 30 a month, single visits cost 5. From how many visits is the membership cheaper?",
+   "must_show": [
+    "crossing at 6 visits",
+    "two lines or a comparison"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "caterpillar",
+   "category": "science",
+   "shape": "1:1",
+   "seconds": 20,
+   "prompt": "How does a caterpillar become a butterfly?",
+   "must_show": [
+    "egg, caterpillar, pupa, butterfly in order"
+   ],
+   "set": "fresh"
+  },
+  {
+   "id": "three-coins",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "What is the chance of getting three heads with three coins?",
+   "must_show": [
+    "8 outcomes",
+    "1 of 8",
+    "12.5 percent"
+   ],
+   "set": "fresh"
   }
  ]
 }

@@ -8,11 +8,15 @@ from __future__ import annotations
 
 import sys
 
+from clawkit import known
 from clawkit.geometry import (
     EDGE, MIN_TEXT_HEIGHT, collide, collide_line, contrast, is_visible, items_on, one_inside_other, runs_through, shared_area,
+    formulas_in, text_of,
 )
 from manim import Cross, Scene, config, interpolate_color
 from manim.mobject.text.tex_mobject import SingleStringMathTex
+
+from worker.facts import find_wrong
 
 FAINT = 1.6  # words with less contrast than this disappear into what is behind them
 
@@ -122,6 +126,9 @@ class Inspector:
             self.blank += now - self._last
         self.pictures = self.pictures or _has_picture(scene.mobjects)
         problems = find_problems(scene) | self._covered_words(scene)
+        for message in find_wrong([text_of(i.mob) for i in items_on(scene.mobjects) if i.kind == "text" and not isinstance(i.mob, SingleStringMathTex)],
+                                  formulas_in(scene.mobjects), known.things):
+            problems["fact", message] = message
         for note in getattr(scene, "claw_notes", []):
             problems["stale", note] = note
         for key, message in problems.items():

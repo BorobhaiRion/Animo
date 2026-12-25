@@ -85,8 +85,11 @@ def test_no_video_when_nothing_runs(worker, tmp_path, last):
 
 def test_the_simple_plan_allows_only_steps_that_exist():
     from clawkit.plan import PlanScene
-    for step in pipeline.SAFE_SCHEMA["properties"]["steps"]["items"]["anyOf"]:
-        assert hasattr(PlanScene, f"do_{step['properties']['do']['const']}")
+
+    def steps(prompt):
+        return {s["properties"]["do"]["const"] for s in pipeline.safe_schema(prompt)["properties"]["steps"]["items"]["anyOf"]}
+    assert all(hasattr(PlanScene, f"do_{name}") for name in steps("Rent 50, food 20"))
+    assert steps("Rent 50, food 20") - steps("The water cycle in 4 steps") == {"bars", "pie"}  # no invented numbers
 
 
 def test_two_guesses_for_a_missing_name_are_the_same_mistake():

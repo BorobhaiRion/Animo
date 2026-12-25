@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dis
+import sys
 
 import numpy as np
 from manim import (
@@ -12,7 +13,7 @@ from manim import (
 )
 from manim.mobject.mobject import _AnimationBuilder
 
-from . import theme
+from . import known, theme
 from .figures import Act, StickFigure, figures_in, speech, walk
 from .geometry import Item, is_visible, items_on, shared_area, words_in
 from .layout import fit, fit_picture, is_square, regions, side_by_side, wrapped_text
@@ -34,6 +35,7 @@ class ClawScene(Scene):
 
     def setup(self) -> None:
         self.camera.background_color = theme.BACKGROUND
+        known.forget()
         self._title: Mobject | None = None
         self._bubble: Mobject | None = None  # what a stick figure is saying
         self._caption: Mobject | None = None
@@ -44,6 +46,14 @@ class ClawScene(Scene):
         self._shown: dict[int, Mobject] = {}  # what was visible after the last animation
         self._cleared: dict[int, Mobject] = {}  # keeps the objects alive, so ids stay unique
         self.claw_notes: list[str] = []
+        self.claw_said: list[tuple[int, str]] = []  # line in the scene file and the finished sentence
+
+    def _remember_words(self, content) -> None:
+        frame = sys._getframe(1)
+        while frame and frame.f_globals.get("__name__") != "claw_scene":  # the name the worker gives a scene file
+            frame = frame.f_back
+        if frame:
+            self.claw_said.append((frame.f_lineno, str(content)))
 
     def _says_first(self) -> bool:
         """True if each caption comes before its picture: say, show, say, show.
@@ -134,6 +144,7 @@ class ClawScene(Scene):
     @forgiving
     def title(self, content: str) -> Mobject:
         """Show or replace the title."""
+        self._remember_words(content)
         area = regions()["title"]
         new = fit(wrapped_text(content, theme.TITLE * (0.8 if is_square() else 1), area.width, color=theme.INK, font=theme.FONT, weight="BOLD"), area)
         old, self._title = self._title, new
@@ -143,6 +154,7 @@ class ClawScene(Scene):
     @forgiving
     def say(self, content: str) -> Mobject:
         """Show or replace the caption. Waits until the previous caption could be read."""
+        self._remember_words(content)
         self.finish_reading()
         if self._captions_lead:
             self._wait_until(self._seen_until)
@@ -179,6 +191,7 @@ class ClawScene(Scene):
     @forgiving
     def talk(self, figure: Mobject, words: str) -> Mobject | None:
         """A stick figure says something in a speech bubble. It replaces the bubble before."""
+        self._remember_words(words)
         speakers = figures_in(figure) if isinstance(figure, Mobject) else []
         if not speakers:
             raise ValueError("Only a stick_figure() can talk: self.talk(person, \"Hello!\"). Use self.say(\"...\") for captions.")
