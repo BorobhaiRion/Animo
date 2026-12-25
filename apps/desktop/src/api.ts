@@ -1,0 +1,61 @@
+/** Everything the window knows about the engine service. */
+
+export type Model = {
+  id: string; name: string; size: number; license: string; min_ram_gb: number; summary: string;
+  own: boolean; installed: boolean; have: number; fits: boolean; recommended: boolean;
+};
+export type Job = { project: string; version: string; stage: string; plan: string[]; elapsed: number };
+export type Download = { id: string; done: number; size: number; error: string | null };
+export type Listed = { id: string; title: string; changed: number; missing: boolean };
+export type State = { settings: { model: string; place: string }; models: Model[]; job: Job | null; usual: number | null; download: Download | null; projects: Listed[] };
+/** A head goes on a stick figure. "data" is a PNG as a data address. */
+export type NewPicture = { name: string; use: "head" | "picture"; data: string };
+export type NewVideo = { prompt: string; shape: string; seconds: number; quality: string; name: string; pictures: NewPicture[] };
+export type Words = { id: number; kind: string; text: string };
+export type Version = {
+  id: string; kind: string; request: string; shape: string; quality: string; status: "working" | "done" | "failed" | "stopped";
+  plan: string[]; video: string | null; message: string | null; details: string | null; took: number | null;
+  duration?: number; texts: Words[];
+};
+export type Project = { id: string; title: string; prompt: string; seconds: number; folder: string; versions: Version[]; pictures?: { name: string; use: "head" | "picture" }[] };
+
+async function call<T>(path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, body === undefined ? {} : {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Manim-Claw is not running any more. Close this window and open the app again.");
+  }
+  const data = await response.json().catch(() => ({ error: "Open Manim-Claw from its own window." }));
+  if (!response.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
+  return data as T;
+}
+
+export const api = {
+  state: () => call<State>("/api/state"),
+  project: (id: string) => call<Project>(`/api/projects/${id}`),
+  create: (video: NewVideo) => call<{ id: string }>("/api/projects", video),
+  add: (project: string, body: { kind: string; base?: string; text?: string; shape?: string; changes?: Record<number, string> }) =>
+    call(`/api/projects/${project}/versions`, body),
+  addPicture: (project: string, picture: NewPicture) => call(`/api/projects/${project}/pictures`, picture),
+  save: (project: string, version: string, quality: string, fps: number) =>
+    call<{ name: string }>(`/api/projects/${project}/save`, { version, quality, fps }),
+  showOutput: (project: string) => call(`/api/projects/${project}/show`, {}),
+  choosePlace: () => call("/api/place", {}),
+  openProject: () => call<{ id: string | null }>("/api/open", {}),
+  forget: (project: string) => call(`/api/projects/${project}/forget`, {}),
+  stop: () => call("/api/stop", {}),
+  chooseModel: (id: string) => call("/api/model", { id }),
+  downloadModel: (id: string) => call("/api/models/download", { id }),
+  stopDownload: () => call("/api/models/stop", {}),
+  addModel: (link: string) => call<{ id: string }>("/api/models/add", { link }),
+};
+
+export const pictureUrl = (project: string, number: number) => `/pictures/${project}/${number}`;
+export const videoUrl = (project: string, version: string) => `/videos/${project}/${version}`;
+/** "C:\\Users\\Ana\\Documents\\Manim-Claw" is easier to read as "Documents > Manim-Claw". */
+export const shortPath = (path: string) => path.split(/[\\/]/).filter(Boolean).slice(-2).join(" \u203a ");
+export const gigabytes = (bytes: number) => `${(bytes / 1e9).toFixed(1)} GB`;
+export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;

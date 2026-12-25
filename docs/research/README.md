@@ -1,0 +1,19 @@
+# Research
+
+These three studies were written before the build plan. They are kept as a record.
+Where they disagree with the plan, the plan wins.
+
+| Study | Covers |
+|---|---|
+| [01](01-web-app.md) | A free web app |
+| [02](02-on-device.md) | Running the model on the user's own device |
+| [03](03-desktop-app.md) | An install-and-go desktop app |
+
+## What changed afterwards
+
+- **No accounts.** The app has no login, so the Google sign-in and Firebase parts no longer apply.
+- **No Microsoft Store.** Releases go through GitHub.
+- **Scene plans are not assumed to be better than code.** Studies 02 and 03 recommend that the
+  model fills in a plan instead of writing code. A later
+  [controlled comparison](https://arxiv.org/html/2610.32129v1) found the opposite for a 14B open
+  model, so stage 1 measures both.

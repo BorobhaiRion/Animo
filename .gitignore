@@ -1,0 +1,27 @@
+# Local engine files: models, llama.cpp, private Python (see tools/setup_engine.py)
+.runtime/
+
+# Generated output
+bench/runs/
+media/
+*.mp4
+*.gguf
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node and Rust
+node_modules/
+dist/
+target/
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Local tool settings
+.claude/

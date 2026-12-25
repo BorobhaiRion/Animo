@@ -1,0 +1,526 @@
+"""Projects, versions and the one job that runs at a time. No web or window code in here.
+
+A project is an ordinary folder that the user chooses a place for:
+
+    My project/
+        project.json      requests, settings and history
+        output/           every finished video
+        pictures/         photos and pictures the user added
+        versions/v1/      the scene code, so a video can be made again later
+
+The app only remembers where these folders are. It never deletes them.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import re
+import secrets
+import shutil
+import statistics
+import struct
+import threading
+import time
+import traceback
+from pathlib import Path
+
+from clawkit_shapes import check_shape
+
+from . import files, models
+from .llm import DATA, LocalModel
+from .pipeline import make_video, run_worker
+from .process import Cancel, Cancelled
+from .texts import list_texts, replace_texts
+
+LENGTHS = (10, 20, 30, 60)
+QUALITIES = ("480p", "720p", "1080p", "1440p", "4k")
+MOST_PICTURES = 6
+
+
+class UserError(ValueError):
+    """A message that is shown to the user as it is."""
+
+
+def _write(path: Path, data) -> None:
+    """Replace a file in one step, so a crash cannot leave half a project."""
+    draft = path.with_suffix(".new")
+    draft.write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
+    draft.replace(path)
+
+
+class Studio:
+    def __init__(self, home: Path | None = None):
+        self.home = home or DATA / "app"
+        self.home.mkdir(parents=True, exist_ok=True)
+        self._settings_file = self.home / "settings.json"
+        self._list_file = self.home / "projects.json"
+        self._lock = threading.RLock()
+        self._times: dict[str, list] = {}
+        self._model: LocalModel | None = None
+        self._job: dict | None = None
+        self._cancel: Cancel | None = None
+        self._download: dict | None = None
+        self._download_cancel: Cancel | None = None
+        shutil.rmtree(self.home / "work", ignore_errors=True)  # left over from a crash
+        self._mark_interrupted()
+
+    # -- reading -----------------------------------------------------------------------
+
+    def _saved_settings(self) -> dict:
+        return json.loads(self._settings_file.read_text("utf-8")) if self._settings_file.exists() else {}
+
+    def settings(self) -> dict:
+        saved = self._saved_settings()
+        rows = models.overview()
+        if saved.get("model") not in {r["id"] for r in rows}:
+            saved["model"] = next((r["id"] for r in rows if r["recommended"]), rows[0]["id"])
+        saved.setdefault("place", str(files.documents_folder() / "Manim-Claw"))
+        return saved
+
+    def state(self) -> dict:
+        with self._lock:
+            job = {**self._job, "elapsed": round(time.time() - self._job["started"])} if self._job else None
+            projects = self._list()
+            return {"settings": self.settings(), "models": models.overview(), "job": job, "usual": self._usual(),
+                    "download": dict(self._download) if self._download else None, "projects": projects}
+
+    def _known(self) -> dict[str, str]:
+        """Project id to folder."""
+        return json.loads(self._list_file.read_text("utf-8")) if self._list_file.exists() else {}
+
+    def _list(self) -> list[dict]:
+        rows = []
+        for project_id, folder in self._known().items():
+            project = self._read(Path(folder))
+            if project is None:  # moved, renamed or on a drive that is not connected
+                rows.append({"id": project_id, "title": Path(folder).name, "changed": 0, "missing": True})
+                continue
+            rows.append({"id": project_id, "title": project["title"], "changed": project["changed"], "missing": False})
+            self._times[project_id] = [(v["model"], v["took"]) for v in project["versions"]
+                                       if v["status"] == "done" and v["kind"] in ("new", "retry")]
+        return sorted(rows, key=lambda r: r["changed"], reverse=True)
+
+    def _usual(self) -> int | None:
+        """How long this PC usually needs with the chosen model, from its own finished videos."""
+        chosen = self.settings()["model"]
+        times = [took for rows in self._times.values() for model, took in rows if model == chosen and took]
+        return round(statistics.median(times)) if times else None
+
+    @staticmethod
+    def _read(folder: Path) -> dict | None:
+        try:
+            project = json.loads((folder / "project.json").read_text("utf-8"))
+            return project if {"id", "title", "versions", "changed"} <= project.keys() else None
+        except (OSError, ValueError, AttributeError):
+            return None
+
+    def project(self, project_id: str) -> dict:
+        project, folder = self._load(project_id), self._path(project_id)
+        for version in project["versions"]:
+            version["texts"] = list_texts(version["code"]) if version.get("code") else []
+            if version["video"] and not (folder / version["video"]).exists():
+                version.update(video=None, message="This video was moved or deleted from the output folder.")
+        return {**project, "folder": str(folder)}
+
+    def _path(self, project_id: str) -> Path:
+        folder = self._known().get(project_id)
+        if folder is None or not (Path(folder) / "project.json").exists():
+            raise UserError("This project's folder can't be found. If you moved it, use Open project to choose it again.")
+        return Path(folder)
+
+    def _load(self, project_id: str) -> dict:
+        project = self._read(self._path(project_id))
+        if project is None:
+            raise UserError("This project's file is damaged. The videos are still in its output folder.")
+        return project
+
+    def _save(self, project: dict) -> None:
+        project["changed"] = time.time()
+        _write(self._path_of(project) / "project.json", project)
+
+    def _path_of(self, project: dict) -> Path:
+        return Path(self._known()[project["id"]])
+
+    def _remember(self, project_id: str, folder: Path | None) -> None:
+        with self._lock:
+            known = self._known()
+            if folder is None:
+                known.pop(project_id, None)
+                self._times.pop(project_id, None)
+            else:
+                known[project_id] = str(folder)
+            _write(self._list_file, known)
+
+    def _mark_interrupted(self) -> None:
+        """After a crash or restart, unfinished versions must not look busy forever."""
+        for folder in self._known().values():
+            project = self._read(Path(folder))
+            busy = [v for v in project["versions"] if v["status"] == "working"] if project else []
+            for version in busy:
+                version.update(status="stopped", message="The app was closed before this was finished.")
+            if busy:
+                _write(Path(folder) / "project.json", project)
+
+    def video(self, project_id: str, version_id: str) -> Path:
+        name = next((v["video"] for v in self._load(project_id)["versions"] if v["id"] == version_id), None)
+        output = (self._path(project_id) / "output").resolve()
+        path = (self._path(project_id) / name).resolve() if name else None
+        if path is None or path.suffix != ".mp4" or output not in path.parents or not path.exists():
+            raise UserError("This video was moved or deleted from the output folder.")
+        return path
+
+    # -- folders -----------------------------------------------------------------------
+
+    def choose_place(self) -> None:
+        """Ask where new projects should be created."""
+        now = Path(self.settings()["place"])
+        chosen = files.ask_for_folder("Where should new projects be created?", now if now.exists() else now.parent)
+        if chosen is not None:
+            self.set_place(chosen)
+
+    def set_place(self, folder: Path) -> None:
+        if not files.can_write(folder):
+            raise UserError("Windows doesn't allow saving in that folder. Choose another one, for example in Documents.")
+        _write(self._settings_file, {**self.settings(), "place": str(folder)})
+
+    def open_project(self, folder: Path | None = None) -> str | None:
+        """Add an existing project folder to the list, for example after it was moved."""
+        folder = folder or files.ask_for_folder("Choose a Manim-Claw project folder", Path(self.settings()["place"]))
+        if folder is None:
+            return None
+        project = self._read(folder)
+        if project is None:
+            raise UserError("That folder isn't a Manim-Claw project. Choose the folder that contains project.json.")
+        self._remember(project["id"], folder)
+        return project["id"]
+
+    def show_output(self, project_id: str) -> None:
+        output = self._path(project_id) / "output"
+        output.mkdir(exist_ok=True)
+        files.show_folder(output)
+
+    # -- models ------------------------------------------------------------------------
+
+    def choose_model(self, model_id: str) -> None:
+        model = models.find(model_id)
+        if not models.is_installed(model):
+            raise UserError("Download this model first.")
+        with self._lock:
+            if self._job:
+                raise UserError("Wait for the current video, or stop it, before changing the model.")
+            _write(self._settings_file, {**self.settings(), "model": model_id})
+            self._unload()
+
+    def download_model(self, model_id: str) -> None:
+        model = models.find(model_id)
+        with self._lock:
+            if self._download and not self._download["error"]:
+                raise UserError("Another model is downloading. Wait for it or stop it first.")
+            self._download = {"id": model_id, "done": 0, "size": model["size"], "error": None}
+            self._download_cancel = cancel = Cancel()
+
+        def progress(done: int, _size: int) -> None:
+            self._download["done"] = done
+
+        def work() -> None:
+            try:
+                models.download(model_id, progress, cancel)
+                self._download = None
+                if not models.is_installed(models.find(self.settings()["model"])):
+                    self.choose_model(model_id)
+            except Cancelled:
+                self._download = None
+            except models.ModelError as error:
+                self._download["error"] = str(error)
+            except Exception:  # noqa: BLE001
+                traceback.print_exc()
+                self._download["error"] = "The download failed. Try again. It will continue where it stopped."
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def stop_download(self) -> None:
+        if self._download_cancel:
+            self._download_cancel.cancel()
+        if self._download and self._download["error"]:
+            self._download = None
+
+    def _unload(self) -> None:
+        if self._model:
+            self._model.__exit__()
+            self._model = None
+
+    def _ready_model(self) -> LocalModel:
+        wanted = self.settings()["model"]
+        if self._model and (self._model.id != wanted or self._model.process.poll() is not None):
+            self._unload()
+        if self._model is None:
+            self._stage("Starting the model")
+            self._model = LocalModel(wanted).__enter__()
+        return self._model
+
+    # -- making videos -----------------------------------------------------------------
+
+    def create(self, prompt: str, shape: str = "16:9", seconds: int = 20, name: str = "",
+               quality: str = "720p", pictures: list | None = None) -> str:
+        prompt = " ".join(prompt.split())
+        if len(prompt) < 4:
+            raise UserError("Describe what the video should show.")
+        if len(prompt) > 600:
+            raise UserError("Keep the description under 600 characters. One idea per video works best.")
+        self._need_model()
+        checked = self._check_pictures(list(pictures or []), [])
+        shape = check_shape(shape)
+        if quality not in QUALITIES:
+            raise UserError("Choose low, medium or high quality.")
+        place = Path(self.settings()["place"])
+        if not files.can_write(place):
+            raise UserError("The project folder can't be used right now. Choose another folder and try again.")
+        with self._lock:
+            if self._job:
+                raise UserError("One video is already being made. Wait for it or stop it first.")
+        title = " ".join(name.split())[:60] or (prompt if len(prompt) <= 60 else prompt[:57].rsplit(" ", 1)[0] + "…")
+        project_id = secrets.token_hex(6)
+        folder = files.free_path(place, files.safe_name(title))
+        (folder / "output").mkdir(parents=True)
+        self._remember(project_id, folder)
+        project = {"id": project_id, "title": title, "prompt": prompt, "seconds": seconds if seconds in LENGTHS else 20, "quality": quality,
+                   "created": time.time(), "pictures": self._save_pictures(folder, checked), "versions": []}
+        self._start(project, {"kind": "new", "request": prompt, "shape": shape})
+        return project_id
+
+    def add_version(self, project_id: str, kind: str, base: str | None = None, **options) -> None:
+        project = self._load(project_id)
+        source = next((v for v in project["versions"] if v["id"] == base), None) or next(
+            (v for v in reversed(project["versions"]) if v.get("code")), None)
+        shape = source["shape"] if source else project["versions"][-1]["shape"]
+        version = {"kind": kind, "shape": shape, "base": source["id"] if source else None}
+        if kind == "retry":
+            version["request"] = "Make a different version"
+        elif source is None:
+            raise UserError("There is no finished video to change yet.")
+        elif kind == "change":
+            text = " ".join(str(options.get("text", "")).split())
+            if len(text) < 3:
+                raise UserError("Describe what to change.")
+            version["request"] = text[:400]
+        elif kind == "ratio":
+            version["shape"] = check_shape(str(options.get("shape", "")))
+            version["request"] = f"Change the ratio to {version['shape']}"
+        elif kind == "words":
+            changes = {int(k): str(v)[:300] for k, v in dict(options.get("changes", {})).items() if str(v).strip()}
+            if not changes or max(changes) >= len(list_texts(source["code"])):
+                raise UserError("Nothing was changed.")
+            version["request"] = "Change the words"
+            version["code"] = replace_texts(source["code"], changes)
+        else:
+            raise UserError("Unknown action.")
+        if kind in ("retry", "change"):
+            self._need_model()
+        if kind == "ratio":
+            version["code"] = source["code"]
+        if kind in ("words", "ratio"):
+            version["plan"] = source["plan"]
+        self._start(project, version)
+
+    # -- pictures ----------------------------------------------------------------------
+
+    def _check_pictures(self, given: list, taken: list[dict]) -> list[tuple[dict, bytes]]:
+        """Names, sizes and format of new pictures. Nothing is saved before all of them are fine."""
+        checked, names = [], {p["name"].lower() for p in taken}
+        if len(given) + len(taken) > MOST_PICTURES:
+            raise UserError(f"A project can have up to {MOST_PICTURES} pictures.")
+        for row in given:
+            name = " ".join(re.sub(r"[^\w \-]", " ", str(row.get("name", ""))).split())[:24]
+            if not name:
+                raise UserError("Give the picture a short name, such as me.")
+            if name.lower() in names:
+                raise UserError(f"There is already a picture called {name}. Choose another name.")
+            names.add(name.lower())
+            try:
+                data = base64.b64decode(str(row.get("data", "")).removeprefix("data:image/png;base64,"), validate=True)
+            except ValueError:
+                data = b""
+            # The window always sends PNG. The first bytes hold the format and the size.
+            if data[:8] != b"\x89PNG\r\n\x1a\n" or len(data) < 57 or not all(0 < n <= 4096 for n in struct.unpack(">II", data[16:24])):
+                raise UserError("This picture can't be used. Try a JPG or PNG file.")
+            use = "head" if row.get("use") == "head" else "picture"
+            checked.append(({"name": name, "use": use, "file": f"pictures/{files.safe_name(name)}.png"}, data))
+        return checked
+
+    @staticmethod
+    def _save_pictures(folder: Path, checked: list[tuple[dict, bytes]]) -> list[dict]:
+        for info, data in checked:
+            (folder / "pictures").mkdir(exist_ok=True)
+            (folder / info["file"]).write_bytes(data)
+        return [info for info, _ in checked]
+
+    def add_picture(self, project_id: str, picture: dict) -> None:
+        project = self._load(project_id)
+        checked = self._check_pictures([picture], project.get("pictures", []))
+        with self._lock:
+            if self._job and self._job["project"] == project_id:
+                raise UserError("Wait until this video is finished, then add the picture.")
+            project["pictures"] = [*project.get("pictures", []), *self._save_pictures(self._path(project_id), checked)]
+            self._save(project)
+
+    def _pictures(self, project: dict) -> list[dict]:
+        folder = self._path_of(project).resolve()
+        found = []
+        for p in project.get("pictures", []):
+            path = (folder / p["file"]).resolve()
+            if folder not in path.parents or not path.is_file():
+                raise UserError(f"The picture {p['name']} is missing from this project's pictures folder.")
+            found.append({"name": p["name"], "use": p["use"], "path": path})
+        return found
+
+    def picture(self, project_id: str, number: int) -> Path:
+        found = self._pictures(self._load(project_id))
+        if number >= len(found):
+            raise UserError("This picture is gone.")
+        return found[number]["path"]
+
+    def _need_model(self) -> None:
+        if not models.is_installed(models.find(self.settings()["model"])):
+            raise UserError("Download a model first. Open the model menu to choose one.")
+
+    def _start(self, project: dict, version: dict) -> None:
+        with self._lock:
+            if self._job:
+                raise UserError("One video is already being made. Wait for it or stop it first.")
+            version = {"id": f"v{len(project['versions']) + 1}", "status": "working", "plan": [], "code": None, "video": None,
+                       "message": None, "details": None, "took": None, "model": None,
+                       "quality": project["quality"], "created": time.time(), **version}
+            project["versions"].append(version)
+            self._save(project)
+            self._cancel = Cancel()
+            self._job = {"project": project["id"], "version": version["id"], "stage": "Getting ready", "plan": [], "started": time.time()}
+        threading.Thread(target=self._work, args=(project, version, self._cancel), daemon=True).start()
+
+    def _stage(self, text: str) -> None:
+        if self._job:
+            self._job["stage"] = text
+
+    def _plan(self, lines: list[str]) -> None:
+        if self._job and len(lines) > len(self._job["plan"]):
+            self._job["plan"] = lines
+
+    def _work(self, project: dict, version: dict, cancel: Cancel) -> None:
+        started = time.time()
+        # Manim creates many small files with long names, so the work happens in the app's own folder.
+        out = self.home / "work" / project["id"]
+        try:
+            if version["kind"] in ("words", "ratio"):
+                self._redraw(project, version, out, cancel)
+            else:
+                self._write_with_model(project, version, out, cancel)
+        except Cancelled:
+            version.update(status="stopped", message="You stopped this one.")
+        except Exception as error:  # noqa: BLE001 - every failure must reach the user as a message
+            version.update(status="failed", message="Something went wrong while making this video.", details=f"{type(error).__name__}: {error}")
+            traceback.print_exc()
+        version["took"] = round(time.time() - started)
+        shutil.rmtree(out, ignore_errors=True)
+        with self._lock:
+            try:
+                if version["code"]:
+                    code = self._path_of(project) / "versions" / version["id"] / "scene.py"
+                    code.parent.mkdir(parents=True, exist_ok=True)
+                    code.write_text(version["code"], "utf-8")
+                self._save(project)
+            except (OSError, KeyError):
+                traceback.print_exc()  # the folder disappeared or was removed from the list while this ran
+            self._job = self._cancel = None
+
+    def _write_with_model(self, project: dict, version: dict, out: Path, cancel: Cancel) -> None:
+        model = self._ready_model()
+        cancel.check()
+        base = next((v for v in project["versions"] if v["id"] == version["base"]), None) if version["kind"] == "change" else None
+        result = make_video(
+            model, project["prompt"], out, shape=version["shape"], seconds=project["seconds"], seed=len(project["versions"]) * 100,
+            quality=version["quality"], previous=base["code"] if base else None, change=version["request"] if base else None,
+            pictures=self._pictures(project),
+            cancel=cancel, on_step=self._stage, on_plan=self._plan,
+        )
+        best = result.attempts[result.best]
+        version.update(model=model.id, code=best.code if best.ok else None, plan=self._job["plan"])
+        if result.video:
+            version.update(status="done", video=self._keep(result.video, project, version), duration=best.duration)
+            if best.simple:
+                version["message"] = "The first ideas didn't work, so this is a simpler version. Try again for a different one."
+            elif best.cost:
+                version["message"] = "Something may look a little off in this one. Try again for a different version."
+                version["details"] = "\n".join(i["message"] for i in best.issues)
+        else:
+            version.update(status="failed", details=best.error, message=(
+                "This idea didn't work as a video. Try again, or describe one thing to show, such as a graph, a shape or a few steps."))
+
+    def _redraw(self, project: dict, version: dict, out: Path, cancel: Cancel) -> None:
+        self._stage("Checking the layout")
+        job = {"code": version["code"], "shape": version["shape"], "seed": 0,
+               "pictures": {p["name"]: str(p["path"]) for p in self._pictures(project)}}
+        checked = run_worker({**job, "action": "check"}, out / "try0", 60, cancel)
+        self._stage("Making the video")
+        result = run_worker({**job, "action": "render", "quality": version["quality"], "fps": 30}, out / "render", 600, cancel) if checked["ok"] else checked
+        if not result["ok"]:
+            version.update(status="failed", message="This change broke the video. The earlier version is still there.", details=result["error"])
+            return
+        version.update(status="done", video=self._keep(result["video"], project, version), duration=result["duration"])
+        if checked.get("issues"):
+            version.update(message="The text may not fit well here. Try shorter words or another ratio.",
+                           details="\n".join(i["message"] for i in checked["issues"]))
+
+    def _keep(self, video: str, project: dict, version: dict, note: str = "") -> str:
+        """Move a finished video into the project's output folder under a readable name."""
+        folder = self._path_of(project)
+        (folder / "output").mkdir(exist_ok=True)
+        name = f"{files.safe_name(project['title'])} - version {version['id'][1:]}{note}"
+        target = files.free_path(folder / "output", name, ".mp4")
+        shutil.move(video, target)
+        return f"output/{target.name}"
+
+    def save(self, project_id: str, version_id: str, quality: str, fps: int) -> dict:
+        """Render a finished version in another quality, into the same output folder."""
+        project = self._load(project_id)
+        version = next((v for v in project["versions"] if v["id"] == version_id and v["status"] == "done"), None)
+        if version is None or quality not in QUALITIES or fps not in (30, 60):
+            raise UserError("That video can't be saved.")
+        if (quality, fps) == (version["quality"], 30) and version["video"]:
+            return {"name": Path(version["video"]).name}
+        with self._lock:
+            if self._job:
+                raise UserError("One video is already being made. Wait for it or stop it first.")
+            self._cancel = cancel = Cancel()
+            self._job = {"project": project_id, "version": version_id, "stage": f"Saving in {quality}", "plan": [], "started": time.time()}
+        work = self.home / "work" / f"{project_id}-save"
+        try:
+            pictures = {p["name"]: str(p["path"]) for p in self._pictures(project)}
+            result = run_worker({"action": "render", "code": version["code"], "shape": version["shape"], "quality": quality,
+                                 "fps": fps, "seed": 0, "pictures": pictures}, work, 3600, cancel)
+            if not result["ok"]:
+                raise UserError("Saving failed. Try a lower quality.")
+            note = f" - {quality}" + (" 60 fps" if fps == 60 else "")
+            return {"name": Path(self._keep(result["video"], project, version, note)).name}
+        except Cancelled:
+            raise UserError("Saving was stopped.") from None
+        except OSError:
+            raise UserError("The video could not be saved. Check that there is space on the drive.") from None
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+            with self._lock:
+                self._job = self._cancel = None
+
+    def stop(self) -> None:
+        if self._cancel:
+            self._cancel.cancel()
+
+    def forget(self, project_id: str) -> None:
+        """Take a project off the list. Its folder and videos stay where they are."""
+        if self._job and self._job["project"] == project_id:
+            raise UserError("Stop the video that is being made before removing this project.")
+        self._remember(project_id, None)
+
+    def close(self) -> None:
+        self.stop()
+        self.stop_download()
+        self._unload()

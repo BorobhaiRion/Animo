@@ -1,0 +1,536 @@
+"""Ready-made pictures. Each function returns a normal Manim object."""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+from manim import (
+    DOWN, LEFT, ORIGIN, PI, RIGHT, TAU, UP, Animation, Arrow, Axes, Circle, CurvedArrow, Dot, Line, MathTex,
+    ManimColor, Mobject, Polygon, Rectangle, RoundedRectangle, Sector, Text, VGroup, interpolate_color, linear,
+)
+
+from . import theme
+from .geometry import contrast, words_in
+from .layout import baseline, fit_picture, is_square, is_wide, regions, side_by_side, wrapped_text
+from .tidy import forgiving
+
+
+def _accent(index: int):
+    return theme.ACCENTS[index % len(theme.ACCENTS)]
+
+
+def _number(value: float) -> str:
+    return f"{value:,.0f}" if float(value).is_integer() else f"{value:,.4g}"
+
+
+class Worded(VGroup):
+    """A shape with words that belong to it. New colours go to the shape, and the words stay readable."""
+
+    def __init__(self, solid: Mobject, words: Mobject | None = None, outside: bool = False):
+        super().__init__(solid, *([words] if words else []))
+        self.solid, self.words, self.outside = solid, words, outside
+
+    @property
+    def text(self) -> str:
+        return words_in(self.words) if self.words is not None else ""
+
+    content = text
+
+    def set_fill(self, color=None, opacity=None, family=True):
+        solid = getattr(self, "solid", None)
+        if color is None or solid is None or not family:
+            return super().set_fill(color, opacity, family)
+        # Mixed with the background instead of see-through, so a wire behind a box stays behind it.
+        strength = solid.get_fill_opacity() if opacity is None else min(float(opacity), 1)
+        fill = interpolate_color(theme.BACKGROUND, ManimColor(color), strength)
+        solid.set_fill(fill, 1)
+        if self.words is not None and not self.outside:
+            self.words.set_fill(max((theme.INK, theme.BACKGROUND), key=lambda ink: contrast(ink, fill)))
+        return self
+
+    def set_stroke(self, color=None, width=None, opacity=None, background=False, family=True):
+        solid = getattr(self, "solid", None)
+        if color is None or solid is None or not family:
+            return super().set_stroke(color, width, opacity, background, family)
+        solid.set_stroke(color, width, opacity, background)
+        return self
+
+    def set_color(self, color, family=True):
+        solid = getattr(self, "solid", None)
+        if solid is None or not family:
+            return super().set_color(color, family)
+        if solid.get_stroke_width() > 0:  # a box keeps its dark panel and changes its border
+            return self.set_stroke(color)
+        return self.set_fill(color)
+
+
+class Listed(VGroup):
+    """A picture of several items. ``picture[0]`` and ``for item in picture`` give the items
+    people see, such as the boxes, and not the groups the picture is built from."""
+
+    def __init__(self, items: VGroup, *parts: Mobject):
+        super().__init__(*parts)
+        self.items = items
+
+    def __getitem__(self, index):
+        return self.items[index]
+
+    def __iter__(self):
+        return iter(self.items)
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+
+@forgiving
+def text(content, size: float = theme.BODY, color=None, width: float | None = None) -> Mobject:
+    """Text that wraps by itself."""
+    return wrapped_text(content, size, width or regions()["main"].width,
+                        color=color or theme.INK, font=theme.FONT)
+
+
+@forgiving
+def formula(*latex: str, size: float = 80, color=None) -> MathTex:
+    """A formula written in LaTeX. Several strings make several parts you can colour or move."""
+    return MathTex(*latex, font_size=size, color=color or theme.INK)
+
+
+@forgiving
+def box(content, color=None, width: float = 3.0, size: float = theme.SMALL) -> VGroup:
+    """Text inside a rounded box that is always big enough."""
+    color = color or _accent(0)
+    label = wrapped_text(content, size, width - 0.5, color=theme.INK, font=theme.FONT)
+    frame = RoundedRectangle(corner_radius=0.18, width=max(width, label.width + 0.5),
+                             height=max(1.0, label.height + 0.5), stroke_color=color, stroke_width=4,
+                             fill_color=theme.PANEL, fill_opacity=1)
+    label.set_z_index(1)  # animating the frame would otherwise bring it in front of its own text
+    group = Worded(frame, label.move_to(frame))
+    group.frame, group.label = frame, label
+    return group
+
+
+@forgiving
+def bullets(items, color=None, size: float = theme.BODY, width: float | None = None, gap: float = 0.42) -> VGroup:
+    """A list. Rows line up on the left."""
+    width = width or regions()["main"].width * 0.9
+    rows = VGroup()
+    for index, item in enumerate(items):
+        body = wrapped_text(item, size, width - 0.6, align=LEFT, color=theme.INK, font=theme.FONT)
+        dot = Dot(radius=0.09, color=color or _accent(index)).next_to(body, LEFT, buff=0.3)
+        rows.add(VGroup(dot, body))
+    # Rows are spaced by their baselines. Spacing them by their outlines looks uneven.
+    height = Text("Ágjy", font_size=size, font=theme.FONT).height
+    y = 0.0
+    for row in rows:
+        lines = row[1] if hasattr(row[1], "claw_text") else [row[1]]
+        row.shift(UP * (y - baseline(lines[0])))
+        row.align_to(ORIGIN, LEFT)
+        y = baseline(lines[-1]) - height - gap * 0.55
+        row[0].set_y(baseline(lines[0]) + 0.28 * height)
+    return rows.center()
+
+
+@forgiving
+def steps(items, color=None) -> VGroup:
+    """Boxes joined by arrows, in order. Runs across wide videos and down tall ones."""
+    items = list(items)
+    area = regions()["main"]
+    across = is_wide() and len(items) <= 5
+    gap = 0.75
+    if across:
+        width = min(3.4, (area.width - gap * (len(items) - 1)) / max(1, len(items)))
+    else:
+        width = area.width if is_square() else min(area.width, 6.2)
+    boxes = VGroup(*(box(item, color or _accent(i), width) for i, item in enumerate(items)))
+    if across:
+        tallest = max(b.height for b in boxes)
+        for b in boxes:
+            b.frame.stretch_to_fit_height(tallest)
+    boxes.arrange(RIGHT if across else DOWN, buff=gap if across else 0.45)
+    arrows = VGroup(*(
+        Arrow(a.get_right() if across else a.get_bottom(), b.get_left() if across else b.get_top(),
+              buff=0.08, stroke_width=5, color=theme.MUTED, max_tip_length_to_length_ratio=0.4)
+        for a, b in zip(boxes, boxes[1:])
+    ))
+    group = Listed(boxes, boxes, arrows)
+    group.boxes, group.arrows = boxes, arrows
+    group.side = UP if across else RIGHT  # the side with free space next to every box
+    return group
+
+
+@forgiving
+def cycle(items, color=None) -> VGroup:
+    """Boxes in a ring with arrows, for things that repeat."""
+    items = list(items)
+    area = regions()["main"]
+    count = len(items)
+    width = 2.7 if is_wide() else 2.2
+    rx, ry = min(4.2, (area.width - width) / 2), min(3.2, (area.height - 1.0) / 2)
+    points = [np.array([rx * math.sin(TAU * i / count), ry * math.cos(TAU * i / count), 0]) for i in range(count)]
+    boxes = VGroup(*(box(item, color or _accent(i), width).move_to(points[i]) for i, item in enumerate(items)))
+    arrows = VGroup()
+    for a, b in zip(boxes, [*boxes[1:], boxes[0]]):
+        direction = b.get_center() - a.get_center()
+        start, end = a.frame.get_boundary_point(direction), b.frame.get_boundary_point(-direction)
+        arrows.add(CurvedArrow(start, end, angle=-PI / 5, color=theme.MUTED, stroke_width=5, tip_length=0.2))
+    group = Listed(boxes, boxes, arrows)
+    group.boxes, group.arrows = boxes, arrows
+    return group
+
+
+@forgiving
+def loop(items, color=None) -> Listed:
+    """A closed wire or pipe with boxes on it, such as a battery and a bulb. ``flow`` makes something run around it."""
+    items = list(items)
+    area = regions()["main"]
+    wide = min(area.width - 2.6, 8.5)
+    tall = min(area.height - 1.2, 3.2 if is_wide() else 6)
+    wire = Rectangle(width=wide, height=tall, color=color or theme.MUTED, stroke_width=8)
+    # The first two sit opposite each other, left and right. More of them share the wire evenly.
+    places = [wire.get_left(), wire.get_right(), wire.get_top(), wire.get_bottom()] if len(items) in (1, 2, 4) else \
+             [wire.point_from_proportion((i / len(items) + 0.25) % 1) for i in range(len(items))]
+    if len(items) == 4:
+        places = [places[0], places[2], places[1], places[3]]
+    boxes = VGroup(*(box(item, _accent(i + 1), 2.2) for i, item in enumerate(items)))
+    for item, place in zip(boxes, places):
+        item.move_to(place)
+        item.solid.set_z_index(1)
+        item.words.set_z_index(2)
+    group = Listed(boxes, wire, boxes)
+    group.wire, group.boxes = wire, boxes
+    return group
+
+
+class Flow(Animation):
+    """Dots that run along a line. They disappear at the end."""
+
+    def __init__(self, path: Mobject, turns: float = 1, color=None, run_time: float = 4, rate_func=linear, **kwargs):
+        length = path.get_arc_length() if hasattr(path, "get_arc_length") else 8
+        dots = VGroup(*(Dot(radius=0.12, color=color or theme.ACCENTS[0]) for _ in range(max(4, round(length / 1.6)))))
+        self.path, self.turns = path, turns
+        super().__init__(dots, run_time=run_time, rate_func=rate_func, introducer=True, remover=True, **kwargs)
+        self.interpolate_mobject(0)
+
+    def interpolate_mobject(self, alpha: float) -> None:
+        for i, dot in enumerate(self.mobject):
+            dot.move_to(self.path.point_from_proportion((self.turns * self.rate_func(alpha) + i / len(self.mobject)) % 1))
+
+
+@forgiving
+def flow(path: Mobject, turns: float = 1, color=None, run_time: float = 4) -> Flow:
+    """Animation: dots run around a ``loop`` or along a line or arrow. Use it inside self.play."""
+    return Flow(getattr(path, "wire", path), turns, color, run_time)
+
+
+@forgiving
+def bars(data: dict, highlight: str | None = None, unit: str = "", color=None) -> VGroup:
+    """A bar chart from {"label": value}. Each bar shows its value."""
+    area = regions()["main"]
+    labels, values = [str(k) for k in data], [float(v) for v in data.values()]
+    top = max([abs(v) for v in values] + [1e-9])
+    slot = min(2.2, area.width / max(1, len(values)))
+    tallest = area.height - 1.7
+    columns, names, amounts = VGroup(), VGroup(), VGroup()
+    for i, (label, value) in enumerate(zip(labels, values)):
+        lit = highlight is not None and label == str(highlight)
+        fill = theme.ACCENTS[1] if lit else (color or theme.ACCENTS[0])
+        column = Rectangle(width=slot * 0.62, height=max(0.04, tallest * abs(value) / top),
+                           stroke_width=0, fill_color=fill, fill_opacity=1 if lit or highlight is None else 0.55)
+        column.move_to([i * slot, 0, 0], aligned_edge=DOWN)
+        columns.add(column)
+        names.add(wrapped_text(label, theme.SMALL, slot * 0.95, color=theme.INK, font=theme.FONT)
+                  .next_to(column, DOWN, buff=0.2))
+        amounts.add(wrapped_text(f"{unit}{_number(value)}" if unit in "$£€¥" else f"{_number(value)}{unit}",
+                                 theme.SMALL, slot, color=theme.INK, font=theme.FONT).next_to(column, UP, buff=0.12))
+    base = Line(columns.get_corner(DOWN + LEFT) + LEFT * 0.25, columns.get_corner(DOWN + RIGHT) + RIGHT * 0.25,
+                color=theme.MUTED)
+    group = Listed(columns, base, columns, names, amounts)
+    group.base, group.columns, group.names, group.amounts = base, columns, names, amounts
+    return group.center()
+
+
+@forgiving
+def pie(data: dict) -> VGroup:
+    """A pie chart from {"label": value} with labels outside the slices."""
+    total = sum(float(v) for v in data.values()) or 1
+    area = regions()["main"]
+    radius, angle = min(1.9, (area.height - 1.3) / 2, (area.width - 4.6) / 2), PI / 2
+    slices, labels = VGroup(), VGroup()
+    for i, (name, value) in enumerate(data.items()):
+        sweep = TAU * float(value) / total
+        slices.add(Sector(radius=radius, start_angle=angle - sweep, angle=sweep, color=_accent(i),
+                          fill_opacity=1, stroke_color=theme.BACKGROUND, stroke_width=3))
+        middle = angle - sweep / 2
+        side = np.array([math.cos(middle), math.sin(middle), 0])
+        label = wrapped_text(f"{name} {_number(100 * float(value) / total)}%", theme.SMALL, 2.2,
+                             color=theme.INK, font=theme.FONT)
+        reach = radius + 0.3 + abs(side[0]) * label.width / 2 + abs(side[1]) * label.height / 2
+        labels.add(label.move_to(side * reach))
+        angle -= sweep
+    group = Listed(slices, slices, labels)
+    group.slices, group.labels = slices, labels
+    return group
+
+
+class Graph(VGroup):
+    """Axes with one or more curves. Use ``point(x)`` to find places on the first curve."""
+
+    def __init__(self, function, x_range, y_range, x_label, y_label, color, width, height, numbers=True, name=""):
+        xs = np.linspace(x_range[0], x_range[1], 400)
+        self.function = function
+        self.curves = 0
+        if y_range is None:
+            with np.errstate(all="ignore"):
+                ys = np.array([float(function(x)) for x in xs])
+            ys = ys[np.isfinite(ys)]
+            low, high = (float(ys.min()), float(ys.max())) if len(ys) else (-1.0, 1.0)
+            low, high = min(low, 0.0), max(high, 0.0)
+            pad = (high - low or 1) * 0.12
+            y_range = (low - (pad if low < 0 else 0), high + pad)
+        self.x_range, self.y_range = tuple(x_range[:2]), tuple(y_range[:2])
+        steps = _nice_step(self.x_range), _nice_step(self.y_range)
+        self.axes = Axes(
+            x_range=[*self.x_range, steps[0]], y_range=[*self.y_range, steps[1]],
+            x_length=width, y_length=height, tips=False,
+            axis_config={"color": theme.MUTED, "font_size": theme.SMALL},
+        )
+        for axis, span, step in zip(self.axes, (self.x_range, self.y_range), steps):
+            ticks = [k * step for k in range(math.ceil(span[0] / step - 1e-9), math.floor(span[1] / step + 1e-9) + 1)]
+            places = max(0, -math.floor(math.log10(step) + 1e-9))
+            if numbers:
+                axis.add_numbers([v for v in ticks if abs(v) > 1e-9], font_size=theme.SMALL, num_decimal_places=places)
+        self.curve = self.plot_on_axes(function, color or theme.ACCENTS[0])
+        super().__init__(self.axes, self.curve)
+        for label, end, where in ((x_label, (self.x_range[1], 0), RIGHT + DOWN), (y_label, (0, self.y_range[1]), UP)):
+            if label:
+                anchor = self.axes.c2p(*(np.clip(v, *r) for v, r in zip(end, (self.x_range, self.y_range))))
+                mob = wrapped_text(label, theme.SMALL, 3, color=theme.MUTED, font=theme.FONT)
+                self.add(mob.next_to(anchor, UP if where is UP else RIGHT, buff=0.15))
+        if name:
+            self.add(self._name_at_end(function, name, color or theme.ACCENTS[0]))
+
+    def _name_at_end(self, function, name, color) -> Mobject:
+        """The name of a curve, next to the last place where it is inside the graph."""
+        low, high = self.y_range
+        inside = [x for x in np.linspace(*self.x_range, 200) if low <= float(function(x)) <= high]
+        x = inside[-1] if inside else self.x_range[1]
+        end = self.axes.c2p(x, float(np.clip(function(x), low, high)))
+        return wrapped_text(name, theme.SMALL, 2.6, color=color, font=theme.FONT).next_to(end, RIGHT, buff=0.15)
+
+    def plot_on_axes(self, function, color):
+        low, high = self.y_range
+        return self.axes.plot(lambda x: float(np.clip(function(x), low, high)),
+                              x_range=[*self.x_range, (self.x_range[1] - self.x_range[0]) / 300],
+                              color=color, stroke_width=6, use_smoothing=False)
+
+    @forgiving
+    def add_curve(self, function, color=None, name=""):
+        """Draw another function on the same axes and return the curve, together with its name."""
+        self.curves += 1
+        color = color or _accent(self.curves)
+        curve = self.plot_on_axes(function, color)
+        if name:
+            curve = VGroup(curve, self._name_at_end(function, name, color))
+        curve.function = function
+        self.add(curve)
+        return curve
+
+    @forgiving
+    def meet(self, curve, color=None) -> Dot:
+        """A dot where the first curve crosses another one from ``add_curve``."""
+        other = getattr(curve, "function", curve)
+        gap = lambda x: float(self.function(x)) - float(other(x))  # noqa: E731
+        xs = np.linspace(*self.x_range, 2001)
+        for a, b in zip(xs, xs[1:]):
+            if gap(a) == 0 or gap(a) * gap(b) < 0:
+                for _ in range(40):
+                    middle = (a + b) / 2
+                    a, b = (a, middle) if gap(a) * gap(middle) <= 0 else (middle, b)
+                return self.dot(a, color=color or theme.INK)
+        raise ValueError(f"These curves do not cross between x = {self.x_range[0]:g} and {self.x_range[1]:g}.")
+
+    def at(self, x, y):
+        """Screen position of the point (x, y)."""
+        return self.axes.c2p(x, y)
+
+    def point(self, x):
+        """Screen position of the curve at x."""
+        return self.axes.c2p(x, float(self.function(x)))
+
+    @forgiving
+    def dot(self, x, y=None, color=None) -> Dot:
+        """A dot on the curve at x, or at (x, y)."""
+        dot = Dot(self.point(x) if y is None else self.at(x, y), radius=0.11, color=color or theme.ACCENTS[1])
+        dot.claw_part_of = self
+        return dot
+
+    @forgiving
+    def tangent(self, x, length: float = 3.0, color=None) -> Line:
+        """The tangent line at x."""
+        h = (self.x_range[1] - self.x_range[0]) * 1e-4
+        a, b = self.at(x - h, float(self.function(x - h))), self.at(x + h, float(self.function(x + h)))
+        direction = (b - a) / np.linalg.norm(b - a)
+        middle = self.point(x)
+        return Line(middle - direction * length / 2, middle + direction * length / 2,
+                    color=color or theme.ACCENTS[1], stroke_width=5)
+
+
+def _nice_step(span) -> float:
+    raw = (span[1] - span[0]) / 6
+    base = 10 ** math.floor(math.log10(raw))
+    return next(base * m for m in (1, 2, 5, 10) if base * m >= raw)
+
+
+@forgiving
+def graph(function, x_range=(-5, 5), y_range=None, x_label="", y_label="", color=None,
+          width: float | None = None, height: float | None = None, numbers: bool = True, name: str = "") -> Graph:
+    """Plot a Python function. The y range is chosen for you if you leave it out."""
+    area = regions()["main"]
+    return Graph(function, x_range, y_range, x_label, y_label, color,
+                 width or min(area.width - 1.6, 9.5), height or min(area.height - 0.9, 5.2), numbers, name)
+
+
+@forgiving
+def timeline(events) -> VGroup:
+    """Events in order from [("2020", "Idea"), ...]."""
+    events = [(str(a), str(b)) for a, b in (events.items() if isinstance(events, dict) else events)]
+    area, wide = regions()["main"], is_wide()
+    count = max(1, len(events))
+    span = area.width / count if wide else max(area.height / count, 1.5)
+    marks, line_ends = VGroup(), []
+    for i, (when, what) in enumerate(events):
+        dot = Dot(radius=0.14, color=_accent(i)).move_to((RIGHT if wide else DOWN) * i * span)
+        limit = span * 0.9 if wide else area.width * 0.7
+        date = wrapped_text(when, theme.BODY, limit, color=_accent(i), font=theme.FONT, weight="BOLD")
+        note = wrapped_text(what, theme.SMALL, limit, align=ORIGIN if wide else LEFT, color=theme.INK, font=theme.FONT)
+        if wide:
+            date.next_to(dot, UP, buff=0.3)
+            note.next_to(dot, DOWN, buff=0.3)
+        else:
+            VGroup(date, note).arrange(DOWN, buff=0.12, aligned_edge=LEFT).next_to(dot, RIGHT, buff=0.4)
+        marks.add(VGroup(dot, date, note))
+        line_ends.append(dot.get_center())
+    line = Line(line_ends[0], line_ends[-1], color=theme.MUTED, stroke_width=4) if len(events) > 1 else VGroup()
+    group = Listed(marks, line, marks)
+    group.line, group.events = line, marks
+    return group.center()
+
+
+@forgiving
+def compare(left_title, left_items, right_title, right_items) -> VGroup:
+    """Two panels with a list each, next to each other, or stacked in tall videos."""
+    parts, sides = regions(), VGroup()
+    for i, (name, items) in enumerate(((left_title, left_items), (right_title, right_items))):
+        width = parts["left"].width - 1.1
+        head = wrapped_text(name, theme.BODY + 4, width, color=_accent(i), font=theme.FONT, weight="BOLD")
+        rows = bullets(items, _accent(i), theme.SMALL if is_square() else theme.SMALL + 2, width, 0.32)
+        rows.next_to(head, DOWN).shift(UP * (baseline(head) - rows.get_top()[1] - 0.45))
+        sides.add(VGroup(head, rows).set_z_index(1))
+    across = side_by_side()
+    broad, tall = max(s.width for s in sides) + 0.9, max(s.height for s in sides) + 0.7
+    for i, side in enumerate(sides):
+        panel = RoundedRectangle(corner_radius=0.18, width=broad, height=tall, stroke_color=_accent(i), stroke_width=4,
+                                 fill_color=theme.PANEL, fill_opacity=1)
+        side.move_to(panel).align_to(panel.get_top() + DOWN * 0.35, UP)
+        sides.submobjects[i] = VGroup(panel, *side)
+    sides.arrange(RIGHT if across else DOWN, buff=min(1.0, parts["main"].width - 2 * broad) if across else 0.4)
+    sides.left, sides.right = sides[0], sides[1]
+    return sides
+
+
+@forgiving
+def ball(label="", radius: float = 0.6, color=None, size: float = theme.SMALL) -> VGroup:
+    """A filled circle, with the label inside if it fits and above if it does not."""
+    disc = Circle(radius=radius, stroke_width=0, fill_color=color or _accent(0), fill_opacity=1)
+    mob, outside = None, False
+    if label:
+        mob = wrapped_text(label, size, 3, color=theme.BACKGROUND, font=theme.FONT, weight="BOLD")
+        outside = mob.width > radius * 1.7 or mob.height > radius * 1.4
+        if outside:
+            mob = wrapped_text(label, size, 3, color=theme.INK, font=theme.FONT).next_to(disc, UP, buff=0.15)
+        mob.set_z_index(1)
+    group = Worded(disc, mob, outside)
+    group.disc = disc
+    return group
+
+
+@forgiving
+def label(mob: Mobject, content, side=DOWN, size: float = theme.SMALL, color=None) -> Mobject:
+    """Text placed next to an object."""
+    words = wrapped_text(content, size, 3.6, color=color or theme.INK, font=theme.FONT).next_to(mob, side, buff=0.2)
+    words.claw_owner = words.claw_part_of = mob  # if there is no room on this side, it goes to another side of the same object
+    return words
+
+
+@forgiving
+def inside(shape: Mobject, content, size: float = theme.BODY, color=None) -> Mobject:
+    """Text in the middle of a shape."""
+    return wrapped_text(content, size, max(shape.width * 0.9, 0.8), color=color or theme.INK, font=theme.FONT).move_to(shape).set_z_index(1)
+
+
+@forgiving
+def fit_main(mob: Mobject, share: float = 1.0) -> Mobject:
+    """Size and centre a picture for the main area without showing it, to bring its parts in one by one."""
+    fit_picture(mob, regions()["main"])
+    return mob.scale(share, about_point=mob.get_center())
+
+
+@forgiving
+def square_on(a, b, away=None, color=None, area: bool = False) -> VGroup:
+    """The square built on the line from point a to point b, on the other side of the point ``away``.
+
+    With ``area`` it shows its own area, worked out from the two points.
+    """
+    a, b = np.array(a, dtype=float), np.array(b, dtype=float)
+    side = np.array([b[1] - a[1], a[0] - b[0], 0])
+    if away is not None and np.dot(side, np.array(away, dtype=float) - a) > 0:
+        side = -side
+    square = Polygon(a, b, b + side, a + side, color=color or _accent(0), fill_opacity=0.7)
+    if not area:
+        return square
+    number = inside(square, _number(round(float(side @ side), 2)))  # as big as the square allows, whatever its size
+    return VGroup(square, number.scale(min(0.24 * np.linalg.norm(side) / number.height, 0.6 * np.linalg.norm(side) / number.width)))
+
+
+@forgiving
+def fall(mob: Mobject, ground: Mobject):
+    """Animation: the object drops straight down until it touches the ground. Use it inside self.play."""
+    solid = getattr(mob, "solid", mob)
+    return mob.animate.shift(DOWN * (solid.get_bottom()[1] - ground.get_top()[1]))
+
+
+def row(*things: Mobject, gap: float = 1.4) -> VGroup:
+    """Things next to each other. In tall videos they go below each other instead, except people."""
+    from .figures import StickFigure
+
+    if things and all(isinstance(t, StickFigure) for t in things):
+        free = (regions()["main"].width - sum(t.width for t in things)) / max(1, len(things) - 1)
+        return VGroup(*things).arrange(RIGHT, buff=max(0.3, min(gap, free - 0.4)))
+    return VGroup(*things).arrange(RIGHT if _runs_across() else DOWN, buff=gap if _runs_across() else gap * 0.7)
+
+
+def stack(*things: Mobject, gap: float = 0.5) -> VGroup:
+    """The other direction of ``row``, for groups inside a row."""
+    return VGroup(*things).arrange(DOWN if _runs_across() else RIGHT, buff=gap)
+
+
+def _runs_across() -> bool:
+    return is_wide()
+
+
+@forgiving
+def connect(a: Mobject, b: Mobject, color=None) -> Arrow:
+    """An arrow from one object to another, starting and ending at their edges."""
+    gap = b.get_center() - a.get_center()
+    # Leave through the side with the most room between the two objects.
+    free = [abs(gap[0]) - (a.width + b.width) / 2, abs(gap[1]) - (a.height + b.height) / 2]
+    side = np.array([np.sign(gap[0]), 0, 0]) if free[0] >= free[1] else np.array([0, np.sign(gap[1]), 0])
+    return Arrow(a.get_edge_center(side), b.get_edge_center(-side), buff=0.1, color=color or theme.MUTED, stroke_width=5,
+                 max_tip_length_to_length_ratio=0.3)
+
+
+@forgiving
+def fit_side(mob: Mobject, side: str = "right") -> Mobject:
+    """Like ``fit_main``, for the "left" or "right" half."""
+    return fit_picture(mob, regions()["left" if side == "left" else "right"])

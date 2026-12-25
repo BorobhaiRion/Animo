@@ -1,0 +1,524 @@
+{
+ "schema": 1,
+ "note": "'choose' prompts pick the method. The final test uses all 40.",
+ "prompts": [
+  {
+   "id": "sine-wave",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Show how a sine wave is made from a point moving around a circle.",
+   "must_show": [
+    "a circle with a moving point",
+    "a sine curve",
+    "the link between height and curve"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "pythagoras",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Explain the Pythagorean theorem with a right triangle and squares on each side.",
+   "must_show": [
+    "a right triangle",
+    "squares on its sides",
+    "a² + b² = c²"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "circle-area",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Why is the area of a circle pi r squared? Cut the circle into slices and rearrange them.",
+   "must_show": [
+    "a circle split into slices",
+    "slices rearranged",
+    "πr²"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "quadratic",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Plot y = x^2 - 4 and mark where it crosses the x axis.",
+   "must_show": [
+    "the parabola",
+    "both roots at -2 and 2 marked"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "derivative",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "What is a derivative? Show a tangent line sliding along a curve.",
+   "must_show": [
+    "a curve",
+    "a moving tangent line",
+    "slope idea stated"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "fractions",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Explain to a child why one half is the same as two quarters.",
+   "must_show": [
+    "two equal shapes",
+    "1/2 shaded",
+    "2/4 shaded",
+    "equality"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "solve-equation",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Solve 2x + 3 = 11 step by step.",
+   "must_show": [
+    "2x + 3 = 11",
+    "2x = 8",
+    "x = 4"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "newton-second",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Show Newton's second law: the same push on a light box and a heavy box.",
+   "must_show": [
+    "two boxes of different mass",
+    "equal force arrows",
+    "light box moves further",
+    "F = ma"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "solar-system",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Show the Sun, Earth and Moon and how they orbit.",
+   "must_show": [
+    "Sun, Earth and Moon labelled",
+    "Earth orbits Sun",
+    "Moon orbits Earth"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "water-molecule",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "What is a water molecule made of?",
+   "must_show": [
+    "one oxygen",
+    "two hydrogens",
+    "bonds",
+    "H₂O"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "light-refraction",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Show light bending when it goes from air into water.",
+   "must_show": [
+    "a boundary between air and water",
+    "a ray that bends towards the normal",
+    "labels"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "photosynthesis",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Explain photosynthesis simply.",
+   "must_show": [
+    "sunlight, water and CO₂ in",
+    "glucose and oxygen out",
+    "a leaf or plant"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "bar-sales",
+   "category": "general",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Bar chart of coffee sales: Monday 20, Tuesday 35, Wednesday 30, Thursday 50. Highlight the best day.",
+   "must_show": [
+    "four bars with correct values",
+    "day labels",
+    "Thursday highlighted"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "how-email-works",
+   "category": "general",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "How does an email get from me to my friend?",
+   "must_show": [
+    "sender",
+    "server step",
+    "receiver",
+    "movement between them"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "compound-interest",
+   "category": "general",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Show how 100 dollars grows at 10 percent a year for 5 years.",
+   "must_show": [
+    "start at 100",
+    "five yearly values",
+    "ends near 161"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "water-cycle",
+   "category": "general",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "The water cycle in four steps.",
+   "must_show": [
+    "evaporation",
+    "condensation",
+    "rain",
+    "collection",
+    "a cycle"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "startup-timeline",
+   "category": "general",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "A timeline: 2020 idea, 2021 first customer, 2023 one million users, 2025 worldwide.",
+   "must_show": [
+    "four dates in order",
+    "correct text on each"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "cat-vs-dog",
+   "category": "general",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Compare cats and dogs as pets, three points each.",
+   "must_show": [
+    "two columns",
+    "three points each"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "password-short",
+   "category": "general",
+   "shape": "9:16",
+   "seconds": 15,
+   "prompt": "Why are long passwords safer? Make it for TikTok.",
+   "must_show": [
+    "short and long password compared",
+    "long takes longer to crack"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "pomodoro-square",
+   "category": "general",
+   "shape": "1:1",
+   "seconds": 15,
+   "prompt": "Explain the Pomodoro technique for an Instagram post.",
+   "must_show": [
+    "25 minutes work",
+    "5 minutes break",
+    "repeat"
+   ],
+   "set": "choose"
+  },
+  {
+   "id": "unit-circle",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Show sine and cosine of 30 degrees on the unit circle.",
+   "must_show": [
+    "unit circle",
+    "30° angle",
+    "1/2 and √3/2"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "integral-area",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Show how rectangles under a curve get closer to the exact area.",
+   "must_show": [
+    "a curve",
+    "rectangles getting thinner",
+    "area idea"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "vectors-add",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Add the vectors (2, 1) and (1, 3) tip to tail.",
+   "must_show": [
+    "both vectors",
+    "tip to tail",
+    "result (3, 4)"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "primes",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Which numbers from 1 to 30 are prime?",
+   "must_show": [
+    "numbers 1 to 30",
+    "2,3,5,7,11,13,17,19,23,29 marked",
+    "1 not marked"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "probability-dice",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "What is the chance of rolling a total of 7 with two dice?",
+   "must_show": [
+    "36 outcomes",
+    "6 ways to get 7",
+    "1/6"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "triangle-angles",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Prove that the angles in a triangle add up to 180 degrees.",
+   "must_show": [
+    "a triangle",
+    "three angles",
+    "they form a straight line"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "matrix-transform",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Show what the matrix [[2, 0], [0, 1]] does to a grid.",
+   "must_show": [
+    "a grid",
+    "horizontal stretch by 2",
+    "the matrix"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "normal-distribution",
+   "category": "maths",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Explain the normal distribution and the 68 percent rule.",
+   "must_show": [
+    "bell curve",
+    "mean",
+    "68% within one standard deviation"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "pendulum",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Show a swinging pendulum and where its speed is highest.",
+   "must_show": [
+    "a swinging pendulum",
+    "fastest at the bottom"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "atom-carbon",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Draw a carbon atom with its electrons.",
+   "must_show": [
+    "nucleus",
+    "6 electrons",
+    "2 inner and 4 outer"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "gravity-fall",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "A heavy ball and a light ball fall in a vacuum. What happens?",
+   "must_show": [
+    "two balls",
+    "they land together",
+    "reason stated"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "dna",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Show how DNA bases pair up.",
+   "must_show": [
+    "A with T",
+    "C with G",
+    "two strands"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "circuit",
+   "category": "science",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "A simple circuit with a battery and a bulb. Show the current flowing.",
+   "must_show": [
+    "battery",
+    "bulb",
+    "closed loop",
+    "moving current"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "supply-demand",
+   "category": "general",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Explain supply and demand with a graph.",
+   "must_show": [
+    "price and quantity axes",
+    "two crossing curves",
+    "equilibrium"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "pie-budget",
+   "category": "general",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "My budget: rent 50 percent, food 20, savings 20, fun 10. Show it as a pie chart.",
+   "must_show": [
+    "four slices of correct size",
+    "labels"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "hiring-funnel",
+   "category": "general",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Hiring funnel: 200 applied, 40 interviewed, 5 hired.",
+   "must_show": [
+    "three stages shrinking",
+    "correct numbers"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "make-tea",
+   "category": "general",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "How to make tea in 4 steps.",
+   "must_show": [
+    "four ordered steps"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "ai-learning",
+   "category": "general",
+   "shape": "16:9",
+   "seconds": 20,
+   "prompt": "Explain machine learning to my grandmother.",
+   "must_show": [
+    "examples in",
+    "learning or pattern",
+    "prediction out",
+    "plain words"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "sleep-tips-portrait",
+   "category": "general",
+   "shape": "9:16",
+   "seconds": 15,
+   "prompt": "Three tips for better sleep, for Instagram reels.",
+   "must_show": [
+    "three tips",
+    "readable on a phone"
+   ],
+   "set": "full"
+  },
+  {
+   "id": "company-growth-45",
+   "category": "general",
+   "shape": "4:5",
+   "seconds": 15,
+   "prompt": "Users grew from 1000 in January to 5000 in April. Make it for an Instagram feed.",
+   "must_show": [
+    "1000 at start",
+    "5000 at end",
+    "growth shown"
+   ],
+   "set": "full"
+  }
+ ]
+}

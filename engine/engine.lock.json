@@ -1,0 +1,32 @@
+{
+  "engine_pack": "2026.12-1",
+  "components": {
+    "llama": {
+      "version": "v1.2.0 (b13368)",
+      "license": "MIT",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-win-vulkan-x64.zip",
+      "size": 30696248,
+      "sha256": "77549767d85ad0fa04d8c5823394baad7b24ee032e2f444b065c65d51e125a07",
+      "unpack_to": "llama"
+    },
+    "python": {
+      "version": "3.13.18+20261215",
+      "license": "PSF-2.0",
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "size": 22419587,
+      "sha256": "8eeb270d51cc9cd544cb6c314719f170b251859b61016ec7915494d016ef5932",
+      "unpack_to": "."
+    },
+    "mitex": {
+      "version": "0.2.8",
+      "license": "Apache-2.0",
+      "url": "https://packages.typst.org/preview/mitex-0.2.8.tar.gz",
+      "size": 112653,
+      "sha256": "0d61f11a20d340470bd7de8bc7cf2dd3e3815381f073fd69fd975689f9f7d31c",
+      "unpack_to": "typst-packages/preview/mitex/0.2.8"
+    }
+  },
+  "python_packages": [
+    "manim[typst]==0.22.1"
+  ]
+}

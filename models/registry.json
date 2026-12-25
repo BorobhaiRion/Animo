@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "models": [
+    {
+      "id": "januscoder-8b",
+      "name": "JanusCoder 8B",
+      "tier": "balanced",
+      "status": "candidate",
+      "license": "Apache-2.0",
+      "repo": "unsloth/JanusCoder-8B-GGUF",
+      "revision": "eb30b9274471c1d38a636c93a7a4aef42c727952",
+      "file": "JanusCoder-8B-Q4_K_M.gguf",
+      "size": 5027784352,
+      "sha256": "d4941e120e7ad38328b340eefe05d89ee410c38874f4ee02b2fa18bad32ee11f",
+      "min_ram_gb": 16,
+      "context": 12288,
+      "thinking_switch": false,
+      "summary": "Better at writing scenes. Slower."
+    },
+    {
+      "id": "qwen3.5-4b",
+      "name": "Qwen3.5 4B",
+      "tier": "fast",
+      "status": "candidate",
+      "license": "Apache-2.0",
+      "repo": "unsloth/Qwen3.5-4B-GGUF",
+      "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
+      "file": "Qwen3.5-4B-Q4_K_M.gguf",
+      "size": 2740937888,
+      "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+      "min_ram_gb": 8,
+      "context": 12288,
+      "thinking_switch": true,
+      "summary": "Faster and smaller. Makes more mistakes."
+    }
+  ]
+}

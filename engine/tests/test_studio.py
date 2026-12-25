@@ -1,0 +1,283 @@
+"""The app service: projects survive restarts, errors are readable, strangers are refused."""
+
+import http.client
+import json
+import time
+from pathlib import Path
+from urllib.parse import urlparse
+
+import pytest
+import serve
+from generator import studio as studio_module
+from generator.pipeline import Attempt, Result
+from generator.process import Cancelled
+from generator.studio import Studio, UserError
+
+CODE = 'from clawkit import *\nclass Video(ClawScene):\n    def construct(self):\n        self.title("Hello")\n'
+
+
+@pytest.fixture
+def studio(tmp_path, monkeypatch):
+    monkeypatch.setattr(studio_module.models, "is_installed", lambda m: True)
+    monkeypatch.setattr(Studio, "_ready_model", lambda self: type("M", (), {"id": "fake"})())
+
+    def worker(job, work, limit, cancel=None):
+        work.mkdir(parents=True, exist_ok=True)
+        (work / "v.mp4").write_bytes(b"0123456789")
+        return {"ok": "BROKEN" not in job["code"], "error": "Line 4: bad", "issues": [], "duration": 9, "video": str(work / "v.mp4")}
+
+    def fake_make(model, prompt, out, cancel, on_step, on_plan, **options):
+        if "slow" in prompt:
+            while True:
+                cancel.check()
+                time.sleep(0.01)
+        if "impossible" in prompt:
+            return Result("kit", "fake", [Attempt("x", error="Line 1: bad")], 0, None, 0, 1)
+        on_plan(["First", "Second"])
+        return Result("kit", "fake", [Attempt(CODE, ok=True, duration=9)], 0, worker({"code": CODE}, out / "render", 1)["video"], 1, 1)
+
+    monkeypatch.setattr(studio_module, "run_worker", worker)
+    monkeypatch.setattr(studio_module, "make_video", fake_make)
+    monkeypatch.setattr(studio_module.files, "documents_folder", lambda: tmp_path / "Documents")
+    return Studio(tmp_path / "app")
+
+
+def finish(studio, project):
+    deadline = time.monotonic() + 5
+    while studio.state()["job"] and time.monotonic() < deadline:
+        time.sleep(0.01)
+    return studio.project(project)["versions"][-1]
+
+
+def test_a_prompt_becomes_a_video_with_its_plan(studio):
+    version = finish(studio, project := studio.create("Explain a circle", "9:16"))
+    assert version["status"] == "done" and version["plan"] == ["First", "Second"] and version["shape"] == "9:16"
+    assert studio.video(project, "v1").read_bytes() == b"0123456789"
+
+
+def test_changes_keep_every_older_version(studio):
+    project = studio.create("Explain a circle")
+    finish(studio, project)
+    studio.add_version(project, "words", changes={"0": "Bye"})
+    assert finish(studio, project)["texts"][0]["text"] == "Bye"
+    studio.add_version(project, "ratio", shape="1:1")
+    assert finish(studio, project)["shape"] == "1:1"
+    studio.add_version(project, "change", text="make it red")
+    finish(studio, project)
+    versions = studio.project(project)["versions"]
+    assert [v["kind"] for v in versions] == ["new", "words", "ratio", "change"]
+    assert all(studio.video(project, v["id"]).exists() for v in versions)
+    assert versions[1]["plan"] == ["First", "Second"]
+
+
+def test_failure_gives_advice_and_keeps_the_details(studio):
+    version = finish(studio, studio.create("something impossible"))
+    assert version["status"] == "failed" and "Try again" in version["message"] and version["details"] == "Line 1: bad"
+
+
+def test_stop_works_and_the_next_video_can_start(studio):
+    project = studio.create("a slow one")
+    with pytest.raises(UserError, match="already being made"):
+        studio.create("another one")
+    studio.stop()
+    assert finish(studio, project)["status"] == "stopped"
+    assert finish(studio, studio.create("another one"))["status"] == "done"
+
+
+def test_unfinished_work_is_marked_after_a_restart(studio, tmp_path):
+    project = studio.create("a slow one")
+    again = Studio(tmp_path / "app")
+    assert again.project(project)["versions"][0]["status"] == "stopped"
+    studio.stop()
+
+
+@pytest.mark.parametrize("prompt, shape", [("hi", "16:9"), ("x" * 601, "16:9"), ("Explain a circle", "99:1")])
+def test_bad_input_is_explained(studio, prompt, shape):
+    with pytest.raises(ValueError):
+        studio.create(prompt, shape)
+    assert studio.state()["projects"] == [] and studio.state()["job"] is None
+
+
+@pytest.fixture
+def web(studio):
+    server, address = serve.start(studio)
+    url = urlparse(address)
+    key = url.query.split("=")[1]
+
+    def call(method, path, body=None, **headers):
+        c = http.client.HTTPConnection(url.hostname, url.port, timeout=5)
+        head = {"X-Claw-Key": key, **({"Content-Type": "application/json"} if body is not None else {}), **headers}
+        c.request(method, path, json.dumps(body) if body is not None else None, {k: v for k, v in head.items() if v is not None})
+        r = c.getresponse()
+        return r.status, r.read(), r
+
+    yield call
+    server.shutdown()
+
+
+@pytest.mark.parametrize("headers", [
+    {"X-Claw-Key": None}, {"X-Claw-Key": "wrong"}, {"Host": "evil.example"}, {"Origin": "https://evil.example"},
+])
+def test_other_websites_and_programs_are_refused(web, headers):
+    assert web("GET", "/api/state", **headers)[0] == 403
+    assert web("POST", "/api/projects", {"prompt": "Explain a circle"}, **headers)[0] == 403
+
+
+def test_errors_reach_the_page_as_text(web):
+    status, body, _ = web("POST", "/api/projects", {"prompt": "hi"})
+    assert status == 400 and "Describe what" in json.loads(body)["error"]
+
+
+def test_video_parts_and_path_tricks(web, studio):
+    project = json.loads(web("POST", "/api/projects", {"prompt": "Explain a circle"})[1])["id"]
+    finish(studio, project)
+    status, body, response = web("GET", f"/videos/{project}/v1", Range="bytes=2-4")
+    assert (status, body, response.getheader("Content-Range")) == (206, b"234", "bytes 2-4/10")
+    for path in ("/videos/x/../../settings.json", f"/videos/{project}/v1/..%2Fproject.json", "/videos/nope/v1"):
+        assert b"versions" not in web("GET", path)[1]
+
+
+def test_a_project_is_a_folder_with_its_videos_in_output(studio, tmp_path):
+    project = studio.create('What is "AC/DC"? A: current')
+    finish(studio, project)
+    folder = tmp_path / "Documents/Manim-Claw/What is AC DC A current"
+    assert studio.project(project)["folder"] == str(folder)
+    assert [f.name for f in (folder / "output").iterdir()] == ["What is AC DC A current - version 1.mp4"]
+    assert "ClawScene" in (folder / "versions/v1/scene.py").read_text("utf-8")
+    assert studio.save(project, "v1", "1080p", 60)["name"] == "What is AC DC A current - version 1 - 1080p 60 fps.mp4"
+    assert len(list((folder / "output").iterdir())) == 2 and not list((tmp_path / "app/work").glob("*"))
+
+
+def test_the_user_chooses_the_place_and_the_name(studio, tmp_path):
+    studio.set_place(tmp_path / "USB stick")
+    first = studio.create("Explain a circle", name="School: lesson 1")
+    finish(studio, first)
+    second = studio.create("Explain a circle", name="School: lesson 1")
+    finish(studio, second)
+    assert sorted(f.name for f in (tmp_path / "USB stick").iterdir()) == ["School lesson 1", "School lesson 1 (2)"]
+
+
+def test_a_moved_project_can_be_opened_again(studio, tmp_path):
+    project = studio.create("Explain a circle")
+    finish(studio, project)
+    old = Path(studio.project(project)["folder"])
+    new = tmp_path / "Somewhere else"
+    old.rename(new)
+    assert studio.state()["projects"][0]["missing"]
+    with pytest.raises(UserError, match="Open project"):
+        studio.project(project)
+    assert studio.open_project(new) == project and studio.video(project, "v1").exists()
+    with pytest.raises(UserError, match="isn't a Manim-Claw project"):
+        studio.open_project(tmp_path)
+
+
+@pytest.mark.parametrize("quality", ["480p", "720p", "1080p"])
+def test_the_chosen_quality_is_used_for_every_version(studio, quality, monkeypatch):
+    used = []
+    worker = studio_module.run_worker
+    monkeypatch.setattr(studio_module, "run_worker", lambda job, *a, **k: used.append(job.get("quality")) or worker(job, *a, **k))
+    project = studio.create("Explain a circle", quality=quality)
+    assert finish(studio, project)["quality"] == quality
+    studio.add_version(project, "ratio", shape="1:1")
+    finish(studio, project)
+    assert used[-1] == quality
+    with pytest.raises(UserError, match="low, medium or high"):
+        studio.create("Explain a circle", quality="8k")
+
+
+def test_removing_a_project_keeps_every_file(studio):
+    project = studio.create("Explain a circle")
+    finish(studio, project)
+    folder = Path(studio.project(project)["folder"])
+    studio.forget(project)
+    assert studio.state()["projects"] == [] and len(list(folder.glob("output/*.mp4"))) == 1
+
+
+def test_a_video_deleted_by_the_user_is_explained(studio):
+    project = studio.create("Explain a circle")
+    finish(studio, project)
+    studio.video(project, "v1").unlink()
+    version = studio.project(project)["versions"][0]
+    assert version["video"] is None and "moved or deleted" in version["message"]
+
+
+def test_a_place_that_cannot_be_used_is_refused(studio, tmp_path):
+    (tmp_path / "file").write_text("x")
+    with pytest.raises(UserError, match="doesn't allow"):
+        studio.set_place(tmp_path / "file")
+
+
+@pytest.mark.parametrize("title, name", [("CON", "Video CON"), ("...", "Video"), ("Größe & π", "Größe & π"), ("x" * 200, "x" * 60)])
+def test_folder_names_are_valid_on_windows(title, name):
+    from generator.files import safe_name
+
+    assert safe_name(title) == name
+
+
+def test_cancelled_is_not_an_error():
+    assert issubclass(Cancelled, Exception) and not issubclass(Cancelled, ValueError)
+
+
+def png(width=8, height=8):
+    import base64
+    import io
+
+    from PIL import Image
+    file = io.BytesIO()
+    Image.new("RGB", (width, height), "red").save(file, "PNG")
+    return "data:image/png;base64," + base64.b64encode(file.getvalue()).decode()
+
+
+def test_pictures_are_stored_in_the_project_and_reach_the_engine(studio, monkeypatch):
+    seen = []
+    make = studio_module.make_video
+    monkeypatch.setattr(studio_module, "make_video", lambda *a, **k: seen.append(k["pictures"]) or make(*a, **k))
+    project = studio.create("me waving", pictures=[{"name": " Me ", "use": "head", "data": png()}, {"name": "../logo", "use": "x", "data": png()}])
+    finish(studio, project)
+    folder = Path(studio.project(project)["folder"])
+    assert [(p["name"], p["use"]) for p in seen[0]] == [("Me", "head"), ("logo", "picture")]
+    assert all(p["path"].parent == folder.resolve() / "pictures" and p["path"].exists() for p in seen[0])
+    studio.add_picture(project, {"name": "friend", "use": "head", "data": png()})
+    assert [p["name"] for p in studio.project(project)["pictures"]] == ["Me", "logo", "friend"]
+    assert studio.picture(project, 2).name == "friend.png"
+    (folder / "pictures/friend.png").unlink()
+    with pytest.raises(UserError, match="friend is missing"):
+        studio.picture(project, 0)
+
+
+@pytest.mark.parametrize("pictures, message", [
+    ([{"name": "", "data": "x"}], "short name"), ([{"name": "a", "data": "not a picture"}], "JPG or PNG"),
+    ([{"name": "a", "data": "data:image/png;base64,R0lGODlhAQABAAAAACw="}], "JPG or PNG"), ([{"name": "big", "data": None}], "JPG or PNG"),
+    ([{"name": "Me", "data": None}, {"name": "me", "data": None}], "JPG or PNG|already a picture"),
+])
+def test_bad_pictures_are_refused_before_anything_is_created(studio, pictures, message):
+    with pytest.raises(UserError, match=message):
+        studio.create("me waving", pictures=pictures)
+    assert studio.state()["projects"] == []
+
+
+def test_a_project_file_cannot_point_outside_its_folder(studio):
+    project = studio.create("me waving", pictures=[{"name": "me", "use": "head", "data": png()}])
+    finish(studio, project)
+    file = Path(studio.project(project)["folder"]) / "project.json"
+    data = json.loads(file.read_text("utf-8"))
+    data["pictures"][0]["file"] = "../../app/settings.json"
+    file.write_text(json.dumps(data), "utf-8")
+    with pytest.raises(UserError, match="missing"):
+        studio.picture(project, 0)
+
+
+def test_two_open_apps_do_not_lock_each_other_out(studio):
+    servers = [serve.start(studio) for _ in range(2)]
+    jar = []
+    for _, address in servers:
+        url = urlparse(address)
+        c = http.client.HTTPConnection(url.hostname, url.port, timeout=5)
+        c.request("GET", f"/?{url.query}")
+        jar.append(c.getresponse().getheader("Set-Cookie").split(";")[0])
+    for server, address in servers:
+        url = urlparse(address)
+        c = http.client.HTTPConnection(url.hostname, url.port, timeout=5)
+        c.request("GET", "/api/state", headers={"Cookie": "; ".join(jar)})
+        assert c.getresponse().status == 200
+        server.shutdown()
