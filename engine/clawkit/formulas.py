@@ -20,6 +20,11 @@ import typst
 from manim import config
 from manim.mobject.text import tex_mobject
 
+from . import typst_in_lock
+
+if typst_in_lock.refused():
+    typst_in_lock.answer_for(typst._typst)
+
 MITEX = "0.2.8"
 PACKAGES = Path(
     os.environ.get("CLAW_RUNTIME") or Path(__file__).resolve().parents[2] / ".runtime"

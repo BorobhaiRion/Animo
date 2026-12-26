@@ -34,7 +34,9 @@ def inside(attack: str) -> str:
         child._process.wait(25)
         assert child.poll() is not None
         pipeline._bench.stop(worker)
-        return (box / "worker.log").read_text("utf-8")
+        said = (box / "worker.log").read_text("utf-8")
+        # Python's own note where Windows tells a locked program no paths. It then uses the path it was started with.
+        return "".join(line for line in said.splitlines(True) if not line.startswith("Failed to find real location of "))
     finally:
         pipeline._bench.stop(worker)
         pipeline._throw_away(box)
@@ -162,3 +164,16 @@ def test_only_what_a_closed_app_left_behind_is_thrown_away():
 def test_it_starts_when_windows_has_lost_or_never_had_the_entry():
     sandbox.forget()
     assert inside("print(1)").split() == ["1", "ESCAPED"]
+
+
+def test_formulas_work_where_windows_tells_a_locked_program_no_paths():
+    """So it is up to Windows 11 24H2. Newer ones answer, so here the refusal is played."""
+    refuse = "import nt\ndef no(path): raise PermissionError(5, 'refused')\nnt._getfinalpathname = no\n"
+    draw = "from clawkit import formulas, typst_in_lock\nassert typst_in_lock._keep\nassert len(formulas._compile('x^2', False))"
+    said = inside(refuse + draw)
+    assert said.strip().endswith("ESCAPED"), said
+
+
+def test_formulas_work_inside_the_lock():
+    said = inside("from clawkit import formulas\nassert len(formulas._compile('x^2', False))")
+    assert said.strip().endswith("ESCAPED"), said

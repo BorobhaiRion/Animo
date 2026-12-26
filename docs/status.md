@@ -37,7 +37,9 @@ Last updated on 26 December 2026. The [build plan](plan.md) lists all stages.
 - **AI-written code is locked away.** It runs in a Windows sandbox (AppContainer) without personal files, internet or other
   programs. Tested with real escape attempts. It costs about 0.6 seconds for each check and 0.8 for each finished video.
 - The source code of every video can be saved, changed, and made into a video again without the AI.
-- An [install guide](install.md), and automatic checks on fresh Windows PCs at GitHub.
+- An [install guide](install.md), and automatic checks on fresh Windows PCs at GitHub. The first start and all tests pass there
+  on Windows Server 2022 and 2025. This check found that no formula could be drawn inside the lock on these versions, which is
+  fixed (`engine/clawkit/typst_in_lock.py`). The AI itself is not a part of this check.
 - A larger planner (Qwen3.5 9B) as an optional extra. If there is too little free memory, the main AI plans instead.
   In that fresh copy, one video with the main AI took 2:09 minutes and another one with the larger planner 4:09.
   Both had wrong or missing pictures. The rules were improved afterwards and the same plans drawn again.
