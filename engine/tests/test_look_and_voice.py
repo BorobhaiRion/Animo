@@ -3,6 +3,7 @@
 import json
 
 import clawkit
+import clawkit_words
 import pytest
 from clawkit import bars, box, config, cycle, icon, icons, inside, known, loop, machine, pictures, row, set_shape, steps, theme
 from clawkit.geometry import contrast
@@ -69,17 +70,17 @@ def test_words_in_a_shape_never_disappear():
 
 # -- drawings --------------------------------------------------------------------------
 
-needs_icons = pytest.mark.skipif(not icons._all(), reason="the drawings are not installed")
+needs_icons = pytest.mark.skipif(not clawkit_words._all(), reason="the drawings are not installed")
 
 
 @needs_icons
 def test_everyday_words_find_a_drawing():
-    names = icons._names()
-    assert {v for v in icons._SAME.values() if v not in names} == set()
+    names = clawkit_words._names()
+    assert {v for v in clawkit_words._SAME.values() if v not in names} == set()
     for word, name in {"car": "automobile", "Batteries": "battery", "light bulb": "light-bulb", "polar bear": "polar-bear", "Tennis ball": "tennis",
                        "Boil water": "cooking", "THE SUN": "sun"}.items():
-        assert icons.find(word) == name, word
-    assert icons.find("Tennis ball", exact=True) is None and icons.find("inflation") is None and icons.find("") is None
+        assert clawkit_words.find(word) == name, word
+    assert clawkit_words.find("Polar bear club", exact=True) is None and clawkit_words.find("inflation") is None and clawkit_words.find("") is None
 
 
 @needs_icons

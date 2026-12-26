@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, type Project, type State, type Version } from "./api";
+import { PRIVATE } from "./Composer";
 import { Dialog } from "./Dialog";
 import type { Run } from "./Models";
 import { QUALITIES, RatioTiles, Segments, StyleTiles, VoiceSelect } from "./Options";
@@ -19,7 +20,7 @@ export function WordsDialog({ project, version, run, onClose }: Props) {
         <div className="words-list">
           {version.texts.map((t, i) => (
             <label key={t.id}><span>{t.kind}</span>
-              <input value={texts[i]} maxLength={300} onChange={(e) => setTexts(texts.map((old, j) => (j === i ? e.target.value : old)))} />
+              <input {...PRIVATE} value={texts[i]} maxLength={300} onChange={(e) => setTexts(texts.map((old, j) => (j === i ? e.target.value : old)))} />
             </label>
           ))}
         </div>

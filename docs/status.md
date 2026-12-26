@@ -4,23 +4,32 @@ Last updated on 26 December 2026. The [build plan](plan.md) lists all stages.
 
 ## Works
 
-- Prompt to video inside the app with JanusCoder 8B and Qwen3.5 4B, on a laptop without a graphics card.
+- From an idea to a video in the app, on a laptop without a graphics card, with a small model (3.4 GB) that needs 8 GB of
+  memory. A second, larger model is optional.
+- **Thorough:** a planner writes facts and a play for a stage, a layout program finds the places, and a checker looks at
+  every picture. A wrong step is planned again, and a plan nobody understands is replaced. See [architecture](architecture.md).
+- **Fast:** one model writes the whole scene in one go, as before.
+- Any topic: about 1,300 colour drawings, 39 of our own such as a solar panel, scenery, shapes, charts, graphs and
+  formulas. What has no drawing gets the closest one with a label, a new drawing, or a card with its name.
+- Captions with a calculation show it, points with coordinates become a graph, and lengths are drawn in proportion. The
+  app does this itself, so it is right even if the model is not.
 - Any video ratio from 1:2.4 to 2.4:1. Low, medium and high quality, and 1440p and 4K afterwards.
-- Pictures that know their own facts: crossing points, atoms, chances, funnels. Captions take their numbers from them, and
-  a check compares sums, percentages, crossings, rising or falling curves and counts with the picture.
-- Changing words or ratio without the model. Asking for a change, trying again, stopping, older versions.
+- Captions take their numbers from the pictures, and a check compares sums, percentages, growth, crossings and counts.
+- A caption leaves together with its picture, so a new picture never stands under the sentence before.
+- Changing words, ratio, style or voice without any model. Asking for a change, trying again, stopping, older versions.
+- Several ideas can wait in a line. A progress bar uses the times this PC really needs.
 - Projects are folders the user places. Finished videos go into `output`. The app never deletes them.
 - Videos that speak, with 15 voices in 6 languages, offline. The voice is a separate download of 127 MB.
-- Over 1,500 colour drawings the model can use, four video styles, and subtitle files.
+- Four video styles, and subtitle files.
 - The storyboard can be checked and changed before the video is made.
-- The window is a chat: a message box with small menus for ratio, style, voice and length, and every version as an answer
-  in the conversation. Ratio, style and voice change together in one step. A click on a caption jumps to its moment.
-- Settings for the look of the app and for what new videos start with. Projects can be renamed and show a small still.
-- Pictures: a photo becomes the head of a stick figure that walks, waves, jumps, points and talks. Whole pictures work too.
+- Pictures: a photo becomes the head of a stick figure, or stands on the stage as it is. Photos can be dropped or pasted
+  into the message box.
+- The app opens in its own window with a double-click on `Manim-Claw.cmd`. A second start brings that window to the front.
+- The window is a chat: a message box with small menus, and every version as an answer in the conversation. A click on a
+  caption jumps to its moment.
+- Nothing typed leaves the PC. Spelling and writing help of the browser is switched off for that reason.
 - Starting without a model. The first screen downloads one, and the download survives a broken connection, a stop and a
   restart. Tested with a local copy of the model file, not yet over the internet.
-- If every attempt crashes, the model fills in a simple storyboard. This saved 2 of the 27 videos in the last test, but
-  neither was good.
 
 ## Decisions that differ from the plan
 
@@ -28,7 +37,8 @@ Last updated on 26 December 2026. The [build plan](plan.md) lists all stages.
 |---|---|---|
 | SQLite | One `project.json` per project folder | Projects can be moved, copied and backed up |
 | Tailwind | One plain style sheet | The app is small and this removes a dependency |
-| Two general examples in the prompt | The two closest of 44 hand-made recipes | The 8B model adapts scenes well but invents geometry badly |
+| Two general examples in the prompt | Fast: the two closest of 44 hand-made recipes. Thorough: three plans as examples | Small models learn more from examples than from rules |
+| The AI writes the whole scene as code | Thorough: it plans a stage in words, and an algorithm does the layout | Models are good at saying where something belongs and bad at coordinates |
 | Interface after stage 2 | Built early | Asked for, to test how easy the app is |
 | Projects left, chat in the centre, video right | One conversation with the videos in it | People know it from ChatGPT, Claude and Gemini |
 | A quick draft before the final video | The storyboard appears while the model writes | The scene is only complete shortly before the final video |

@@ -22,6 +22,9 @@ HOST = os.environ.get("CLAW_MODEL_HOST") or "https://huggingface.co"  # tests us
 _AGENT = {"User-Agent": "manim-claw"}
 
 
+MAIN = "qwen3.5-4b"  # plans the videos, sets the stage and checks the pictures. The app needs at least this one
+
+
 class ModelError(ValueError):
     """Something about a model that the user can understand and act on."""
 
@@ -41,34 +44,46 @@ def find(model_id: str) -> dict:
         raise ModelError("That model is not in the list.") from None
 
 
-def memory_gb() -> float:
+def memory_gb(free: bool = False) -> float:
+    """The memory of this PC, or what is free right now."""
     class Status(ctypes.Structure):
         _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong), *((n, ctypes.c_ulonglong) for n in
                     ("total", "free", "total_page", "free_page", "total_virtual", "free_virtual", "extended"))]
 
     status = Status(length=ctypes.sizeof(Status))
     ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
-    return status.total / 2**30
+    return (status.free if free else status.total) / 2**30
+
+
+def _files(model: dict) -> list[dict]:
+    """A model that can see has a second file for that."""
+    return [model, *([model["eyes"]] if "eyes" in model else [])]
+
+
+def full_size(model: dict) -> int:
+    return sum(f["size"] for f in _files(model))
+
+
+def _have(model: dict) -> int:
+    """How much is already here, also from a download that was stopped."""
+    total = 0
+    for f in _files(model):
+        whole, part = FOLDER / f["file"], FOLDER / (f["file"] + ".part")
+        total += f["size"] if whole.exists() else part.stat().st_size if part.exists() else 0
+    return total
 
 
 def is_installed(model: dict) -> bool:
-    path = FOLDER / model["file"]
-    return path.exists() and path.stat().st_size == model["size"]
-
-
-def _part(model: dict) -> Path:
-    return FOLDER / (model["file"] + ".part")
+    return all((path := FOLDER / f["file"]).exists() and path.stat().st_size == f["size"] for f in _files(model))
 
 
 def overview() -> list[dict]:
-    """The list for the app. Exactly one tested model that fits is recommended."""
+    """The list for the app. Exactly one is recommended: the one that does most of the work."""
     memory = memory_gb() + 0.6  # a "16 GB" PC reports a little less
-    rows = [{**{k: m[k] for k in ("id", "name", "size", "license", "min_ram_gb")}, "summary": m.get("summary", ""),
-             "own": m.get("own", False), "installed": is_installed(m), "have": _part(m).stat().st_size if _part(m).exists() else 0, "fits": m["min_ram_gb"] <= memory} for m in all_models()]
-    tested = [r for r in rows if r["fits"] and not r["own"]]
-    best = max(tested, key=lambda r: r["min_ram_gb"], default=None)
+    rows = [{**{k: m[k] for k in ("id", "name", "license", "min_ram_gb")}, "size": full_size(m), "summary": m.get("summary", ""),
+             "own": m.get("own", False), "installed": (there := is_installed(m)), "have": 0 if there else _have(m), "fits": m["min_ram_gb"] <= memory} for m in all_models()]
     for row in rows:
-        row["recommended"] = row is best
+        row["recommended"] = row["id"] == MAIN
     return rows
 
 
@@ -133,10 +148,15 @@ def fetch(url: str, target: Path, size: int, checksum: str, on_progress: Callabl
 
 def download(model_id: str, on_progress: Callable[[int, int], None], cancel: Cancel) -> None:
     model = find(model_id)
-    size, part = model["size"], _part(model)
+    total = full_size(model)
     FOLDER.mkdir(parents=True, exist_ok=True)
-    have = part.stat().st_size if part.exists() else 0
-    if shutil.disk_usage(FOLDER).free < size - have + 2 * 2**30:
-        raise ModelError(f"Not enough disk space. This model needs {size / 1e9:.1f} GB plus 2 GB spare.")
-    url = f"{HOST}/{model['repo']}/resolve/{model['revision']}/{model.get('path', model['file'])}"
-    fetch(url, FOLDER / model["file"], size, model["sha256"], lambda done: on_progress(done, size), cancel)
+    if shutil.disk_usage(FOLDER).free < total - _have(model) + 2 * 2**30:
+        raise ModelError(f"Not enough disk space. This needs {total / 1e9:.1f} GB plus 2 GB spare.")
+    done = 0
+    for f in _files(model):
+        target = FOLDER / f["file"]
+        if not (target.exists() and target.stat().st_size == f["size"]):
+            url = f"{HOST}/{model['repo']}/resolve/{model['revision']}/{f.get('path', f['file'])}"
+            fetch(url, target, f["size"], f["sha256"], lambda have, before=done: on_progress(before + have, total), cancel)
+        done += f["size"]
+        on_progress(done, total)

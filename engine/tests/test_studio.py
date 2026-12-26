@@ -20,6 +20,7 @@ CODE = 'from clawkit import *\nclass Video(ClawScene):\n    def construct(self):
 def studio(tmp_path, monkeypatch):
     monkeypatch.setattr(studio_module.models, "is_installed", lambda m: True)
     monkeypatch.setattr(Studio, "_ready_model", lambda self: type("M", (), {"id": "fake"})())
+    monkeypatch.setattr(Studio, "_has_helper", lambda self: False)  # the team has its own tests below
 
     def worker(job, work, limit, cancel=None):
         work.mkdir(parents=True, exist_ok=True)
@@ -77,11 +78,35 @@ def test_failure_gives_advice_and_keeps_the_details(studio):
 
 def test_stop_works_and_the_next_video_can_start(studio):
     project = studio.create("a slow one")
-    with pytest.raises(UserError, match="already being made"):
-        studio.create("another one")
     studio.stop()
     assert finish(studio, project)["status"] == "stopped"
     assert finish(studio, studio.create("another one"))["status"] == "done"
+
+
+def test_more_ideas_wait_in_a_line(studio):
+    first, second, third = studio.create("slow one"), studio.create("Explain a circle"), studio.create("Explain a square")
+    state = studio.state()
+    assert state["job"]["project"] == first and state["waiting"] == [second, third]
+    assert studio.project(second)["versions"][-1]["status"] == "waiting"
+    with pytest.raises(UserError, match="already making a video"):
+        studio.add_version(second, "retry")
+    studio.rename(second, "My circle")  # changes while waiting are kept
+    studio.stop(third)
+    assert studio.project(third)["versions"][-1]["status"] == "stopped" and studio.state()["job"]["project"] == first
+    studio.stop(second + "x")  # somebody else's stop does nothing
+    studio.stop(first)
+    deadline = time.monotonic() + 5
+    while studio.state()["job"] and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert studio.project(second)["versions"][-1]["status"] == "done" and studio.project(second)["title"] == "My circle"
+    assert studio.project(first)["versions"][-1]["status"] == "stopped" and studio.state()["waiting"] == []
+
+
+def test_waiting_ideas_are_marked_after_a_restart(studio, tmp_path):
+    first, second = studio.create("slow one"), studio.create("Explain a circle")
+    again = Studio(tmp_path / "app")
+    assert [again.project(p)["versions"][-1]["status"] for p in (first, second)] == ["stopped", "stopped"]
+    studio.close()
 
 
 def test_unfinished_work_is_marked_after_a_restart(studio, tmp_path):
@@ -378,3 +403,48 @@ def test_a_voice_has_to_be_downloaded_first(studio, monkeypatch):
     with pytest.raises(UserError, match="Download the voice first"):
         studio.create("Explain a circle", speaker="af_heart")
     assert studio.state()["voice"]["installed"] is False and studio.state()["projects"] == []
+
+
+def test_the_team_makes_the_video_if_its_helper_is_there(studio, monkeypatch):
+    from generator import planner, team
+
+    board = planner.Storyboard("Rain", [{"say": "A cloud"}, {"say": "Rain"}])
+    asked, made = [], []
+    monkeypatch.setattr(Studio, "_has_helper", lambda self: True)
+    monkeypatch.setattr(team.Team, "plan", lambda self, prompt, extra="", **k: asked.append(extra) or board)
+
+    def fake_team(crew, prompt, out, board=None, on_plan=None, **options):
+        made.append(board)
+        if "no plan" in prompt:
+            raise ValueError("no plan")
+        on_plan(["A cloud", "Rain"])
+        return Result("team", "fake", [Attempt(CODE, ok=True, duration=9)], 0, studio_module.run_worker({"code": CODE}, out / "render", 1)["video"], 1, 1)
+
+    monkeypatch.setattr(team, "make_video", fake_team)
+    version = finish(studio, project := studio.create("Why does it rain?"))
+    assert (version["status"], version["mode"], version["plan"]) == ("done", "thorough", ["A cloud", "Rain"]) and made == [None]
+    # the storyboard check: the plan waits, and a changed step is planned again
+    version = finish(studio, project := studio.create("Why does it rain?", check_plan=True))
+    assert version["status"] == "plan" and version["plan"] == ["A cloud", "Rain"]
+    studio.continue_plan(project, "v1", ["A cloud", "Rain"])
+    assert finish(studio, project)["status"] == "done" and made[-1] == board and len(asked) == 1
+    studio.add_version(project, "retry")
+    assert finish(studio, project)["status"] == "done" and made[-1] == board
+    project = studio.create("Why does it rain?", check_plan=True)
+    finish(studio, project)
+    studio.continue_plan(project, "v1", ["A cloud", "Snow"])
+    finish(studio, project)
+    assert "2. Snow" in asked[-1]
+    # if the team fails, the fast way still makes a video
+    assert finish(studio, studio.create("no plan for this"))["mode"] == "fast"
+    assert finish(studio, studio.create("Why does it rain?", mode="fast"))["mode"] == "fast"
+    with pytest.raises(UserError, match="thorough or fast"):
+        studio.create("Why does it rain?", mode="slow")
+
+
+def test_labels_on_the_stage_can_be_edited():
+    from generator.texts import list_texts, replace_texts
+
+    code = "s.add('sea', 'blue pool', at='bottom', words='Sea')\nself.say('Hello.')\n"
+    assert [(t["kind"], t["text"]) for t in list_texts(code)] == [("Label", "Sea"), ("Caption", "Hello.")]
+    assert "words='Ocean'" in replace_texts(code, {0: "Ocean"}) and "'sea', 'blue pool'" in replace_texts(code, {0: "Ocean"})

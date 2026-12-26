@@ -61,18 +61,18 @@ class Child:
     """A process in a Windows job object.
 
     Windows ends it when this program ends, even after a crash. ``memory_gb`` caps its
-    memory, and ``alone`` stops it from starting other programs.
+    memory, and ``alone`` stops it from starting other programs. With ``waits`` it can be told something later.
     """
 
-    def __init__(self, command, output, cwd=None, env=None, memory_gb: float | None = None, alone: bool = False):
+    def __init__(self, command, output, cwd=None, env=None, memory_gb: float | None = None, alone: bool = False, waits: bool = False):
         self._args = ([str(c) for c in command], output, cwd, env)
-        self._memory, self._alone = memory_gb, alone
+        self._memory, self._alone, self._waits = memory_gb, alone, waits
         self._job = None
         self._process: subprocess.Popen | None = None
 
     def __enter__(self) -> "Child":
         command, output, cwd, env = self._args
-        self._process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, cwd=cwd,
+        self._process = subprocess.Popen(command, stdin=subprocess.PIPE if self._waits else subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, cwd=cwd,
                                          env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if sys.platform == "win32":
             self._limit()
@@ -99,6 +99,10 @@ class Child:
             error = ctypes.WinError(ctypes.get_last_error())
             self.__exit__()
             raise error
+
+    def tell(self, text: str) -> None:
+        self._process.stdin.write(f"{text}\n".encode())
+        self._process.stdin.close()
 
     def poll(self) -> int | None:
         return self._process.poll()

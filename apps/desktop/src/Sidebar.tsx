@@ -60,9 +60,10 @@ export function Sidebar({ state, opened, run, onOpen, onSettings, onHide }: {
                 <button type="button" className="entry" aria-current={p.id === opened} title={p.title} onClick={() => onOpen(p.id)}>
                   {p.poster ? <img src={posterUrl(p.id, p.poster)} alt="" /> : <span className="still"><Icon name="video" /></span>}
                   <span className="name">{p.title}{p.missing && <small>Folder not found</small>}</span>
-                  {state.job?.project === p.id && <span className="pulse" role="img" aria-label="Being made" />}
+                  {state.job?.project === p.id ? <span className="pulse" role="img" aria-label="Being made" title="Being made" />
+                    : state.waiting.includes(p.id) && <span className="pulse next" role="img" aria-label="Waiting" title="Waiting for its turn" />}
                 </button>
-                <ProjectMenu project={p} busy={state.job?.project === p.id} run={run} onRemoved={() => { if (p.id === opened) onOpen(null); }} />
+                <ProjectMenu project={p} busy={state.job?.project === p.id || state.waiting.includes(p.id)} run={run} onRemoved={() => { if (p.id === opened) onOpen(null); }} />
               </li>
             ))}
           </ul></section>
@@ -70,7 +71,7 @@ export function Sidebar({ state, opened, run, onOpen, onSettings, onHide }: {
         {!state.projects.length && <p className="none">Your videos will appear here.</p>}
       </div>
       {download && !download.error && (
-        <div className="loading" role="status">{download.id === "voice" ? "Getting the voices" : "Getting the AI model"}
+        <div className="loading" role="status">{download.id === "voice" ? "Getting the voices" : "Downloading the AI"}
           <progress max={download.size} value={download.done} aria-label="Download" /><small>{megabytes(download.done)} of {download.size < 1e9 ? megabytes(download.size) : gigabytes(download.size)}</small></div>
       )}
       <button type="button" className="entry" onClick={onSettings}><Icon name="settings" />Settings</button>

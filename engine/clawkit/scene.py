@@ -7,9 +7,9 @@ import sys
 
 import numpy as np
 from manim import (
-    DOWN, LEFT, RIGHT, UP, AddTextLetterByLetter, Animation, AnimationGroup, Circumscribe, Create, DrawBorderThenFill, FadeIn, FadeOut,
-    GrowFromPoint, Indicate, LaggedStart, MathTex, Mobject,
-    ReplacementTransform, Scene, Text, TransformMatchingShapes, VGroup, VMobject, Write, there_and_back,
+    DOWN, LEFT, RIGHT, UP, AddTextLetterByLetter, Animation, AnimationGroup, Circumscribe, Create, DrawBorderThenFill,
+    FadeIn, FadeOut, FadeTransform, GrowFromPoint, Indicate, LaggedStart, MathTex, Mobject, ReplacementTransform, Scene,
+    ShrinkToCenter, Text, Transform, TransformMatchingShapes, VGroup, VMobject, Write, there_and_back,
 )
 from manim.mobject.mobject import _AnimationBuilder
 
@@ -35,6 +35,7 @@ def _darken_white(mob: Mobject) -> None:
             part.set_stroke(theme.INK, family=False)
         if part.get_fill_opacity() and part.get_fill_color().to_hex().upper() == "#FFFFFF" and part.z_index == 0:
             part.set_fill(theme.INK, family=False)
+_EXITS = (FadeOut, ReplacementTransform, FadeTransform, ShrinkToCenter)  # afterwards the object is gone or something else
 
 
 class ClawScene(Scene):
@@ -44,6 +45,9 @@ class ClawScene(Scene):
     them. The main area can be split into "left" and "right". Showing something new in an
     area first removes what was there, so nothing overlaps or gets left behind.
     """
+
+    on_moment = None  # called with the number of each sentence, right before the next one
+    on_caption = None  # called when a sentence has just appeared
 
     def setup(self) -> None:
         self.camera.background_color = theme.BACKGROUND
@@ -60,25 +64,55 @@ class ClawScene(Scene):
         self._shown: dict[int, Mobject] = {}  # what was visible after the last animation
         self._cleared: dict[int, Mobject] = {}  # keeps the objects alive, so ids stay unique
         self.claw_notes: list[str] = []
+        self._moments: set[int] = set()
+        self._stage = None
         self.claw_said: list[dict] = []  # every title, caption and speech bubble: line, text, kind, who, start
 
-    def _remember_words(self, content, kind: str, who: str = "") -> None:
+    @staticmethod
+    def _line() -> int:
+        """The line of the scene file that is running now."""
         frame = sys._getframe(1)
         while frame and frame.f_globals.get("__name__") != "claw_scene":  # the name the worker gives a scene file
             frame = frame.f_back
+        return frame.f_lineno if frame else 0
+
+    def _remember_words(self, content, kind: str, who: str = "") -> None:
         text = words_in(content) if isinstance(content, Mobject) else " ".join(str(content).split())
-        self.claw_said.append({"line": frame.f_lineno if frame else 0, "text": text, "kind": kind, "who": who, "start": 0.0})
+        self.claw_said.append({"line": self._line(), "text": text, "kind": kind, "who": who, "start": 0.0})
 
     def _speak(self) -> float:
         """Start the sound of the newest sentence, if this video has a voice. Returns its length."""
         sentence = self.claw_said[-1]
         sentence["start"] = round(self.time, 2)
-        number = sum(s["kind"] != "title" for s in self.claw_said) - 1
+        number = self._sentences() - 1
+        self._moment(number - 1)  # the sentence before has now been read
         if number >= len(known.speech):
             return 0.0
         sound = known.speech[number]
         self.add_sound(sound["file"])
         return sound["seconds"] + 0.35  # a short breath before the next sentence
+
+    def _sentences(self) -> int:
+        return sum(s["kind"] != "title" for s in self.claw_said)
+
+    def _moment(self, number: int) -> None:
+        """Everything that belongs to one sentence is on screen. The worker takes a picture for the checker here."""
+        if self.on_moment and number >= 0 and number not in self._moments:
+            self._moments.add(number)
+            self.on_moment(number)
+
+    def _caption_leaves(self, leaving: list[Mobject]) -> list[Mobject]:
+        """A caption belongs to the picture on screen, so it leaves with it. Otherwise the next picture would
+        appear under the wrong sentence. The last caption stays."""
+        if self._captions_lead or self._stage or self._caption is None or self._line() >= self._last_words:
+            return []
+        gone = {id(part) for m in leaving for part in m.get_family()}
+        drawn = self._drawn()
+        if not drawn or any(is_visible(part) and id(part) not in gone for m in drawn for part in m.get_family()):
+            return []  # something stays, so the picture only changes
+        self._moment(self._sentences() - 1)
+        caption, self._caption = self._caption, None
+        return [caption]
 
     def _says_first(self) -> bool:
         """True if each caption comes before its picture: say, show, say, show.
@@ -86,8 +120,12 @@ class ClawScene(Scene):
         Usually the picture comes first, and the caption belongs to what is already on screen.
         A scene that opens with a caption and also closes with one only has an introduction.
         """
-        order = [i.argval for i in dis.get_instructions(type(self).construct)
+        # A scene can be split into steps, each with its own method. They run in the order they are written.
+        parts = sorted((f for f in vars(type(self)).values() if hasattr(f, "__code__")), key=lambda f: f.__code__.co_firstlineno)
+        calls = [i for part in parts for i in dis.get_instructions(part)
                  if i.opname in ("LOAD_ATTR", "LOAD_METHOD") and i.argval in ("say", "show", "play", "change", "talk")]
+        self._last_words = max((i.positions.lineno or 0 for i in calls if i.argval in ("say", "talk")), default=0)
+        order = [i.argval for i in calls]
         return bool(order) and order[0] == "say" and order[-1] != "say"
 
     def play(self, *animations, **kwargs) -> None:
@@ -129,14 +167,17 @@ class ClawScene(Scene):
                 self.claw_notes.append(
                     f"A {type(mob).__name__} is animated after show() already cleared it, so it appears alone. "
                     'Animate it before the next show(), or keep both pictures with show(a, "left") and show(b, "right").')
-        if any(isinstance(a, FadeOut) for a in self._flatten(animations)):
+        leaving = [a.mobject for a in self._flatten(animations) if (isinstance(a, _EXITS) or type(a) is Transform) and a.mobject is not None]
+        captions = tuple(FadeOut(m) for m in self._caption_leaves(leaving)) if leaving else ()
+        if captions or any(isinstance(a, FadeOut) for a in self._flatten(animations)):
             self.finish_looking()
-        elif new and not self._captions_lead and self._drawn():
+        elif new and not self._captions_lead and self._drawn() and self._stage is None:  # on a stage, next_step() says when
             self.finish_reading()  # something new belongs to the next caption, not to the one still being read
+            self._moment(self._sentences() - 1)
         self._in_a_row += 1
         if self._in_a_row > 5 and "run_time" not in kwargs and all(getattr(a, "run_time", 1) == 1 for a in animations):
             kwargs["run_time"] = 0.35  # many small steps in a loop, such as one for each number up to 30
-        super().play(*animations, **kwargs)
+        super().play(*animations, *captions, **kwargs)
         self._look_at(new)
         self._shown = {id(m): m for top in self.mobjects for m in top.get_family() if is_visible(m)}
         self._ever |= self._shown
@@ -199,6 +240,8 @@ class ClawScene(Scene):
         self._swap_words(old, new)
         self._in_a_row = 0
         self._read_until = max(spoken, self.time + max(1.2, 0.3 * len(words_in(new).split())))
+        if self.on_caption:
+            self.on_caption()
         return new
 
     def _swap_words(self, old: Mobject | None, new: Mobject) -> None:
@@ -306,6 +349,23 @@ class ClawScene(Scene):
         self._look_at([mob], at_least=1.0)
         return mob
 
+    def next_step(self) -> None:
+        """The caption was read and leaves, because what comes now belongs to the next one."""
+        self.finish_looking()
+        self._moment(self._sentences() - 1)
+        if self._caption is not None:
+            caption, self._caption = self._caption, None
+            super().play(FadeOut(caption), run_time=0.25)
+
+    @property
+    def stage(self):
+        """A stage where things stand, move and change by themselves: self.stage.add("bank", at="left")."""
+        if self._stage is None:
+            from .stage import Stage
+
+            self._stage = Stage(self)
+        return self._stage
+
     def _make_room(self) -> bool:
         """If one person is on screen, let them step to the left side, to present what comes next."""
         people = [f for m in self._drawn() for f in figures_in(m)]
@@ -346,13 +406,14 @@ class ClawScene(Scene):
         both_formulas = isinstance(old, MathTex) and isinstance(new, MathTex)
         self.finish_looking()
         if has_picture(old) or has_picture(new):  # drawings do not melt into each other, one gives way to the next
-            super().play(FadeOut(old, scale=0.8), run_time=0.4)
+            super().play(FadeOut(old, scale=0.8), *(FadeOut(m) for m in self._caption_leaves([old])), run_time=0.4)
             self._cleared.update((id(part), part) for part in old.get_family())
             super().play(FadeIn(new, scale=0.8), run_time=0.6)
             self._shown = {id(m): m for top in self.mobjects for m in top.get_family() if is_visible(m)}
             self._ever |= self._shown
         else:
-            self.play((TransformMatchingShapes if both_formulas else ReplacementTransform)(old, new), run_time=1.2)
+            self.play((TransformMatchingShapes if both_formulas else ReplacementTransform)(old, new),
+                      *(FadeOut(m) for m in self._caption_leaves([old])), run_time=1.2)
         self._look_at([new], at_least=1.0)
         return new
 
@@ -406,5 +467,6 @@ class ClawScene(Scene):
             words = ", ".join(f'"{w}"' for w in missing[:6])
             self.claw_notes.append(f"These parts of a picture are never shown: {words}. Bring in every part, or show the whole picture with self.show(...).")
         self._wait_until(max(self._read_until, self._seen_until))
+        self._moment(self._sentences() - 1)
         self.wait(1)
 

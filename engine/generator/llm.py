@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import http.client
 import json
 import os
@@ -21,6 +22,11 @@ ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = Path(os.environ.get("CLAW_RUNTIME") or ROOT / ".runtime")  # comes with the app: Python, Manim, llama.cpp
 DATA = Path(os.environ.get("CLAW_DATA") or RUNTIME)  # belongs to the user: models, settings, logs. An update never touches it
 REGISTRY = ROOT / "models/registry.json"
+_MEMORY = DATA / "memory"  # what the models remember of their instructions. Can be deleted at any time
+
+
+class _NoStart(RuntimeError):
+    """The server ended before it was ready."""
 
 
 @dataclass
@@ -35,12 +41,19 @@ class Reply:
 class LocalModel:
     """A llama.cpp server on a private port. Use it as a context manager."""
 
-    def __init__(self, model_id: str, gpu: bool = False, log: Path | None = None):
+    def __init__(self, model_id: str, gpu: bool = False, log: Path | None = None, eyes: bool = False, instructions: list[dict] | None = None):
+        """With ``eyes`` the model can also look at pictures. It then needs its extra file.
+
+        ``instructions`` are the first messages of every conversation. What the model works out while reading them is
+        kept on disk, so it does not have to read them again after every start.
+        """
         from .models import find
 
         self.info = find(model_id)
         self.id = model_id
         self.gpu = gpu
+        self.eyes = eyes
+        self.instructions = instructions
         self.key = secrets.token_hex(16)
         self.log = log or DATA / "logs" / f"{model_id}.log"
         self.process: Child | None = None
@@ -49,6 +62,18 @@ class LocalModel:
             self.port = s.getsockname()[1]
 
     def __enter__(self) -> "LocalModel":
+        """Start the server. The memory of the graphics chip can be full for a moment, for example when another model
+        has just left. So wait and try again, and only then work without that chip, which is much slower."""
+        for pause, options in ((2, ()), (6, ()), (0, ("--device", "none"))):
+            try:
+                return self._start(options)
+            except _NoStart:
+                if not pause:
+                    raise
+                time.sleep(pause)
+        raise AssertionError
+
+    def _start(self, options: tuple) -> "LocalModel":
         path = DATA / "models" / self.info["file"]
         if not path.exists():
             raise FileNotFoundError(f"{path.name} is not downloaded. Run: python tools/setup_engine.py model {self.id}")
@@ -59,23 +84,58 @@ class LocalModel:
             "--ctx-size", self.info["context"], "--parallel", 1, "--threads", cores,
             "--gpu-layers", "auto" if self.gpu else 0, "--jinja", "--no-webui",
             # Repairs mostly repeat the earlier code, so guess it from the conversation.
-            "--spec-type", "ngram-simple",
+            "--spec-type", "ngram-simple", "--cache-ram", 1024, "--ctx-checkpoints", 8, *options,
         ]
+        if self.instructions:
+            _MEMORY.mkdir(parents=True, exist_ok=True)
+            command += ["--slot-save-path", _MEMORY]
+        if self.eyes:
+            command += ["--mmproj", DATA / "models" / self.info["eyes"]["file"]]
         environment = {**os.environ, "LLAMA_API_KEY": self.key}  # not on the command line, where others can read it
         self._log_handle = self.log.open("w", encoding="utf-8")
         self.process = Child(command, self._log_handle, env=environment).__enter__()
         deadline = time.monotonic() + 180
         while time.monotonic() < deadline:
             if self.process.poll() is not None:
-                raise RuntimeError(f"llama-server stopped while loading. See {self.log}")
+                self.__exit__()
+                raise _NoStart(f"llama-server stopped while loading. See {self.log}")
             try:
                 with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/health", timeout=2) as r:
                     if r.status == 200:
-                        return self
+                        break
             except (urllib.error.URLError, ConnectionError, TimeoutError):
                 time.sleep(0.5)
-        self.__exit__()
-        raise TimeoutError("The model took more than 3 minutes to load.")
+        else:
+            self.__exit__()
+            raise TimeoutError("The model took more than 3 minutes to load.")
+        if self.instructions:
+            with contextlib.suppress(OSError, ValueError, KeyError):  # only makes it faster, so a failure does not matter
+                self._recall()
+        return self
+
+    def _post(self, path: str, body: dict) -> dict:
+        request = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", json.dumps(body).encode(),
+                                         {"Content-Type": "application/json", "Authorization": f"Bearer {self.key}"})
+        with urllib.request.urlopen(request, timeout=300) as r:
+            return json.loads(r.read())
+
+    def _recall(self) -> None:
+        """Load what the model remembers of its instructions, or read them once and keep that."""
+        mark = "\u241e"
+        options = {"chat_template_kwargs": {"enable_thinking": False}} if self.info.get("thinking_switch") else {}
+        whole = self._post("/apply-template", {"messages": [*self.instructions, {"role": "user", "content": mark}], **options})["prompt"]
+        start = whole[:whole.index(mark)]
+        # A new model file, new instructions or a new llama.cpp must never meet an old memory.
+        build = (RUNTIME / "llama/llama-server.exe").stat().st_mtime_ns
+        name = f"{self.id}-{hashlib.sha256(f'{start}{self.info["sha256"]}{build}{self.eyes}{self.info["context"]}'.encode()).hexdigest()[:16]}.bin"
+        if (_MEMORY / name).exists():
+            with contextlib.suppress(urllib.error.HTTPError):
+                self._post("/slots/0?action=restore", {"filename": name})
+                return
+        self._post("/completion", {"prompt": start, "n_predict": 0, "cache_prompt": True, "id_slot": 0})
+        for old in _MEMORY.glob(f"{self.id}-*.bin"):
+            old.unlink(missing_ok=True)
+        self._post("/slots/0?action=save", {"filename": name})
 
     def __exit__(self, *_) -> None:
         if self.process:

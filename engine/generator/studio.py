@@ -1,4 +1,4 @@
-"""Projects, versions and the one job that runs at a time. No web or window code in here.
+"""Projects, versions, the one job that runs at a time and the line behind it. No web or window code in here.
 
 A project is an ordinary folder that the user chooses a place for:
 
@@ -23,14 +23,16 @@ import struct
 import threading
 import time
 import traceback
+from dataclasses import asdict
 from pathlib import Path
 
 from clawkit_shapes import check_shape
 
-from . import files, models, voice
+from . import files, models, planner, team, voice
 from .llm import DATA, LocalModel
 from .pipeline import add_voice, make_video, run_worker, write_plan
 from .process import Cancel, Cancelled
+from .room import Room
 from .subtitles import to_srt
 from .texts import list_texts, replace_texts, with_finished_words
 
@@ -40,7 +42,8 @@ MOST_PICTURES = 6
 LOOK = {"ratio": "shape", "style": "style", "voice": "voice"}  # kind of version: what it changes. "look" can change all three
 REDRAWN = ("words", "look", *LOOK)  # new versions that do not need the model
 STYLES = ("night", "paper", "chalkboard", "blueprint")
-DEFAULTS = {"theme": "system", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False}
+DEFAULTS = {"theme": "system", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "mode": "thorough"}
+MODES = ("thorough", "fast")  # a team of models step by step, or one model in one go
 
 
 class UserError(ValueError):
@@ -62,8 +65,9 @@ class Studio:
         self._list_file = self.home / "projects.json"
         self._lock = threading.RLock()
         self._times: dict[str, list] = {}
-        self._model: LocalModel | None = None
+        self._room = Room()
         self._job: dict | None = None
+        self._waiting: list[tuple[str, str]] = []  # project and version, the next one first
         self._cancel: Cancel | None = None
         self._download: dict | None = None
         self._download_cancel: Cancel | None = None
@@ -78,8 +82,10 @@ class Studio:
     def settings(self) -> dict:
         saved = self._saved_settings()
         rows = models.overview()
-        if saved.get("model") not in {r["id"] for r in rows}:
-            saved["model"] = next((r["id"] for r in rows if r["recommended"]), rows[0]["id"])
+        there = [r["id"] for r in rows if r["installed"]]
+        if saved.get("model") not in there:  # never chosen, or removed since: take the largest one that is there
+            saved["model"] = max((r for r in rows if r["installed"] and r["fits"]), key=lambda r: r["size"])["id"] if any(
+                r["installed"] and r["fits"] for r in rows) else there[0] if there else models.MAIN
         saved.setdefault("place", str(files.documents_folder() / "Manim-Claw"))
         saved["defaults"] = {**DEFAULTS, **saved.get("defaults", {})}
         return saved
@@ -89,7 +95,7 @@ class Studio:
         wanted = {**self.settings()["defaults"], **{k: v for k, v in changes.items() if k in DEFAULTS}}
         wanted["shape"] = check_shape(str(wanted["shape"]))
         wanted["check_plan"] = bool(wanted["check_plan"])
-        if wanted["seconds"] not in LENGTHS or wanted["quality"] not in QUALITIES or wanted["theme"] not in ("system", "light", "dark"):
+        if wanted["mode"] not in MODES or wanted["seconds"] not in LENGTHS or wanted["quality"] not in QUALITIES or wanted["theme"] not in ("system", "light", "dark"):
             raise UserError("Choose one of the options in the list.")
         self._check_look(wanted["style"], wanted["voice"])
         with self._lock:
@@ -99,7 +105,9 @@ class Studio:
         with self._lock:
             job = {**self._job, "elapsed": round(time.time() - self._job["started"])} if self._job else None
             projects = self._list()
-            return {"settings": self.settings(), "models": models.overview(), "job": job, "usual": self._usual(),
+            return {"settings": self.settings(), "models": models.overview(), "job": job, "usual": self._usual(self._job["mode"] if self._job else None),
+                    "team": {"helper": team.HELPER, "ready": self._has_helper()},
+                    "waiting": [project for project, _ in self._waiting],
                     "download": dict(self._download) if self._download else None, "projects": projects,
                     "voice": voice.overview()}
 
@@ -116,14 +124,14 @@ class Studio:
                 continue
             poster = next((v["id"] for v in reversed(project["versions"]) if self._poster_of(Path(folder), v["id"]).exists()), None)
             rows.append({"id": project_id, "title": project["title"], "changed": project["changed"], "missing": False, "poster": poster})
-            self._times[project_id] = [(v["model"], v["took"]) for v in project["versions"]
+            self._times[project_id] = [(v["model"], v.get("mode", "fast"), v["took"]) for v in project["versions"]
                                        if v["status"] == "done" and v["kind"] in ("new", "retry")]
         return sorted(rows, key=lambda r: r["changed"], reverse=True)
 
-    def _usual(self) -> int | None:
-        """How long this PC usually needs with the chosen model, from its own finished videos."""
+    def _usual(self, mode: str | None) -> int | None:
+        """How long this PC usually needs with the chosen model and way of working, from its own finished videos."""
         chosen = self.settings()["model"]
-        times = [took for rows in self._times.values() for model, took in rows if model == chosen and took]
+        times = [took for rows in self._times.values() for model, way, took in rows if model == chosen and way == mode and took]
         return round(statistics.median(times)) if times else None
 
     @staticmethod
@@ -181,7 +189,7 @@ class Studio:
         """After a crash or restart, unfinished versions must not look busy forever."""
         for folder in self._known().values():
             project = self._read(Path(folder))
-            busy = [v for v in project["versions"] if v["status"] == "working"] if project else []
+            busy = [v for v in project["versions"] if v["status"] in ("working", "waiting")] if project else []
             for version in busy:
                 version.update(status="stopped", message="The app was closed before this was finished.")
             if busy:
@@ -252,7 +260,7 @@ class Studio:
             if not models.is_installed(models.find(self.settings()["model"])):
                 self.choose_model(model_id)
 
-        size = models.find(model_id)["size"]
+        size = models.full_size(models.find(model_id))
         self._fetch(model_id, size, lambda progress, cancel: models.download(model_id, progress, cancel), after)
 
     def download_voice(self) -> None:
@@ -290,24 +298,20 @@ class Studio:
             self._download = None
 
     def _unload(self) -> None:
-        if self._model:
-            self._model.__exit__()
-            self._model = None
+        self._room.empty()
+
+    @staticmethod
+    def _has_helper() -> bool:
+        return models.is_installed(models.find(team.HELPER))
 
     def _ready_model(self) -> LocalModel:
-        wanted = self.settings()["model"]
-        if self._model and (self._model.id != wanted or self._model.process.poll() is not None):
-            self._unload()
-        if self._model is None:
-            self._stage("Starting the model")
-            self._model = LocalModel(wanted).__enter__()
-        return self._model
+        return self._room.enter(self.settings()["model"], on_load=lambda: self._stage("Getting the AI ready"))
 
     # -- making videos -----------------------------------------------------------------
 
     def create(self, prompt: str, shape: str = "16:9", seconds: int = 20, name: str = "",
                quality: str = "720p", pictures: list | None = None, style: str = "night", speaker: str = "",
-               check_plan: bool = False) -> str:
+               check_plan: bool = False, mode: str = "thorough") -> str:
         prompt = " ".join(prompt.split())
         if len(prompt) < 4:
             raise UserError("Describe what the video should show.")
@@ -319,18 +323,17 @@ class Studio:
         if quality not in QUALITIES:
             raise UserError("Choose low, medium or high quality.")
         self._check_look(style, speaker)
+        if mode not in MODES:
+            raise UserError("Choose thorough or fast.")
         place = Path(self.settings()["place"])
         if not files.can_write(place):
             raise UserError("The project folder can't be used right now. Choose another folder and try again.")
-        with self._lock:
-            if self._job:
-                raise UserError("One video is already being made. Wait for it or stop it first.")
         title = " ".join(name.split())[:60] or (prompt if len(prompt) <= 60 else prompt[:57].rsplit(" ", 1)[0] + "…")
         project_id = secrets.token_hex(6)
         folder = files.free_path(place, files.safe_name(title))
         (folder / "output").mkdir(parents=True)
         self._remember(project_id, folder)
-        project = {"id": project_id, "title": title, "prompt": prompt, "seconds": seconds if seconds in LENGTHS else 20, "quality": quality, "style": style, "voice": speaker,
+        project = {"id": project_id, "title": title, "prompt": prompt, "seconds": seconds if seconds in LENGTHS else 20, "quality": quality, "style": style, "voice": speaker, "mode": mode,
                    "created": time.time(), "pictures": self._save_pictures(folder, checked), "versions": []}
         self._start(project, {"kind": "new", "request": prompt, "shape": shape, "check_plan": bool(check_plan)})
         return project_id
@@ -355,7 +358,7 @@ class Studio:
             raise UserError("Write at least one step for the storyboard.")
         self._need_model()
         project["versions"].remove(version)
-        self._start(project, {**{k: version[k] for k in ("kind", "request", "shape", "base")}, "plan": lines, "checked": True}, number=version_id)
+        self._start(project, {**{k: version[k] for k in ("kind", "request", "shape", "base")}, "plan": lines, "checked": True, "board": version.get("board")}, number=version_id)
 
     def add_version(self, project_id: str, kind: str, base: str | None = None, **options) -> None:
         project = self._load(project_id)
@@ -368,7 +371,7 @@ class Studio:
         if kind == "retry":
             version["request"] = "Make a different version"
             if checked := next((v for v in reversed(project["versions"]) if v.get("checked")), None):
-                version |= {"plan": checked["plan"], "checked": True}  # keep the storyboard the user has corrected
+                version |= {"plan": checked["plan"], "checked": True, "board": checked.get("board")}  # keep the storyboard the user has corrected
         elif source is None:
             raise UserError("There is no finished video to change yet.")
         elif kind == "change":
@@ -478,21 +481,41 @@ class Studio:
 
     def _need_model(self) -> None:
         if not models.is_installed(models.find(self.settings()["model"])):
-            raise UserError("Download a model first. You find them in Settings, under AI model.")
+            raise UserError("Download the AI first. You find it in Settings, under AI.")
 
     def _start(self, project: dict, version: dict, number: str | None = None) -> None:
+        """Put a version in the line. It starts at once if nothing else is being made."""
         with self._lock:
-            if self._job:
-                raise UserError("One video is already being made. Wait for it or stop it first.")
-            version = {"id": number or f"v{len(project['versions']) + 1}", "status": "working", "plan": [], "code": None, "video": None,
+            if self._is_busy(project["id"]):
+                raise UserError("This project is already making a video. Wait for it or stop it first.")
+            version = {"id": number or f"v{len(project['versions']) + 1}", "status": "waiting", "plan": [], "code": None, "video": None,
                        "message": None, "details": None, "took": None, "model": None,
                        "quality": project["quality"], "style": project.get("style") or "night", "voice": project.get("voice") or "",
-                       "said": [], "base": None, "created": time.time(), **version}
+                       "mode": project.get("mode") or "fast", "said": [], "base": None, "created": time.time(), **version}
             project["versions"].append(version)
             self._save(project)
-            self._cancel = Cancel()
-            self._job = {"project": project["id"], "version": version["id"], "stage": "Getting ready", "plan": version["plan"], "started": time.time()}
-        threading.Thread(target=self._work, args=(project, version, self._cancel), daemon=True).start()
+            self._waiting.append((project["id"], version["id"]))
+            self._next()
+
+    def _is_busy(self, project_id: str) -> bool:
+        return bool(self._job and self._job["project"] == project_id) or any(p == project_id for p, _ in self._waiting)
+
+    def _next(self) -> None:
+        """Start the next video in the line. The project is read again, because it may have changed while it waited."""
+        with self._lock:
+            while self._waiting and not self._job:
+                project_id, version_id = self._waiting.pop(0)
+                try:
+                    project = self._load(project_id)
+                    version = next(v for v in project["versions"] if v["id"] == version_id)
+                    version["status"] = "working"
+                    self._save(project)
+                except (UserError, OSError, StopIteration):
+                    continue  # the folder was moved or deleted while it waited
+                self._cancel = Cancel()
+                self._job = {"project": project_id, "version": version_id, "stage": "Getting ready", "plan": version["plan"], "started": time.time(),
+                             "mode": version["mode"] if version["kind"] in ("new", "retry") else None}
+                threading.Thread(target=self._work, args=(project, version, self._cancel), daemon=True).start()
 
     def _stage(self, text: str) -> None:
         if self._job:
@@ -513,6 +536,8 @@ class Studio:
                 self._write_with_model(project, version, out, cancel)
         except Cancelled:
             version.update(status="stopped", message="You stopped this one.")
+        except models.ModelError as error:
+            version.update(status="failed", message=str(error))
         except Exception as error:  # noqa: BLE001 - every failure must reach the user as a message
             version.update(status="failed", message="Something went wrong while making this video.", details=f"{type(error).__name__}: {error}")
             traceback.print_exc()
@@ -528,8 +553,13 @@ class Studio:
             except (OSError, KeyError):
                 traceback.print_exc()  # the folder disappeared or was removed from the list while this ran
             self._job = self._cancel = None
+            self._next()
 
     def _write_with_model(self, project: dict, version: dict, out: Path, cancel: Cancel) -> None:
+        if version["mode"] == "thorough" and version["kind"] in ("new", "retry"):
+            if self._has_helper() and self._write_with_team(project, version, out, cancel):
+                return
+            version["mode"] = "fast"  # a simple way that works is better than none
         model = self._ready_model()
         cancel.check()
         base = next((v for v in project["versions"] if v["id"] == version["base"]), None) if version["kind"] == "change" else None
@@ -545,8 +575,36 @@ class Studio:
             pictures=self._pictures(project), style=version["style"], voice=version["voice"], plan=version["plan"] if version.get("checked") else None,
             cancel=cancel, on_step=self._stage, on_plan=self._plan,
         )
+        self._finish(project, version, result)
+
+    def _write_with_team(self, project: dict, version: dict, out: Path, cancel: Cancel) -> bool:
+        """One model plans, one builds step by step, one looks. False if this did not lead to a video."""
+        crew = team.Team(self._room, self.settings()["model"], on_load=lambda: self._stage("Getting the AI ready"))
+        given = {"pictures": self._pictures(project), "seconds": project["seconds"], "shape": version["shape"], "seed": len(project["versions"]) * 100, "cancel": cancel}
+        board = planner.Storyboard(**version["board"]) if version.get("board") else None
+        if version.pop("check_plan", False) or (version.get("checked") and (board is None or board.lines() != version["plan"])):
+            wish = ("\nUse exactly these steps, in this order:\n" + "\n".join(f"{i}. {line}" for i, line in enumerate(version["plan"], 1))) if version.get("checked") else ""
+            self._stage("Planning the video")
+            board = crew.plan(project["prompt"], extra=wish, **given)
+            if board is None:
+                return False
+            version["board"] = asdict(board)
+            if not version.get("checked"):
+                version.update(status="plan", plan=board.lines(), model=self.settings()["model"], message=None)
+                return True
+        try:
+            result = team.make_video(crew, project["prompt"], out, quality=version["quality"], style=version["style"], voice=version["voice"], board=board,
+                                     on_step=self._stage, on_plan=self._plan, **given)
+        except ValueError:
+            return False
+        if not result.video:
+            return False
+        self._finish(project, version, result)
+        return True
+
+    def _finish(self, project: dict, version: dict, result) -> None:
         best = result.attempts[result.best]
-        version.update(model=model.id, code=best.code if best.ok else None, said=best.said, plan=self._job["plan"])
+        version.update(model=result.model, code=best.code if best.ok else None, said=best.said, plan=self._job["plan"])
         if result.video:
             version.update(status="done", video=self._keep(result.video, project, version), duration=result.duration or best.duration,
                            said=result.said or best.said, message=result.note)
@@ -603,9 +661,9 @@ class Studio:
             return {"name": Path(version["video"]).name}
         with self._lock:
             if self._job:
-                raise UserError("One video is already being made. Wait for it or stop it first.")
+                raise UserError("A video is being made right now. Save this one when it is finished.")
             self._cancel = cancel = Cancel()
-            self._job = {"project": project_id, "version": version_id, "stage": f"Saving in {quality}", "plan": [], "started": time.time()}
+            self._job = {"project": project_id, "version": version_id, "stage": f"Saving in {quality}", "plan": [], "started": time.time(), "mode": None}
         work = self.home / "work" / f"{project_id}-save"
         try:
             pictures = {p["name"]: str(p["path"]) for p in self._pictures(project)}
@@ -624,6 +682,7 @@ class Studio:
             shutil.rmtree(work, ignore_errors=True)
             with self._lock:
                 self._job = self._cancel = None
+                self._next()
 
     def subtitles(self, project_id: str, version_id: str) -> dict:
         """Write a subtitle file next to the video, with the same name."""
@@ -635,17 +694,27 @@ class Studio:
         target.write_text(to_srt(version["said"], version["duration"]), "utf-8")
         return {"name": target.name}
 
-    def stop(self) -> None:
-        if self._cancel:
-            self._cancel.cancel()
+    def stop(self, project_id: str | None = None) -> None:
+        """Stop what is being made. With a project, only that one, and also if it is still waiting in the line."""
+        with self._lock:
+            if project_id and (waiting := next((w for w in self._waiting if w[0] == project_id), None)):
+                self._waiting.remove(waiting)
+                project = self._load(project_id)
+                for version in project["versions"]:
+                    if version["id"] == waiting[1]:
+                        version.update(status="stopped", message="You stopped this one before it started.")
+                self._save(project)
+            elif self._cancel and self._job and project_id in (None, self._job["project"]):
+                self._cancel.cancel()
 
     def forget(self, project_id: str) -> None:
         """Take a project off the list. Its folder and videos stay where they are."""
-        if self._job and self._job["project"] == project_id:
+        if self._is_busy(project_id):
             raise UserError("Stop the video that is being made before removing this project.")
         self._remember(project_id, None)
 
     def close(self) -> None:
+        self._waiting.clear()  # the next start marks them as stopped
         self.stop()
         self.stop_download()
         self._unload()

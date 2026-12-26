@@ -1,0 +1,121 @@
+{
+ "icons": {
+  "bottle": {
+   "body": "<path fill=\"#8FD9FA\" d=\"M13 6H19V9.5C19 11.3 22.5 12.3 22.5 16V28A2 2 0 0 1 20.5 30H11.5A2 2 0 0 1 9.500 28V16C9.500 12.300 13 11.300 13 9.500Z\"/><rect x=\"12.3\" y=\"2.5\" width=\"7.4\" height=\"4.5\" rx=\"1\" fill=\"#0074BA\"/><rect x=\"9.5\" y=\"17\" width=\"13\" height=\"7\" fill=\"#F4F4F4\"/><rect x=\"9.5\" y=\"19.5\" width=\"13\" height=\"2\" fill=\"#00A6ED\"/>"
+  },
+  "carbon-dioxide": {
+   "body": "<circle cx=\"6.5\" cy=\"16\" r=\"5.5\" fill=\"#F8312F\"/><circle cx=\"25.5\" cy=\"16\" r=\"5.5\" fill=\"#F8312F\"/><circle cx=\"16\" cy=\"16\" r=\"6.3\" fill=\"#7D7D7D\"/><circle cx=\"14\" cy=\"14\" r=\"1.6\" fill=\"#B4B4B4\"/>"
+  },
+  "conveyor-belt": {
+   "body": "<rect x=\"1\" y=\"15\" width=\"30\" height=\"8\" rx=\"4\" fill=\"#636363\"/><circle cx=\"5.5\" cy=\"19\" r=\"2.6\" fill=\"#D3D3D3\"/><circle cx=\"12.5\" cy=\"19\" r=\"2.6\" fill=\"#D3D3D3\"/><circle cx=\"19.5\" cy=\"19\" r=\"2.6\" fill=\"#D3D3D3\"/><circle cx=\"26.5\" cy=\"19\" r=\"2.6\" fill=\"#D3D3D3\"/><rect x=\"11\" y=\"5\" width=\"10\" height=\"10\" rx=\"1\" fill=\"#F3AD61\"/><rect x=\"14.5\" y=\"5\" width=\"3\" height=\"4\" fill=\"#A56953\"/><rect x=\"5\" y=\"23\" width=\"2\" height=\"6\" fill=\"#9B9B9B\"/><rect x=\"25\" y=\"23\" width=\"2\" height=\"6\" fill=\"#9B9B9B\"/>"
+  },
+  "dam": {
+   "body": "<rect x=\"2\" y=\"9\" width=\"12\" height=\"20\" fill=\"#00A6ED\"/><rect x=\"2\" y=\"9\" width=\"12\" height=\"2\" fill=\"#8FD9FA\"/><path fill=\"#D3D3D3\" d=\"M13 5H18L25 29H13Z\"/><path fill=\"#9B9B9B\" d=\"M17 5H18L25 29H22Z\"/><rect x=\"23\" y=\"26\" width=\"7\" height=\"3\" fill=\"#00A6ED\"/>"
+  },
+  "earth-inside": {
+   "body": "<circle cx=\"16\" cy=\"16\" r=\"14\" fill=\"#6D4534\"/><circle cx=\"16\" cy=\"16\" r=\"12.8\" fill=\"#F8312F\"/><circle cx=\"16\" cy=\"16\" r=\"8\" fill=\"#FF822D\"/><circle cx=\"16\" cy=\"16\" r=\"4\" fill=\"#FCD53F\"/>"
+  },
+  "greenhouse": {
+   "body": "<path fill=\"#D9F3FE\" d=\"M3 13L16 4L29 13V28H3Z\"/><path fill=\"#00B25A\" d=\"M16 27V19C13 19 11.500 17 11.500 14.500C14.500 14.500 16 16 16 18.500C16 16 17.500 13.500 20.500 13.500C20.500 16.500 19 19 17 19V27Z\"/><path fill=\"#9B9B9B\" d=\"M3 13L16 4L29 13V14.500L16 5.600L3 14.500Z M3 26.500H29V28H3Z M8.500 11H9.500V28H8.500Z M22.500 11H23.500V28H22.500Z\"/>"
+  },
+  "hydrogen": {
+   "body": "<circle cx=\"20\" cy=\"16\" r=\"5.5\" fill=\"#AEBCC6\"/><circle cx=\"12\" cy=\"16\" r=\"5.5\" fill=\"#CDD8E0\"/>"
+  },
+  "iceberg": {
+   "body": "<path fill=\"#F4F4F4\" d=\"M10 12L14 4L18 7L21 6L25 12Z\"/><path fill=\"#8FD9FA\" d=\"M4 12H29L25 23L20 26L16 30L10 25L7 19Z\"/><path fill=\"#6FC3F7\" d=\"M16 12H29L25 23L20 26L16 30Z\"/>"
+  },
+  "light-beam": {
+   "body": "<path fill=\"#FFF3B8\" d=\"M2 13.500L30 9V23L2 18.500Z\"/><path fill=\"#FCD53F\" d=\"M2 14.800L30 12.500V19.500L2 17.200Z\"/>"
+  },
+  "metal-ball": {
+   "body": "<circle cx=\"16\" cy=\"16\" r=\"12\" fill=\"#9B9B9B\"/><circle cx=\"15\" cy=\"15\" r=\"10.5\" fill=\"#B4B4B4\"/><circle cx=\"11.5\" cy=\"11\" r=\"3\" fill=\"#E6E6E6\"/>"
+  },
+  "molecule": {
+   "body": "<path fill=\"#9B9B9B\" d=\"M8.73 22.53L16.73 11.53L15.27 10.47L7.27 21.47ZM15.36 11.64L24.36 20.64L25.64 19.36L16.64 10.36Z\"/><circle cx=\"8\" cy=\"22\" r=\"0.9\" fill=\"#9B9B9B\"/><circle cx=\"16\" cy=\"11\" r=\"0.9\" fill=\"#9B9B9B\"/><circle cx=\"25\" cy=\"20\" r=\"0.9\" fill=\"#9B9B9B\"/><circle cx=\"8\" cy=\"22\" r=\"4.5\" fill=\"#00A6ED\"/><circle cx=\"16\" cy=\"11\" r=\"5.5\" fill=\"#F8312F\"/><circle cx=\"25\" cy=\"20\" r=\"4.5\" fill=\"#00A6ED\"/>"
+  },
+  "nail": {
+   "body": "<rect x=\"11\" y=\"3\" width=\"10\" height=\"2.5\" rx=\"1\" fill=\"#9B9B9B\"/><path fill=\"#D3D3D3\" d=\"M14.500 5.500H17.500V24.500L16 29L14.500 24.500Z\"/>"
+  },
+  "oven": {
+   "body": "<rect x=\"4\" y=\"3\" width=\"24\" height=\"26\" rx=\"2\" fill=\"#D3D3D3\"/><rect x=\"7\" y=\"12\" width=\"18\" height=\"13\" rx=\"1.5\" fill=\"#4A4A4A\"/><rect x=\"9\" y=\"14\" width=\"14\" height=\"9\" rx=\"1\" fill=\"#FF822D\"/><rect x=\"7\" y=\"9.5\" width=\"18\" height=\"1.4\" rx=\"0.7\" fill=\"#7D7D7D\"/><circle cx=\"9\" cy=\"6\" r=\"1.3\" fill=\"#636363\"/><circle cx=\"14\" cy=\"6\" r=\"1.3\" fill=\"#636363\"/><circle cx=\"18\" cy=\"6\" r=\"1.3\" fill=\"#636363\"/><circle cx=\"23\" cy=\"6\" r=\"1.3\" fill=\"#636363\"/>"
+  },
+  "oxygen": {
+   "body": "<circle cx=\"21.5\" cy=\"16\" r=\"7.5\" fill=\"#CA0B2A\"/><circle cx=\"10.5\" cy=\"16\" r=\"7.5\" fill=\"#F8312F\"/><circle cx=\"8\" cy=\"13\" r=\"2\" fill=\"#FF8687\"/>"
+  },
+  "pendulum": {
+   "body": "<rect x=\"5\" y=\"2\" width=\"22\" height=\"3\" rx=\"1\" fill=\"#A56953\"/><path fill=\"#D3D3D3\" d=\"M15.68 5.13L22.68 22.13L23.32 21.87L16.32 4.87Z\"/><circle cx=\"16\" cy=\"5\" r=\"0.35\" fill=\"#D3D3D3\"/><circle cx=\"23\" cy=\"22\" r=\"0.35\" fill=\"#D3D3D3\"/><circle cx=\"23.7\" cy=\"24\" r=\"4.5\" fill=\"#FCD53F\"/><circle cx=\"16\" cy=\"5\" r=\"1.2\" fill=\"#9B9B9B\"/>"
+  },
+  "plastic-chips": {
+   "body": "<rect x=\"3\" y=\"23\" width=\"5\" height=\"4\" rx=\"1\" fill=\"#00A6ED\"/><rect x=\"9.5\" y=\"24\" width=\"5\" height=\"4\" rx=\"1\" fill=\"#8FD9FA\"/><rect x=\"16\" y=\"23\" width=\"5\" height=\"4\" rx=\"1\" fill=\"#00A6ED\"/><rect x=\"22.5\" y=\"24\" width=\"5\" height=\"4\" rx=\"1\" fill=\"#6FC3F7\"/><rect x=\"6\" y=\"17.5\" width=\"5\" height=\"4\" rx=\"1\" fill=\"#6FC3F7\"/><rect x=\"12.7\" y=\"18\" width=\"5\" height=\"4\" rx=\"1\" fill=\"#00A6ED\"/><rect x=\"19.5\" y=\"17.5\" width=\"5\" height=\"4\" rx=\"1\" fill=\"#8FD9FA\"/><rect x=\"9.5\" y=\"12\" width=\"5\" height=\"4\" rx=\"1\" fill=\"#8FD9FA\"/><rect x=\"16.2\" y=\"12.3\" width=\"5\" height=\"4\" rx=\"1\" fill=\"#6FC3F7\"/><rect x=\"13\" y=\"6.5\" width=\"5\" height=\"4\" rx=\"1\" fill=\"#00A6ED\"/>"
+  },
+  "prism": {
+   "body": "<path fill=\"#8FD9FA\" d=\"M16 5L28 26H4Z\"/><path fill=\"#6FC3F7\" d=\"M16 5L28 26H23Z\"/>"
+  },
+  "pulley": {
+   "body": "<rect x=\"5\" y=\"1.5\" width=\"22\" height=\"2.5\" rx=\"1\" fill=\"#A56953\"/><rect x=\"15\" y=\"4\" width=\"2\" height=\"5\" fill=\"#9B9B9B\"/><circle cx=\"16\" cy=\"11\" r=\"5.5\" fill=\"#D3D3D3\"/><circle cx=\"16\" cy=\"11\" r=\"2\" fill=\"#636363\"/><rect x=\"10.2\" y=\"11\" width=\"1\" height=\"12\" fill=\"#FCD53F\"/><rect x=\"20.8\" y=\"11\" width=\"1\" height=\"7\" fill=\"#FCD53F\"/><rect x=\"6.7\" y=\"22\" width=\"8\" height=\"8\" rx=\"1\" fill=\"#7D7D7D\"/>"
+  },
+  "pyramid": {
+   "body": "<path fill=\"#FCD53F\" d=\"M16 4L30 27H2Z\"/><path fill=\"#F3AD61\" d=\"M16 4L30 27H21Z\"/>"
+  },
+  "ramp": {
+   "body": "<path fill=\"#F3AD61\" d=\"M2 27L30 9V27Z\"/><path fill=\"#A56953\" d=\"M2 27L30 9V11.500L6 27Z\"/>"
+  },
+  "refrigerator": {
+   "body": "<rect x=\"8\" y=\"2\" width=\"16\" height=\"27\" rx=\"2\" fill=\"#D3D3D3\"/><rect x=\"8\" y=\"12\" width=\"16\" height=\"1\" fill=\"#7D7D7D\"/><rect x=\"20\" y=\"5\" width=\"1.6\" height=\"5\" rx=\"0.8\" fill=\"#7D7D7D\"/><rect x=\"20\" y=\"15\" width=\"1.6\" height=\"7\" rx=\"0.8\" fill=\"#7D7D7D\"/><rect x=\"10\" y=\"29\" width=\"3\" height=\"1.5\" fill=\"#7D7D7D\"/><rect x=\"19\" y=\"29\" width=\"3\" height=\"1.5\" fill=\"#7D7D7D\"/>"
+  },
+  "rock-slab": {
+   "body": "<rect x=\"1\" y=\"9\" width=\"30\" height=\"4\" rx=\"1\" fill=\"#8C5543\"/><rect x=\"1\" y=\"12\" width=\"30\" height=\"7\" fill=\"#6D4534\"/><rect x=\"1\" y=\"18\" width=\"30\" height=\"5\" rx=\"1\" fill=\"#54362A\"/><ellipse cx=\"6\" cy=\"15.5\" rx=\"1.6\" ry=\"0.8\" fill=\"#A56953\"/><ellipse cx=\"14\" cy=\"16.5\" rx=\"1.6\" ry=\"0.8\" fill=\"#A56953\"/><ellipse cx=\"22\" cy=\"14.8\" rx=\"1.6\" ry=\"0.8\" fill=\"#A56953\"/><ellipse cx=\"27\" cy=\"17\" rx=\"1.6\" ry=\"0.8\" fill=\"#A56953\"/>"
+  },
+  "roots": {
+   "body": "<path fill=\"#A56953\" d=\"M14.80 2.00L14.80 14.00L17.20 14.00L17.20 2.00ZM14.81 13.85L13.81 21.85L16.19 22.15L17.19 14.15ZM13.81 22.15L14.81 30.15L17.19 29.85L16.19 21.85Z\"/><circle cx=\"16\" cy=\"2\" r=\"1.2\" fill=\"#A56953\"/><circle cx=\"16\" cy=\"14\" r=\"1.2\" fill=\"#A56953\"/><circle cx=\"15\" cy=\"22\" r=\"1.2\" fill=\"#A56953\"/><circle cx=\"16\" cy=\"30\" r=\"1.2\" fill=\"#A56953\"/><path fill=\"#A56953\" d=\"M15.51 7.31L8.51 12.31L9.49 13.69L16.49 8.69ZM8.22 12.67L5.22 19.67L6.78 20.33L9.78 13.33Z\"/><circle cx=\"16\" cy=\"8\" r=\"0.85\" fill=\"#A56953\"/><circle cx=\"9\" cy=\"13\" r=\"0.85\" fill=\"#A56953\"/><circle cx=\"6\" cy=\"20\" r=\"0.85\" fill=\"#A56953\"/><path fill=\"#A56953\" d=\"M15.51 9.69L22.51 14.69L23.49 13.31L16.49 8.31ZM22.22 14.33L25.22 21.33L26.78 20.67L23.78 13.67Z\"/><circle cx=\"16\" cy=\"9\" r=\"0.85\" fill=\"#A56953\"/><circle cx=\"23\" cy=\"14\" r=\"0.85\" fill=\"#A56953\"/><circle cx=\"26\" cy=\"21\" r=\"0.85\" fill=\"#A56953\"/><path fill=\"#A56953\" d=\"M15.51 15.51L10.51 20.51L11.49 21.49L16.49 16.49ZM10.31 20.88L9.31 26.88L10.69 27.12L11.69 21.12Z\"/><circle cx=\"16\" cy=\"16\" r=\"0.7\" fill=\"#A56953\"/><circle cx=\"11\" cy=\"21\" r=\"0.7\" fill=\"#A56953\"/><circle cx=\"10\" cy=\"27\" r=\"0.7\" fill=\"#A56953\"/><path fill=\"#A56953\" d=\"M15.51 17.49L20.51 22.49L21.49 21.51L16.49 16.51ZM20.30 22.00L20.30 28.00L21.70 28.00L21.70 22.00Z\"/><circle cx=\"16\" cy=\"17\" r=\"0.7\" fill=\"#A56953\"/><circle cx=\"21\" cy=\"22\" r=\"0.7\" fill=\"#A56953\"/><circle cx=\"21\" cy=\"28\" r=\"0.7\" fill=\"#A56953\"/><path fill=\"#A56953\" d=\"M8.88 12.41L3.88 13.41L4.12 14.59L9.12 13.59Z\"/><circle cx=\"9\" cy=\"13\" r=\"0.6\" fill=\"#A56953\"/><circle cx=\"4\" cy=\"14\" r=\"0.6\" fill=\"#A56953\"/><path fill=\"#A56953\" d=\"M22.88 14.59L27.88 15.59L28.12 14.41L23.12 13.41Z\"/><circle cx=\"23\" cy=\"14\" r=\"0.6\" fill=\"#A56953\"/><circle cx=\"28\" cy=\"15\" r=\"0.6\" fill=\"#A56953\"/>"
+  },
+  "seesaw": {
+   "body": "<path fill=\"#F92F60\" d=\"M16 17L23 29H9Z\"/><path fill=\"#A56953\" d=\"M2 21.500L29.500 11L30.300 13.200L2.800 23.700Z\"/>"
+  },
+  "shovel": {
+   "body": "<path fill=\"#A56953\" d=\"M21.10 3.36L11.10 17.36L12.90 18.64L22.90 4.64Z\"/><circle cx=\"22\" cy=\"4\" r=\"1.1\" fill=\"#A56953\"/><circle cx=\"12\" cy=\"18\" r=\"1.1\" fill=\"#A56953\"/><path fill=\"#9B9B9B\" d=\"M8.500 15.500L15 20.200L11.500 26.700C9.500 29.500 5 30 3 29C2.500 26.500 3.500 22.500 5 20Z\"/><path fill=\"#6D4534\" d=\"M19.36 3.40L23.86 6.60L25.14 4.80L20.64 1.60Z\"/><circle cx=\"20\" cy=\"2.5\" r=\"1.1\" fill=\"#6D4534\"/><circle cx=\"24.5\" cy=\"5.7\" r=\"1.1\" fill=\"#6D4534\"/>"
+  },
+  "sine-wave": {
+   "body": "<path fill=\"#00A6ED\" d=\"M2.58 16.21L3.18 13.15L1.02 12.73L0.42 15.79ZM3.18 13.19L3.78 10.59L1.64 10.09L1.03 12.69ZM3.75 10.71L4.35 8.97L2.27 8.25L1.67 9.98ZM4.09 9.38L4.70 8.77L3.14 7.23L2.53 7.83ZM3.14 8.77L3.74 9.38L5.30 7.83L4.70 7.23ZM3.48 8.97L4.09 10.71L6.16 9.98L5.56 8.25ZM4.05 10.59L4.66 13.19L6.80 12.69L6.20 10.09ZM4.65 13.15L5.25 16.21L7.41 15.79L6.81 12.73ZM5.25 16.21L5.86 19.27L8.02 18.85L7.41 15.79ZM5.87 19.31L6.47 21.91L8.61 21.41L8.01 18.81ZM6.50 22.02L7.11 23.75L9.18 23.03L8.58 21.29ZM7.36 24.17L7.97 24.77L9.53 23.23L8.93 22.62ZM9.53 24.77L10.14 24.17L8.57 22.62L7.97 23.23ZM10.39 23.75L11.00 22.02L8.92 21.29L8.32 23.03ZM11.03 21.91L11.63 19.31L9.49 18.81L8.89 21.41ZM11.64 19.27L12.25 16.21L10.09 15.79L9.48 18.85ZM12.25 16.21L12.85 13.15L10.69 12.73L10.09 15.79ZM12.84 13.19L13.45 10.59L11.30 10.09L10.70 12.69ZM13.41 10.71L14.02 8.97L11.94 8.25L11.34 9.98ZM13.76 9.38L14.36 8.77L12.80 7.23L12.20 7.83ZM12.80 8.77L13.41 9.38L14.97 7.83L14.36 7.23ZM13.15 8.97L13.75 10.71L15.83 9.98L15.23 8.25ZM13.72 10.59L14.32 13.19L16.47 12.69L15.86 10.09ZM14.32 13.15L14.92 16.21L17.08 15.79L16.48 12.73ZM14.92 16.21L15.52 19.27L17.68 18.85L17.08 15.79ZM15.53 19.31L16.14 21.91L18.28 21.41L17.68 18.81ZM16.17 22.02L16.77 23.75L18.85 23.03L18.25 21.29ZM17.03 24.17L17.64 24.77L19.20 23.23L18.59 22.62ZM19.20 24.77L19.80 24.17L18.24 22.62L17.64 23.23ZM20.06 23.75L20.66 22.02L18.59 21.29L17.98 23.03ZM20.70 21.91L21.30 19.31L19.16 18.81L18.55 21.41ZM21.31 19.27L21.91 16.21L19.75 15.79L19.15 18.85ZM21.91 16.21L22.52 13.15L20.36 12.73L19.75 15.79ZM22.51 13.19L23.11 10.59L20.97 10.09L20.37 12.69ZM23.08 10.71L23.68 8.97L21.61 8.25L21.00 9.98ZM23.43 9.38L24.03 8.77L22.47 7.23L21.86 7.83ZM22.47 8.77L23.07 9.38L24.64 7.83L24.03 7.23ZM22.82 8.97L23.42 10.71L25.50 9.98L24.89 8.25ZM23.39 10.59L23.99 13.19L26.13 12.69L25.53 10.09ZM23.98 13.15L24.59 16.21L26.75 15.79L26.14 12.73ZM24.59 16.21L25.19 19.27L27.35 18.85L26.75 15.79ZM25.20 19.31L25.80 21.91L27.95 21.41L27.34 18.81ZM25.84 22.02L26.44 23.75L28.52 23.03L27.91 21.29ZM26.70 24.17L27.30 24.77L28.86 23.23L28.26 22.62ZM28.86 24.77L29.47 24.17L27.91 22.62L27.30 23.23ZM29.73 23.75L30.33 22.02L28.25 21.29L27.65 23.03ZM30.36 21.91L30.97 19.31L28.82 18.81L28.22 21.41ZM30.98 19.27L31.58 16.21L29.42 15.79L28.82 18.85Z\"/><circle cx=\"1.5\" cy=\"16.0\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"2.1\" cy=\"12.94\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"2.71\" cy=\"10.34\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"3.31\" cy=\"8.61\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"3.92\" cy=\"8.0\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"4.52\" cy=\"8.61\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"5.12\" cy=\"10.34\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"5.73\" cy=\"12.94\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"6.33\" cy=\"16.0\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"6.94\" cy=\"19.06\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"7.54\" cy=\"21.66\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"8.15\" cy=\"23.39\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"8.75\" cy=\"24.0\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"9.35\" cy=\"23.39\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"9.96\" cy=\"21.66\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"10.56\" cy=\"19.06\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"11.17\" cy=\"16.0\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"11.77\" cy=\"12.94\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"12.38\" cy=\"10.34\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"12.98\" cy=\"8.61\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"13.58\" cy=\"8.0\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"14.19\" cy=\"8.61\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"14.79\" cy=\"10.34\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"15.4\" cy=\"12.94\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"16.0\" cy=\"16.0\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"16.6\" cy=\"19.06\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"17.21\" cy=\"21.66\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"17.81\" cy=\"23.39\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"18.42\" cy=\"24.0\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"19.02\" cy=\"23.39\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"19.62\" cy=\"21.66\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"20.23\" cy=\"19.06\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"20.83\" cy=\"16.0\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"21.44\" cy=\"12.94\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"22.04\" cy=\"10.34\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"22.65\" cy=\"8.61\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"23.25\" cy=\"8.0\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"23.85\" cy=\"8.61\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"24.46\" cy=\"10.34\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"25.06\" cy=\"12.94\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"25.67\" cy=\"16.0\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"26.27\" cy=\"19.06\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"26.88\" cy=\"21.66\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"27.48\" cy=\"23.39\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"28.08\" cy=\"24.0\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"28.69\" cy=\"23.39\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"29.29\" cy=\"21.66\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"29.9\" cy=\"19.06\" r=\"1.1\" fill=\"#00A6ED\"/><circle cx=\"30.5\" cy=\"16.0\" r=\"1.1\" fill=\"#00A6ED\"/>"
+  },
+  "skyscraper": {
+   "body": "<rect x=\"9\" y=\"3\" width=\"14\" height=\"27\" rx=\"1\" fill=\"#9BB7C9\"/><rect x=\"11\" y=\"6\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"11\" y=\"10\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"11\" y=\"14\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"11\" y=\"18\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"11\" y=\"22\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"14.75\" y=\"6\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"14.75\" y=\"10\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"14.75\" y=\"14\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"14.75\" y=\"18\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"14.75\" y=\"22\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"18.5\" y=\"6\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"18.5\" y=\"10\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"18.5\" y=\"14\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"18.5\" y=\"18\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"18.5\" y=\"22\" width=\"2.5\" height=\"2.5\" fill=\"#D9F3FE\"/><rect x=\"14.5\" y=\"26\" width=\"3\" height=\"4\" fill=\"#4A4A4A\"/>"
+  },
+  "solar-panel": {
+   "body": "<path fill=\"#0074BA\" d=\"M7 6H25L30 22H2Z\"/><path fill=\"#6FC3F7\" d=\"M8 7H12.900L12 13.500H6Z M14 7H18L18.700 13.500H13.300Z M19.100 7H24L26 13.500H20.100Z M5.600 14.700H11.800L10.900 20.900H3.700Z M13.200 14.700H18.800L19.400 20.900H12.600Z M20.200 14.700H26.400L28.300 20.900H21.100Z\"/><rect x=\"15\" y=\"22\" width=\"2\" height=\"5\" fill=\"#9B9B9B\"/><rect x=\"10\" y=\"27\" width=\"12\" height=\"2\" rx=\"1\" fill=\"#D3D3D3\"/>"
+  },
+  "spring": {
+   "body": "<path fill=\"#9B9B9B\" d=\"M15.73 4.75L22.73 7.25L23.27 5.75L16.27 3.25ZM22.85 5.71L8.85 8.41L9.15 9.99L23.15 7.29ZM8.85 9.99L22.85 12.69L23.15 11.11L9.15 8.41ZM22.85 11.11L8.85 13.81L9.15 15.39L23.15 12.69ZM8.85 15.39L22.85 18.09L23.15 16.51L9.15 13.81ZM22.85 16.51L8.85 19.21L9.15 20.79L23.15 18.09ZM8.85 20.79L22.85 23.49L23.15 21.91L9.15 19.21ZM22.85 21.91L8.85 24.61L9.15 26.19L23.15 23.49ZM8.72 26.15L15.72 28.75L16.28 27.25L9.28 24.65Z\"/><circle cx=\"16\" cy=\"4\" r=\"0.8\" fill=\"#9B9B9B\"/><circle cx=\"23\" cy=\"6.5\" r=\"0.8\" fill=\"#9B9B9B\"/><circle cx=\"9\" cy=\"9.2\" r=\"0.8\" fill=\"#9B9B9B\"/><circle cx=\"23\" cy=\"11.9\" r=\"0.8\" fill=\"#9B9B9B\"/><circle cx=\"9\" cy=\"14.6\" r=\"0.8\" fill=\"#9B9B9B\"/><circle cx=\"23\" cy=\"17.3\" r=\"0.8\" fill=\"#9B9B9B\"/><circle cx=\"9\" cy=\"20.0\" r=\"0.8\" fill=\"#9B9B9B\"/><circle cx=\"23\" cy=\"22.7\" r=\"0.8\" fill=\"#9B9B9B\"/><circle cx=\"9\" cy=\"25.4\" r=\"0.8\" fill=\"#9B9B9B\"/><circle cx=\"16\" cy=\"28\" r=\"0.8\" fill=\"#9B9B9B\"/><rect x=\"8\" y=\"1.5\" width=\"16\" height=\"2.5\" rx=\"1\" fill=\"#636363\"/><rect x=\"8\" y=\"28\" width=\"16\" height=\"2.5\" rx=\"1\" fill=\"#636363\"/>"
+  },
+  "stomach": {
+   "body": "<path fill=\"#F9A7A7\" d=\"M12 2H16V9C17.500 7 20 6 23 6C28 6 30 10 29.500 15.500C29 23 23 28 15 28C11 28 9 28.500 8 30.500H4C4.500 25 8 23 12 22.500C15 22 15 19 13.500 16C12.300 13.500 12 11 12 9Z\"/><path fill=\"#F37F7F\" d=\"M23 9C26 9 27 11.500 26.500 15C25.900 20 21.500 24 16 24.500C21 22.500 23.500 19.500 24 15.500C24.300 12.500 23.800 10.500 23 9Z\"/>"
+  },
+  "submarine": {
+   "body": "<path fill=\"#FF822D\" d=\"M27 19L31 15V23Z\"/><rect x=\"2\" y=\"13\" width=\"26\" height=\"12\" rx=\"6\" fill=\"#FCD53F\"/><rect x=\"12\" y=\"7\" width=\"8\" height=\"7\" rx=\"1\" fill=\"#F9C23C\"/><rect x=\"15\" y=\"3\" width=\"1.6\" height=\"5\" fill=\"#9B9B9B\"/><rect x=\"15\" y=\"3\" width=\"4\" height=\"1.6\" fill=\"#9B9B9B\"/><circle cx=\"9\" cy=\"19\" r=\"2\" fill=\"#0074BA\"/><circle cx=\"15\" cy=\"19\" r=\"2\" fill=\"#0074BA\"/><circle cx=\"21\" cy=\"19\" r=\"2\" fill=\"#0074BA\"/>"
+  },
+  "sugar": {
+   "body": "<path fill=\"#FFFFFF\" d=\"M5.5 18.5L10.5 16.0L15.5 18.5L10.5 21.0Z\"/><path fill=\"#DCE4EA\" d=\"M5.5 18.5L10.5 21.0V27.5L5.5 25.0Z\"/><path fill=\"#BECBD5\" d=\"M15.5 18.5L10.5 21.0V27.5L15.5 25.0Z\"/><path fill=\"#FFFFFF\" d=\"M16 18.5L21 16.0L26 18.5L21 21.0Z\"/><path fill=\"#DCE4EA\" d=\"M16 18.5L21 21.0V27.5L16 25.0Z\"/><path fill=\"#BECBD5\" d=\"M26 18.5L21 21.0V27.5L26 25.0Z\"/><path fill=\"#FFFFFF\" d=\"M10.8 9L15.8 6.5L20.8 9L15.8 11.5Z\"/><path fill=\"#DCE4EA\" d=\"M10.8 9L15.8 11.5V18L10.8 15.5Z\"/><path fill=\"#BECBD5\" d=\"M20.8 9L15.8 11.5V18L20.8 15.5Z\"/>"
+  },
+  "table": {
+   "body": "<rect x=\"2\" y=\"10\" width=\"28\" height=\"3.5\" rx=\"1\" fill=\"#A56953\"/><rect x=\"4\" y=\"13.5\" width=\"3\" height=\"14\" fill=\"#6D4534\"/><rect x=\"25\" y=\"13.5\" width=\"3\" height=\"14\" fill=\"#6D4534\"/><rect x=\"7\" y=\"13.5\" width=\"18\" height=\"2\" fill=\"#8C5543\"/>"
+  },
+  "traffic-signal": {
+   "body": "<rect x=\"10\" y=\"2\" width=\"12\" height=\"25\" rx=\"3\" fill=\"#7D7D7D\"/><rect x=\"14.5\" y=\"27\" width=\"3\" height=\"4\" fill=\"#9B9B9B\"/><circle cx=\"16\" cy=\"7.5\" r=\"3.2\" fill=\"#F8312F\"/><circle cx=\"16\" cy=\"14.5\" r=\"3.2\" fill=\"#FCD53F\"/><circle cx=\"16\" cy=\"21.5\" r=\"3.2\" fill=\"#00D26A\"/>"
+  },
+  "tree-trunk": {
+   "body": "<path fill=\"#8C5543\" d=\"M9 3H23V24C23 26 25 28 27 29H5C7 28 9 26 9 24Z\"/><rect x=\"13\" y=\"5\" width=\"1.5\" height=\"18\" fill=\"#6D4534\"/><rect x=\"18\" y=\"8\" width=\"1.5\" height=\"14\" fill=\"#6D4534\"/>"
+  },
+  "volcano-inside": {
+   "body": "<path fill=\"#8C5543\" d=\"M12.500 6H19.500L31 24H1Z\"/><rect x=\"1\" y=\"24\" width=\"30\" height=\"6\" fill=\"#6D4534\"/><path fill=\"#F8312F\" d=\"M14.500 6H17.500L16.700 20H15.300Z\"/><ellipse cx=\"16\" cy=\"24\" rx=\"9\" ry=\"4.5\" fill=\"#F8312F\"/><ellipse cx=\"16\" cy=\"24\" rx=\"6\" ry=\"2.7\" fill=\"#FF822D\"/>"
+  },
+  "water-molecule": {
+   "body": "<circle cx=\"7.5\" cy=\"21.5\" r=\"4.8\" fill=\"#CDD8E0\"/><circle cx=\"24.5\" cy=\"21.5\" r=\"4.8\" fill=\"#CDD8E0\"/><circle cx=\"16\" cy=\"13\" r=\"8\" fill=\"#F8312F\"/><circle cx=\"13.5\" cy=\"10\" r=\"2\" fill=\"#FF8687\"/>"
+  },
+  "water-tank": {
+   "body": "<rect x=\"6\" y=\"4\" width=\"20\" height=\"23\" rx=\"2\" fill=\"#D3D3D3\"/><rect x=\"8\" y=\"11\" width=\"16\" height=\"14\" rx=\"1\" fill=\"#00A6ED\"/><rect x=\"8\" y=\"11\" width=\"16\" height=\"2\" fill=\"#8FD9FA\"/><rect x=\"8\" y=\"27\" width=\"3\" height=\"3\" fill=\"#9B9B9B\"/><rect x=\"21\" y=\"27\" width=\"3\" height=\"3\" fill=\"#9B9B9B\"/>"
+  },
+  "wind-turbine": {
+   "body": "<path fill=\"#D3D3D3\" d=\"M15.300 11H16.700L17.800 30H14.200Z\"/><path fill=\"#F4F4F4\" d=\"M15.00 11.00L14.50 7.00L15.80 0.80L16.30 0.80L17.00 11.00Z\"/><path fill=\"#F4F4F4\" d=\"M16.50 10.13L20.21 11.70L24.93 15.93L24.68 16.36L15.50 11.87Z\"/><path fill=\"#F4F4F4\" d=\"M16.50 11.87L13.29 14.30L7.27 16.27L7.02 15.84L15.50 10.13Z\"/><circle cx=\"16\" cy=\"11\" r=\"1.7\" fill=\"#9B9B9B\"/>"
+  }
+ }
+}

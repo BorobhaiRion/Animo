@@ -64,6 +64,19 @@ export function App() {
   const theme = state?.settings.defaults.theme ?? "system";
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
 
+  // The name of the window tells when a video is ready, for people who do something else meanwhile.
+  const working = state ? state.job !== null : false, was = useRef(false);
+  useEffect(() => {
+    if (working) document.title = "Making your video…";
+    else document.title = was.current && document.hidden ? "Your video is ready" : "Manim-Claw";
+    was.current = working;
+    const seen = () => { if (!document.hidden && !was.current) document.title = "Manim-Claw"; };
+    const leaving = (e: BeforeUnloadEvent) => e.preventDefault();  // closing the window would stop the video
+    document.addEventListener("visibilitychange", seen);
+    if (working) addEventListener("beforeunload", leaving);
+    return () => { document.removeEventListener("visibilitychange", seen); removeEventListener("beforeunload", leaving); };
+  }, [working]);
+
   const run = useCallback(async (action: () => Promise<unknown>) => {
     setError(null);
     try {
@@ -98,10 +111,10 @@ export function App() {
         <header className="top">
           {!side && <button type="button" className="bare" aria-label="Show sidebar" title="Show sidebar" onClick={() => setSide(true)}><Icon name="sidebar" /></button>}
           {!side && <button type="button" className="bare" aria-label="New video" title="New video" onClick={() => open(null)}><Icon name="write" /></button>}
-          {listed && <ProjectMenu key={listed.id} project={listed} busy={state.job?.project === listed.id} run={run} onRemoved={() => open(null)} withName />}
+          {listed && <ProjectMenu key={listed.id} project={listed} busy={state.job?.project === listed.id || state.waiting.includes(listed.id)} run={run} onRemoved={() => open(null)} withName />}
         </header>
         {opened.current
-          ? project && <Thread key={project.id} project={project} state={state} run={run} onModels={() => setSettings("model")} />
+          ? project && <Thread key={project.id} project={project} state={state} run={run} />
           : <Home state={state} run={run} onModels={() => setSettings("model")} onShowJob={() => open(state.job?.project ?? null)}
               onMake={(video) => run(async () => { opened.current = (await api.create(video)).id; })} />}
       </div>

@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 from manim import (
-    DOWN, LEFT, ORIGIN, PI, RIGHT, TAU, UP, Animation, Arrow, Axes, Circle, CurvedArrow, Dot, Line, MathTex,
+    DOWN, LEFT, ORIGIN, PI, RIGHT, TAU, UP, Animation, Arrow, Axes, Circle, CurvedArrow, DashedLine, Dot, Line, MathTex,
     ManimColor, Mobject, Polygon, Rectangle, RoundedRectangle, Sector, Text, VGroup, interpolate_color, linear,
 )
 
@@ -336,6 +336,21 @@ def pie(data: dict) -> VGroup:
     return group
 
 
+@forgiving
+def equal_parts(count, filled=1, label="") -> VGroup:
+    """A circle cut into equal parts, with one or more of them in colour. The label stands in every part."""
+    count = int(min(max(int(count), 2), 16))
+    area = building_area()
+    radius, sweep = min(2.2, area.height / 2 * 0.9, area.width / 2 * 0.9), TAU / count
+    pieces = VGroup()
+    for i in range(count):
+        middle = PI / 2 - (i + 0.5) * sweep
+        side = np.array([math.cos(middle), math.sin(middle), 0])
+        piece = Sector(radius=radius, start_angle=middle - sweep / 2, angle=sweep, color=_accent(0) if i < int(filled) else theme.PANEL, fill_opacity=1, stroke_color=theme.MUTED, stroke_width=3)
+        pieces.add(VGroup(piece, *([Text(str(label), font_size=theme.BODY, color=theme.BACKGROUND if i < int(filled) else theme.INK, font=theme.FONT).move_to(side * radius * 0.62)] if str(label) else [])).shift(side * 0.06))
+    return pieces
+
+
 class Graph(VGroup):
     """Axes with one or more curves. Use ``point(x)`` to find places on the first curve."""
 
@@ -478,6 +493,36 @@ def graph(function, x_range=(-5, 5), y_range=None, x_label="", y_label="", color
     area = building_area()
     return Graph(function, x_range, y_range, x_label, y_label, color,
                  width or min(area.width - 1.6, 9.5), height or min(area.height - 0.9, 5.2), numbers, name)
+
+
+@forgiving
+def points(places, x_label="", y_label="") -> Graph:
+    """Points on a coordinate plane with a line through them. Between two points it also shows how far they are apart."""
+    places = sorted((float(x), float(y)) for x, y in places)
+    xs, ys = [p[0] for p in places], [p[1] for p in places]
+    pad = max((xs[-1] - xs[0]) * 0.25, 0.5)
+    slope = [(b[1] - a[1]) / (b[0] - a[0]) if b[0] != a[0] else 0 for a, b in zip(places, places[1:])]
+
+    def line(x):
+        if len(places) == 2 or max(slope) - min(slope) < 1e-9:  # on one line, so it goes on in both directions
+            return ys[0] + slope[0] * (x - xs[0])
+        return float(np.interp(x, xs, ys))
+
+    g = graph(line, x_range=(min(0, xs[0]), xs[-1] + pad), x_label=x_label, y_label=y_label)
+    if len(places) == 2 and ys[0] != ys[1]:
+        (x0, y0), (x1, y1) = places
+        corner, start, end = (g.axes.c2p(*p) for p in ((x1, y0), (x0, y0), (x1, y1)))
+        across, up = DashedLine(start, corner, color=_accent(1), stroke_width=4), DashedLine(corner, end, color=_accent(3), stroke_width=4)
+        g.add(across, up, Text(_short(x1 - x0), font_size=theme.SMALL, color=_accent(1), font=theme.FONT).next_to(across, DOWN if y1 > y0 else UP, buff=0.12),
+              Text(_short(abs(y1 - y0)), font_size=theme.SMALL, color=_accent(3), font=theme.FONT).next_to(up, RIGHT, buff=0.12))
+    for x, y in places:
+        dot = Dot(g.axes.c2p(x, y), radius=0.1, color=theme.INK)
+        g.add(dot, Text(f"({_short(x)}, {_short(y)})", font_size=theme.SMALL, color=theme.INK, font=theme.FONT).next_to(dot, UP + LEFT, buff=0.08))
+    return g
+
+
+def _short(number: float) -> str:
+    return f"{number:g}"
 
 
 @forgiving

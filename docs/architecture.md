@@ -1,0 +1,90 @@
+# How Manim-Claw is built
+
+Last updated in the night of 26 December 2026. The [build plan](plan.md) says why, this page says how.
+
+## One window, one private service
+
+```
+Manim-Claw.cmd  ->  engine/app.py  ->  a window (Microsoft Edge without its bars)
+                         |                    |
+                         |                    v
+                         |             apps/desktop  (React, the chat)
+                         v                    |
+                    engine/serve.py  <--------+   127.0.0.1 only, with a secret key
+                         |
+                    generator/studio.py        projects, versions, the line of waiting videos
+```
+
+- The service only listens on this PC. Every request needs the key from the start address.
+- A second start brings the open window to the front. The app ends when its window is closed.
+- Nothing people type leaves the PC. Spelling and writing help of the browser is switched off for that reason.
+
+## From an idea to a video
+
+There are two ways. People choose "Thorough" or "Fast" in the message box.
+
+### Thorough: a team of models and a stage
+
+| Role | File | What it does |
+|---|---|---|
+| Planner | `generator/planner.py`, `prompts/planner` | A general model. Writes the facts, then 3 to 6 steps: what comes on the stage, where it belongs, what happens, what is said |
+| Artist | `generator/director.py`, `prompts/artist` | The coding model. Draws only what has no ready drawing, one small function per drawing, each tested alone |
+| Checker | `generator/reviewer.py`, `prompts/reviewer` | The general model again, now with eyes. Looks at one picture per caption: what is seen, is the caption true, does the picture fit |
+| Team | `generator/team.py` | Leads the three. A step with a mistake is planned again once, and the better version stays |
+
+The planner never writes coordinates or code. It says "house, right of bank" or "coins flow from bank to house".
+`clawkit/stage.py` works out the rest: it finds the largest scale at which everything fits, keeps things apart, puts
+labels where there is room, and lets the others move aside when something new comes. In tall videos, things that belong
+next to each other may stand above each other.
+
+Any topic is possible. There are ready drawings for about 1,300 everyday things, 39 of our own for explanations, such as
+a solar panel or a water molecule (`clawkit_drawings.json`), simple shapes, charts, graphs and formulas.
+`clawkit_words.py` finds them. If nothing fits, the planner looks for something close, then the artist draws it, and if
+nobody recognises that drawing, a card with the name stands there.
+
+Before that, `generator/director.py` corrects what small planners often get wrong:
+
+- Points with coordinates become a graph. A caption with a calculation shows it, with a result the app worked out.
+- Lengths are drawn in proportion. "The plant" is one plant, whatever number the plan gave it.
+- Whoever acts without having come on the stage comes on by itself. The stage is never empty.
+
+It then turns the plan into ordinary Python that reads like the plan. That is why words, ratio and style
+can be changed later without any model.
+
+`generator/room.py` decides which models are in memory. With 16 GB they take turns, with 32 GB they stay side by side.
+Before a model is loaded, the room checks that there is enough free memory.
+
+### Fast: one model in one go
+
+`generator/pipeline.py`: the model gets the two closest of 44 example scenes and writes the whole scene. Problems go back
+to it up to three times. This is also what happens if the team cannot make a plan.
+
+## Testing a scene
+
+`worker/run.py` runs a scene in its own process, with a limit on memory and time and no other programs.
+
+1. `worker/codecheck.py` allows only harmless commands.
+2. The scene runs without drawing. `worker/inspector.py` measures every object: overlaps, edges, size, colour.
+3. `worker/facts.py` compares captions with what charts, atoms and graphs know about themselves.
+4. One still is drawn for each caption, for the checker. It contains no caption, because a model that can read "this is a
+   bottle" says that it sees a bottle.
+
+A worker that has already loaded Manim is always waiting, so a test takes about 2 seconds instead of 5.
+A caption leaves together with its picture, so a new picture never stands under the sentence about the one before.
+
+## Speed
+
+- What a model works out while reading its instructions is saved in `memory/`. After a start it reads about 30 new words
+  instead of thousands.
+- A repaired step is mostly the same text, so llama.cpp guesses it from the conversation: about 24 instead of 4 words
+  per second on the test laptop.
+- The graphics chip reads the instructions. If its memory is full, the app waits, tries again, and only then works
+  without it.
+
+## Folders
+
+| Folder | Belongs to | Contents |
+|---|---|---|
+| `CLAW_RUNTIME` | The app | Python, Manim, llama.cpp, drawings. An update replaces it |
+| `CLAW_DATA` | The user | AI models, voices, settings, logs, memory. An update never touches it |
+| The project folder | The user | One folder per project, finished videos in `output` |

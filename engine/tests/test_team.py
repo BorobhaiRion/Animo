@@ -1,0 +1,293 @@
+"""Planner, artist and checker, with a stand-in for the models. The scenes themselves are really tested."""
+
+import copy
+import json
+
+import pytest
+from clawkit_words import is_known
+from generator import director, planner, reviewer, team
+from generator.pipeline import run_worker
+from generator.planner import Storyboard
+
+
+def thing(name, draw, at="middle", **more):
+    return {"name": name, "draw": draw, "at": at, "size": "medium", "words": "", "count": 1, **more}
+
+
+def does(who, what, to="", thing=""):
+    return {"who": who, "does": what, "to": to, "with": thing}
+
+
+BOARD = Storyboard("Rain", [
+    {"new": [thing("sea", "blue pool", "bottom", words="Sea", size="large"), thing("sun", "sun", "top left")], "chart": None, "say": "The sun warms the sea.",
+     "happens": [does("sun", "glows")]},
+    {"new": [thing("cloud", "cloud", "top right")], "chart": None, "say": "Water rises and becomes a cloud.", "happens": [does("sea", "flows", "cloud", "droplet"), does("sun", "leaves")]},
+    {"new": [thing("gauge", "a glass tube with marks for rain", "right of sea")], "chart": None, "say": "It falls back as rain.", "happens": [does("cloud", "flows", "sea")]},
+])
+DRAWING = '''```python
+def drawing():
+    tube = Rectangle(width=2, height=6, color=SKY, fill_opacity=1)
+    marks = VGroup(*[Line([-1, y, 0], [0, y, 0], color=NAVY) for y in (-2, 0, 2)])
+    return VGroup(tube, marks)
+```'''
+
+
+class Model:
+    def __init__(self, *answers):
+        self.answers, self.asked = list(answers), []
+
+    def chat(self, messages, **_):
+        self.asked.append(messages)
+        return type("R", (), {"text": self.answers.pop(0), "seconds": 1.0, "tokens": 9})()
+
+
+@pytest.fixture
+def check(tmp_path):
+    return lambda code, stills=False: run_worker({"action": "check", "stills": stills, "code": code, "shape": "16:9"}, tmp_path, 60)
+
+
+def test_a_storyboard_becomes_a_tidy_scene(check):
+    scene = director.Scene(BOARD)
+    assert director.wishes(BOARD, is_known) == ["a glass tube with marks for rain"]
+    scene.drawings["a glass tube with marks for rain"] = director.draw(Model(DRAWING), "a glass tube with marks for rain", "drawing1", "Why does it rain?", check)
+    code = scene.code()
+    assert "def drawing1():" in code and "s.add('gauge', drawing1(), at='right of sea'" in code and code.index("s.leave('sun')") < code.index("s.add('cloud'")
+    result = check(code, True)
+    assert result["ok"], result["error"]
+    assert result["issues"] == [] and [text for _, text in result["stills"]] == BOARD.lines()
+
+
+def test_every_action_and_chart_works(check):
+    steps = [
+        {"new": [thing("a", "person", "left"), thing("b", "house", "right"), thing("c", "red circle", "bottom", count=4)], "chart": None, "say": "Here are three things.",
+         "happens": [does("a", "points", "b"), does("c", "connects"), does("a", "moves", "left of b")]},
+        {"new": [], "chart": None, "say": "They change.", "happens": [does("b", "turns", "tree"), does("a", "grows"), does("b", "shrinks")]},
+        {"new": [], "chart": {"kind": "bars", "labels": ["Mon", "Tue"], "values": [3, 5]}, "say": "Tuesday has the most.", "happens": [does("a", "shakes")]},
+        {"new": [], "chart": {"kind": "line", "points": [[1, 2], [3, 6]], "x": "x", "y": "y"}, "say": "The line goes up 4 and across 2.", "happens": []},
+        {"new": [], "chart": {"kind": "formula", "latex": r"\frac{4}{2} = 2"}, "say": "So the slope is 2.", "happens": []},
+        {"new": [thing("d", "sun")], "chart": {"kind": "pie", "labels": ["A", "B"], "values": [1, 3]}, "say": "B is larger.", "happens": [does("d", "glows")]},
+    ]
+    result = check(director.Scene(Storyboard("Everything", steps)).code(), True)
+    assert result["ok"], result["error"]
+    assert [i for i in result["issues"] if i["kind"] not in ("tiny", "words")] == [] and len(result["stills"]) == 6
+
+
+def test_a_broken_drawing_becomes_a_card(check):
+    for broken in ("def drawing():\n    return VGroup(Circle(radius=nothing))", "I can't."):
+        assert director.draw(Model(broken), "a glass tube", "drawing1", "Rain?", check) is None
+    result = check(director.Scene(BOARD, cards={"a glass tube with marks for rain"}).code())
+    assert result["ok"], result["error"]
+
+
+@pytest.mark.parametrize("reply, wanted", [
+    ("```python\nfrom manim import *\ndef house():\n    return VGroup(Square())\n```", "def d():\n    return VGroup(Square())"),
+    ("a = Square()\nb = VGroup(a)", "def d():\n    a = Square()\n    b = VGroup(a)\n    return VGroup(b)"),
+])
+def test_messy_answers_become_a_drawing(reply, wanted):
+    assert director.read_drawing(reply, "d") == wanted
+
+
+def test_the_checker_sends_back_one_step(monkeypatch, tmp_path):
+    board = Storyboard("Rain", copy.deepcopy(BOARD.steps[:2]) + [{**BOARD.steps[2], "new": []}])
+    better = {**board.steps[2], "new": [thing("umbrella", "umbrella", "left")]}
+    helper = Model(json.dumps(better))
+    good = {"pictures": [{"see": "a sea", "true": True, "fits": True}] * 3, "answers": True, "problem": "", "good": True}
+    bad = {**good, "good": False, "pictures": [*good["pictures"][:2], {"see": "only a cloud", "true": True, "fits": False}], "problem": "There is no rain."}
+    seen = [bad, good]
+    monkeypatch.setattr(team.Team, "director", lambda self: helper)
+    monkeypatch.setattr(team.Team, "plan", lambda self, *a, **k: board)
+    monkeypatch.setattr(reviewer, "review", lambda *a, **k: seen.pop(0))
+    steps = []
+    result = team.make_video(team.Team(room=None, writer="fake"), "Why does it rain?", tmp_path / "out", render=False, on_step=steps.append)
+    assert "umbrella" in result.attempts[0].code
+    assert "only a cloud" in helper.asked[0][-1]["content"] and "There is no rain." in helper.asked[0][-1]["content"]
+    assert steps == ["Planning the video", "Setting the stage", "Looking at the pictures", "Improving step 3", "Setting the stage", "Looking at the pictures"]
+    assert json.loads((tmp_path / "out/team.json").read_text("utf-8"))["verdicts"][1]["answers"]
+
+
+def test_who_acts_without_coming_on_stage_is_added(check):
+    steps = [{"new": [], "chart": None, "say": "Water is cold.", "happens": [does("water", "glows")]},
+             {"new": [], "chart": None, "say": "It freezes to ice.", "happens": [does("water", "turns", "ice"), does("ice", "grows")]},
+             {"new": [], "chart": None, "say": "The sun shines on it.", "happens": [does("sun", "flows", "above ice", "yellow dots"), does("ice", "moves", "top")]}]
+    board = director.cast(Storyboard("Ice", steps))
+    assert [[n["name"] for n in s["new"]] for s in board.steps] == [["water"], [], ["sun"]]
+    result = check(director.Scene(board).code())
+    assert result["ok"] and result["issues"] == [], result
+
+
+def test_the_stage_is_never_left_empty():
+    steps = [{"new": [thing("a", "person")], "chart": None, "say": "One.", "happens": []}, {"new": [], "chart": None, "say": "Two.", "happens": [does("a", "leaves")]},
+             {"new": [thing("b", "house")], "chart": None, "say": "Three.", "happens": [does("a", "leaves")]}]
+    assert [len(s["happens"]) for s in director.cast(Storyboard("x", steps)).steps] == [0, 0, 1]
+
+
+def test_points_with_coordinates_become_a_chart():
+    a, b = {**thing("a", "red dot"), "words": "(1, 2)"}, {**thing("b", "blue dot"), "words": "(3, 6)"}
+    steps = [{"new": [a, b], "chart": None, "say": "Two points.", "happens": [does("a", "glows")]}, {"new": [], "chart": None, "say": "Up by 4.", "happens": [does("b", "moves", "right of a")]}]
+    done = director.cast(Storyboard("x", steps)).steps
+    assert done[0]["chart"]["points"] == [[1, 2], [3, 6]] and not any(s["new"] or s["happens"] for s in done)
+
+
+@pytest.mark.parametrize("say, formula", [
+    ("We add them together: 4 plus 8 plus 9.", "4 + 8 + 9 = 21"), ("We divide 21 by 3 to find the average.", "21 \\div 3 = 7"), ("The height goes up by 4 (6 minus 2).", "6 - 2 = 4"),
+    ("2 divided by 3 is one apple.", "2 \\div 3 \\approx 0.667"), ("So 5 × 4 people shake hands.", "5 \\times 4 = 20"), ("Four divided by two is two.", "4 \\div 2 = 2"), ("One of two people is right.", None), ("It costs 0.5 + 0.25 euros.", "0.5 + 0.25 = 0.75"),
+    ("It happened in 1914-1918.", None), ("Half is 1/2 of it.", None), ("Divide 3 by 0.", None), ("2 plus 3 times 4.", None), ("It is 5 times 4, divided by 2.", "5 \\times 4 \\div 2 = 10"), ("There are 5 people.", None), ("First 1 + 1, then 2 + 2.", None)])
+def test_calculations_in_captions(say, formula):
+    assert (director.calculation(say) or (None,))[0] == formula
+
+
+def test_a_calculation_is_written_on_the_stage():
+    steps = [{"new": [thing("box", "box"), thing("box", "box")], "chart": None, "say": "Two boxes, 4 + 8.", "happens": []}, {"new": [], "chart": None, "say": "Add 4 plus 8.", "happens": [does("box", "glows")]},
+             {"new": [thing("sum", "number 12")], "chart": None, "say": "The sum is 12.", "happens": []}, {"new": [thing("half", "scissors")], "chart": None, "say": "Now divide 12 by 2.", "happens": []}]
+    first, second, same, third = director.cast(Storyboard("x", steps)).steps
+    assert not first["chart"] and second["chart"]["latex"] == "4 + 8 = 12" and not second["happens"] and not same["new"] and not same["chart"] and third["new"] and not third["chart"]
+
+
+def test_balls_that_stand_for_numbers():
+    balls = [thing(f"number {n}", "red circle", words=str(n), size=size) for n, size in ((4, "small"), (8, "medium"), (9, "large"))]
+    steps = [{"new": balls, "chart": None, "say": "Three numbers.", "happens": []}, {"new": [], "chart": None, "say": "Add 4 plus 8 plus 9.", "happens": [does("number 4", "flows", "number 8", "dots")]}]
+    first, second = director.cast(Storyboard("x", steps)).steps
+    assert {n["size"] for n in first["new"]} == {"medium"} and second["chart"]["latex"] == "4 + 8 + 9 = 21"
+
+
+def test_the_name_says_what_to_draw():
+    things = [thing("plant", "green strip"), thing("sun", "yellow circle"), thing("number 4", "red circle"), thing("me", "me"), thing("apple", "an apple cut in half with its seeds"), thing("bank", "bank")]
+    drawn = director.cast(Storyboard("x", [{"new": things, "chart": None, "say": "All of them.", "happens": []}]), {"me": "head"}).steps[0]["new"]
+    assert [n["draw"] for n in drawn] == ["green plant", "sun", "red circle", "me", "an apple cut in half with its seeds", "bank"]
+
+
+def test_turning_into_something_that_is_there_and_leaving_too_early():
+    steps = [{"new": [thing("bottle", "bottle")], "chart": None, "say": "One.", "happens": [does("bottle", "leaves")]},
+             {"new": [thing("chips", "grey pellets")], "chart": None, "say": "Two.", "happens": [does("bottle", "turns", "chips")]}]
+    first, second = director.cast(Storyboard("x", steps)).steps
+    assert not first["happens"] and len(second["new"]) == 1 and second["happens"][0]["does"] == "leaves"
+
+
+@pytest.mark.parametrize("facts, says, right", [
+    (["There are 5 people.", "The total is 5 times 4, divided by 2."], ["Dividing ten by two gives five."], "5 \\times 4 \\div 2 = 10"), (["The total is 5 times 4, divided by 2."], ["So there are ten handshakes."], None),
+    (["The total is 5 times 4, divided by 2."], ["Divide 20 by 2 to get the answer."], None), (["The Sun is far away."], ["Look."], None), (["2 divided by 3 is about 0.67."], ["Look."], None), (["4 - 9 is below zero."], ["It is 5 below zero."], None)])
+def test_a_wrong_result_is_noticed(facts, says, right):
+    assert director.forgotten_result(Storyboard("x", [{"new": [], "chart": None, "say": s, "happens": []} for s in says], facts)) == right
+
+
+def test_a_plan_with_a_wrong_result_is_made_again(monkeypatch):
+    def answer(result):
+        return json.dumps({"facts": ["The total is 5 times 4, divided by 2."], "title": "Handshakes", "steps": [{"new": [thing("people", "person")], "say": f"There are {result} handshakes."}] * 3})
+
+    helper = Model(answer(5), answer(10))
+    monkeypatch.setattr(team.Team, "director", lambda self: helper)
+    board = team.Team(room=None, writer="fake").plan("How many handshakes?", "16:9", 20, 0, None)
+    assert board.lines()[-1] == "There are 10 handshakes." and "5 × 4 ÷ 2 = 10" in str(helper.asked[1]) and "×" not in str(helper.asked[0][-1])
+
+
+def test_equal_parts_are_shown(check):
+    steps = [{"new": [thing("circle", "circle", words="80")], "chart": None, "say": "This circle is 80.", "happens": []},
+             {"new": [thing("quarter", "red apple", words="25%")], "chart": None, "say": "We cut the circle into four equal parts.", "happens": []},
+             {"new": [], "chart": None, "say": "One part is 80 divided by 4.", "happens": []}]
+    code = director.Scene(director.cast(Storyboard("A quarter", steps))).code()
+    assert "s.board(equal_parts(4, label='20'))" in code and "formula('80 \\\\div 4 = 20')" in code and "apple" not in code
+    result = check(code)
+    assert result["ok"] and result["issues"] == [], result
+    road = [{**steps[0], "new": [thing("road", "road"), thing("car", "car")]}, {**steps[1], "new": [], "say": "The trip has 3 equal parts."}]
+    assert not director.cast(Storyboard("x", road)).steps[1]["chart"]
+
+
+def test_things_with_the_same_name_act_one_after_the_other():
+    steps = [{"new": [thing("box", "box"), thing("box", "box")], "chart": None, "say": "Boxes.", "happens": [does("box", "glows"), does("box", "glows"), does("box", "glows")]}]
+    assert [h["who"] for h in director.cast(Storyboard("x", steps)).steps[0]["happens"]] == ["box", "box 2"]
+
+
+def test_lengths_are_drawn_in_proportion():
+    plants = [thing("plant", "green plant", words=f"{n} cm", count=10) for n in (3, 5, 9, 14)]
+    steps = [{"new": [p], "chart": None, "say": f"The small plant is {p['words']} tall.", "happens": [does("plant", "grows")]} for p in plants]
+    done = director.cast(Storyboard("x", steps)).steps
+    assert [n["size"] for s in done for n in s["new"]] == [0.69, 1.14, 2.06, 3.2]
+    assert all(n["count"] == 1 for s in done for n in s["new"]) and not any(s["happens"] for s in done)
+
+
+def test_a_group_stays_a_group():
+    steps = [{"new": [thing("friend", "person", count=5), thing("molecule", "red dot", count=8)], "chart": None, "say": "Five people watch the molecules.", "happens": []}]
+    assert [n["count"] for n in director.cast(Storyboard("x", steps)).steps[0]["new"]] == [5, 8]
+
+
+def test_numbers_in_a_chart_are_pointed_out(check):
+    chart = {"kind": "line", "points": [[1, 2], [3, 6]], "x": "", "y": ""}
+    steps = [{"new": [], "chart": chart, "say": "A line through 2 points.", "happens": []}, {"new": [], "chart": None, "say": "It goes up by 4.", "happens": []}]
+    code = director.Scene(Storyboard("Slope", steps)).code()
+    assert code.count("point_out") == 1 and "s.point_out('4')" in code
+    result = check(code)
+    assert result["ok"] and result["issues"] == [], result
+
+
+def test_things_come_back_after_a_chart():
+    house = {**thing("house", "red house"), "at": "left"}
+    steps = [{"new": [house], "chart": None, "say": "One.", "happens": []}, {"new": [], "chart": {"kind": "formula", "latex": "x"}, "say": "Two.", "happens": []},
+             {"new": [], "chart": None, "say": "Three.", "happens": [does("house", "grows")]}]
+    assert director.cast(Storyboard("x", steps)).steps[2]["new"] == [house]
+
+
+def test_the_photos_of_the_user_are_on_the_stage(tmp_path):
+    from PIL import Image
+
+    files = {name: str(tmp_path / f"{name}.png") for name in ("Me", "logo")}
+    for name, file in files.items():
+        Image.new("RGB", (200, 200 if name == "Me" else 100), "#cc5544").save(file)
+    photos = {"me": "head", "logo": "picture"}
+    board = Storyboard("Rain", [{**BOARD.steps[0], "new": [*BOARD.steps[0]["new"], thing("hero", "me", "right", size="large")]}, BOARD.steps[1]])
+    scene = director.Scene(director.cast(board, photos), photos=photos)
+    assert "s.add('hero', stick_figure('me')" in scene.code() and "s.add('logo', picture('logo')" in scene.code()  # the logo was forgotten by the planner
+    for shape in ("16:9", "9:16"):
+        result = run_worker({"action": "check", "code": scene.code(), "shape": shape, "pictures": files}, tmp_path / "out", 60)
+        assert result["ok"] and result["issues"] == [], result
+
+
+def test_two_things_with_one_name_both_come_on_stage():
+    board = director.cast(Storyboard("Ice", [{"new": [thing("dots", "blue dots", "left"), thing("dots", "blue dots", "right")], "chart": None, "say": "Dots.", "happens": []}]))
+    assert [n["name"] for n in board.steps[0]["new"]] == ["dots", "dots 2"]
+
+
+def test_a_plan_nobody_understands_is_made_again(monkeypatch, tmp_path):
+    first, second = (Storyboard(title, [{**s, "new": [n for n in s["new"] if n["name"] != "gauge"]} for s in BOARD.steps]) for title in ("First", "Second"))
+    plans, asked = [first, second], []
+    bad = {"pictures": [{"see": "nothing", "true": True, "fits": False}] * 3, "answers": False, "problem": "There is only text.", "good": False}
+    good = {"pictures": [{"see": "rain", "true": True, "fits": True}] * 3, "answers": True, "problem": "", "good": True}
+    seen = [bad, good]
+    monkeypatch.setattr(team.Team, "director", lambda self: None)
+    monkeypatch.setattr(team.Team, "plan", lambda self, *a, extra="", **k: asked.append(extra) or plans.pop(0))
+    monkeypatch.setattr(reviewer, "review", lambda *a, **k: seen.pop(0))
+    result = team.make_video(team.Team(room=None, writer="fake"), "Why does it rain?", tmp_path / "out", render=False)
+    assert "self.title('Second')" in result.attempts[0].code and "There is only text." in asked[1]
+
+
+def test_a_close_drawing_is_better_than_none(check):
+    chosen = planner.choose_drawing(Model('{"drawing": "lotion-bottle", "is_that_thing": true}'), "a plastic bottle", "How is it recycled?")
+    assert chosen == "lotion-bottle" and planner.choose_drawing(Model('{"drawing": "nothing fits", "is_that_thing": true}'), "democracy", "?") is None
+    assert planner.choose_drawing(Model('{"drawing": "grey-heart", "is_that_thing": false}'), "artery", "How does the heart work?") is None
+    board = Storyboard("Bottle", [{"new": [thing("bottle", "a plastic bottle")], "chart": None, "say": "This is a bottle.", "happens": []}] * 1)
+    code = director.Scene(board, chosen={"a plastic bottle": "lotion bottle"}).code()
+    assert "s.add('bottle', 'lotion bottle', at='middle', size='medium', words='Bottle')" in code and check(code)["ok"]
+
+
+@pytest.mark.parametrize("recognised", [True, False])
+def test_a_new_drawing_only_stays_if_it_is_recognised(monkeypatch, tmp_path, recognised):
+    helper = Model('{"drawing": "nothing fits", "is_that_thing": false}', json.dumps({"shows": "a tube"}), json.dumps({"recognised": recognised}))
+    monkeypatch.setattr(team.Team, "director", lambda self: helper)
+    monkeypatch.setattr(team.Team, "artist", lambda self: Model(DRAWING))
+    result = team.make_video(team.Team(room=None, writer="fake"), "Why does it rain?", tmp_path / "out", board=BOARD, review=False, render=False)
+    assert "glass tube" not in str(helper.asked[1])  # whoever knows the answer agrees too easily
+    assert ("def drawing1():" in result.attempts[0].code) == recognised and ("s.card('Gauge')" in result.attempts[0].code) != recognised
+
+
+def test_a_cut_off_plan_is_noticed():
+    assert planner.plan(Model('{"facts": ["a'), "x") is None
+
+
+def test_the_examples_for_the_models_are_flawless(check, tmp_path):
+    for example in planner.EXAMPLES:
+        answer = example["answer"]
+        result = check(director.Scene(Storyboard(answer["title"], [planner._complete(s) for s in answer["steps"]])).code())
+        assert [planner._short(planner._complete(s)) for s in answer["steps"]] == answer["steps"]
+        assert result["ok"] and result["issues"] == [], (answer["title"], result)
+    for message in director.START[2::2]:
+        assert check(f"from clawkit import *\n\n{director.read_drawing(message['content'], 'd')}\n\nclass Video(ClawScene):\n    def construct(self):\n"
+                     "        self.stage.add('it', d(), size='huge')\n        self.stage.show()\n        self.say('A drawing for the test.')\n")["ok"]

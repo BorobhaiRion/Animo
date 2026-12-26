@@ -31,7 +31,6 @@ h1 { font-size: 1.9rem; line-height: 1.2; font-weight: 560; letter-spacing: -0.0
 h2 { font-size: 1.2rem; font-weight: 620; }
 h3 { font-size: 1rem; font-weight: 600; }
 small { color: var(--soft); font-size: 0.86rem; }
-a { color: var(--go); }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .problem { color: var(--bad); }
 .space { flex: 1; }
@@ -146,6 +145,7 @@ nav .wave { width: 1.6rem; height: 1.6rem; }
 .still { display: grid; place-items: center; background: var(--fill-more); color: var(--soft); }
 .still .icon { width: 1rem; height: 1rem; }
 .pulse { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--go); flex: none; animation: pulse 1.4s ease-in-out infinite; }
+.pulse.next { background: none; border: 2px solid var(--edge); animation: none; }
 @keyframes pulse { 50% { opacity: 0.25; } }
 .none { color: var(--soft); padding: 0.9rem 0.6rem; }
 .loading { display: grid; gap: 0.3rem; padding: 0.6rem; font-size: 0.93rem; }
@@ -154,6 +154,7 @@ nav .wave { width: 1.6rem; height: 1.6rem; }
 .column { width: min(100%, 50rem); margin-inline: auto; padding-inline: 1rem; }
 .composer { container-type: inline-size; display: grid; gap: 0.35rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 26px; background: var(--raised); box-shadow: var(--shadow); cursor: text; }
 .composer:focus-within { border-color: var(--edge); }
+.composer.over { border-color: var(--go); background: var(--tint); }
 .composer textarea { padding: 0.35rem 0.6rem 0.4rem; line-height: 1.5; font-size: 1.08rem; }
 .composer textarea:focus-visible { outline: none; }
 .tools { display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
@@ -198,6 +199,8 @@ nav .wave { width: 1.6rem; height: 1.6rem; }
 .frame .wave path { stroke: var(--go); stroke-width: 1.8; }
 .status { display: flex; gap: 0.7rem; font-weight: 600; }
 .status span { color: var(--soft); font-weight: 400; font-variant-numeric: tabular-nums; }
+.progress { display: flex; align-items: center; gap: 1rem; width: min(100%, 26rem); color: var(--soft); font-size: 0.93rem; }
+.progress span { white-space: nowrap; }
 .fact { color: var(--soft); overflow-wrap: anywhere; }
 .steps { display: grid; gap: 0.45rem; counter-reset: step; }
 .steps li { counter-increment: step; display: flex; line-height: 1.4; gap: 0.7rem; animation: arrive 0.3s ease-out; }
@@ -270,8 +273,8 @@ form.link div { display: flex; gap: 0.6rem; }
 .about h3 { font-size: 1.2rem; }
 .about p { color: var(--soft); }
 .about div { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
-.about a { display: inline-flex; align-items: center; gap: 0.35rem; text-underline-offset: 3px; }
-.about a .icon { width: 1rem; height: 1rem; }
+.about button.link { display: inline-flex; align-items: center; gap: 0.35rem; }
+.about .link .icon { width: 1rem; height: 1rem; }
 
 /* -- adding a picture -- */
 .drop { display: grid; justify-items: center; gap: 0.2rem; padding: 2.8rem 1rem; border: 1.5px dashed var(--edge); border-radius: 16px; cursor: pointer; color: var(--soft); }

@@ -1,0 +1,113 @@
+"""The first of the models that take turns: a general one decides what is true, who is on the stage, and what happens there."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+
+from clawkit_words import all_names
+
+from .llm import ROOT
+from .process import Cancel
+
+_FOLDER = ROOT / "prompts/planner"
+EXAMPLES = json.loads((_FOLDER / "examples.json").read_text("utf-8"))
+START = [{"role": "system", "content": (_FOLDER / "system.md").read_text("utf-8").strip()}, *(message for e in EXAMPLES for message in (
+    {"role": "user", "content": e["question"]}, {"role": "assistant", "content": json.dumps(e["answer"], ensure_ascii=False)}))]
+DOES = ("moves", "flows", "points", "turns", "connects", "grows", "shrinks", "glows", "shakes", "leaves")
+SIZES = ("tiny", "small", "medium", "large", "huge")
+
+
+def _text(most: int, least: int = 0) -> dict:
+    return {"type": "string", "minLength": least, "maxLength": most}
+
+
+def _object(_may_miss: tuple = (), **fields) -> dict:
+    """Fields that are usually empty may be left out. That makes a plan a third shorter, so it is ready sooner."""
+    return {"type": "object", "required": [f for f in fields if f not in _may_miss], "additionalProperties": False, "properties": fields}
+
+
+def _list(item: dict, least: int, most: int) -> dict:
+    return {"type": "array", "items": item, "minItems": least, "maxItems": most}
+
+
+_NUMBER = {"type": "number"}
+_CHART = {"anyOf": [
+    _object(kind={"enum": ["bars", "pie"]}, labels=_list(_text(22, 1), 2, 8), values=_list(_NUMBER, 2, 8)),
+    _object(kind={"const": "line"}, points=_list(_list(_NUMBER, 2, 2), 2, 8), x=_text(20), y=_text(20)),
+    _object(kind={"const": "formula"}, latex=_text(90, 1)),
+]}
+STEP = _object(
+    ("chart", "happens"),
+    new=_list(_object(("words", "count"), name=_text(18, 1), draw=_text(110, 2), at=_text(36, 2), size={"enum": list(SIZES)}, words=_text(28), count={"type": "integer", "minimum": 2, "maximum": 12}), 0, 4),
+    chart=_CHART, say=_text(120, 4),
+    happens=_list(_object(("to", "with"), who=_text(18, 1), does={"enum": list(DOES)}, to=_text(40, 1), **{"with": _text(20, 1)}), 1, 3))
+SCHEMA = _object(facts=_list(_text(170, 3), 1, 4), title=_text(50, 3), steps=_list(STEP, 3, 6))
+
+
+def _complete(step: dict) -> dict:
+    """The step with every field, so nobody else has to think about what was left out."""
+    return {"new": [{"words": "", "count": 1, **n} for n in step.get("new", [])], "chart": step.get("chart"), "say": step["say"],
+            "happens": [{"to": "", "with": "", **h} for h in step.get("happens", [])]}
+
+
+@dataclass
+class Storyboard:
+    title: str
+    steps: list[dict]
+    facts: list[str] = field(default_factory=list)
+    seconds: float = 0
+
+    def lines(self) -> list[str]:
+        """What people read while they wait, and can change before the video is made."""
+        return [s["say"] for s in self.steps]
+
+
+def _short(step: dict) -> dict:
+    """The step as the model writes it, without what is empty."""
+    return {k: v for k, v in {"new": [{f: x for f, x in n.items() if x not in ("", 1)} for n in step["new"]], "chart": step["chart"], "say": step["say"],
+                              "happens": [{f: x for f, x in h.items() if x} for h in step["happens"]]}.items() if v or k == "new"}
+
+
+def plan(model, prompt: str, shape: str = "16:9", seconds: int = 20, seed: int = 0, extra: str = "", cancel: Cancel | None = None) -> Storyboard | None:
+    """None if the answer is unusable. The video is then made without a planner."""
+    messages = [*START, {"role": "user", "content": f"{prompt} ({shape} video, about {seconds} seconds){extra}"}]
+    reply = model.chat(messages, seed=seed, temperature=0.3, max_tokens=1500, schema=SCHEMA, cancel=cancel)
+    try:
+        data = json.loads(reply.text)
+    except json.JSONDecodeError:  # cut off in the middle
+        return None
+    return Storyboard(data["title"], [_complete(s) for s in data["steps"]], data["facts"], round(reply.seconds, 1))
+
+
+def correct(model, board: Storyboard, number: int, seen: str, problem: str, prompt: str, shape: str, seed: int = 0, cancel: Cancel | None = None) -> dict | None:
+    """One step again, because the checker saw a mistake in it."""
+    answer = {"facts": board.facts, "title": board.title, "steps": [_short(s) for s in board.steps]}
+    messages = [*START, {"role": "user", "content": f"{prompt} ({shape} video)"}, {"role": "assistant", "content": json.dumps(answer, ensure_ascii=False)},
+                {"role": "user", "content": f"A viewer looked at step {number} and saw: {seen}\nThe mistake: {problem}\n\nWrite only step {number} again, as one JSON object, so that "
+                                            "everybody understands it. Remember which things are already on the stage."}]
+    reply = model.chat(messages, seed=seed, temperature=0.4, max_tokens=500, schema=STEP, cancel=cancel)
+    try:
+        return _complete(json.loads(reply.text))
+    except json.JSONDecodeError:
+        return None
+
+
+_NOTHING = "nothing fits"
+
+
+def choose_drawing(model, wish: str, question: str, cancel: Cancel | None = None) -> str | None:
+    """The ready drawing that shows something best. The model can only answer with a name that exists, or that nothing fits."""
+    names = sorted(all_names())
+    if not names:
+        return None
+    messages = [{"role": "system", "content": "You choose pictures for a children's book from a large box of small colour drawings. You know which everyday things are in it."},
+                {"role": "user", "content": f'We need a picture of: {wish}\nIt is for the question: {question}\n\nWhich drawing from the box would people recognise as "{wish}"? '
+                                            f'If none would, answer "{_NOTHING}". Something that only has to do with it is wrong: a grey heart is no artery, and a bank is no loan.\n'
+                                            'Then say honestly whether the drawing really is that thing.'}]
+    reply = model.chat(messages, temperature=0, max_tokens=36, schema=_object(drawing={"enum": [_NOTHING, *names]}, is_that_thing={"type": "boolean"}), cancel=cancel)
+    try:
+        answer = json.loads(reply.text)
+        return answer["drawing"] if answer["is_that_thing"] and answer["drawing"] != _NOTHING else None
+    except (json.JSONDecodeError, KeyError):
+        return None

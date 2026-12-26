@@ -1,0 +1,172 @@
+"""Which drawing belongs to a word. Without Manim, so the app can ask before it starts anything heavy.
+
+The drawings are Microsoft's Fluent Emoji (MIT licence), and some of our own for what explanations need and no emoji
+shows, such as a solar panel. Everyday words are translated to the names of the drawings.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from functools import cache
+from pathlib import Path
+
+FILE = Path(os.environ.get("CLAW_RUNTIME") or Path(__file__).resolve().parents[1] / ".runtime") / "assets/fluent-emoji-flat/package/icons.json"
+_TONE = re.compile(r"-(light|medium-light|medium|medium-dark|dark)(-|$)")
+# Everyday word to the name in the collection.
+_SAME = {word: name for words, name in (
+    ("car auto cars vehicle traffic", "automobile"), ("moon", "full-moon"), ("earth globe world", "globe-showing-europe-africa"), ("planet saturn", "ringed-planet"),
+    ("rain raining precipitation shower", "cloud-with-rain"), ("snow snowing ice-crystal frost", "snowflake"), ("water liquid drop raindrop", "droplet"), ("steam vapor vapour water-vapor water-vapour puff", "dashing-away"),
+    ("sea ocean waves river lake flood tsunami", "water-wave"), ("tree trees", "deciduous-tree"), ("log timber firewood", "wood"), ("forest pine", "evergreen-tree"),
+    ("plant plants sprout seed seeds grow growth", "seedling"), ("leaf leaves", "leaf-fluttering-in-wind"), ("flower flowers", "blossom"), ("fruit apple", "red-apple"),
+    ("milk", "glass-of-milk"), ("cheese", "cheese-wedge"), ("meat beef steak", "cut-of-meat"), ("insect caterpillar larva worm", "bug"), ("bee bees", "honeybee"),
+    ("home", "house"), ("shop store market", "convenience-store"), ("office company business", "office-building"), ("city town", "cityscape"), ("road street way highway", "motorway"),
+    ("plane flight aeroplane aircraft jet", "airplane"), ("bike cycle", "bicycle"), ("truck lorry delivery", "delivery-truck"), ("boat", "sailboat"),
+    ("phone smartphone mobile cellphone", "mobile-phone"), ("computer pc screen monitor desktop", "desktop-computer"), ("tv", "television"),
+    ("bulb lamp idea light-bulb lightbulb invention", "light-bulb"), ("plug electricity power socket", "electric-plug"), ("lightning energy voltage current", "high-voltage"),
+    ("storm thunder thunderstorm", "cloud-with-lightning-and-rain"), ("wind air breeze", "wind-face"), ("heat hot temperature", "thermometer"), ("cold", "cold-face"),
+    ("money dollar dollars cash salary", "money-bag"), ("card credit", "credit-card"), ("wallet purse", "purse"), ("cart trolley buy shopping", "shopping-cart"),
+    ("gift present", "wrapped-gift"), ("bag", "shopping-bags"), ("box parcel", "package"), ("book reading study", "open-book"), ("paper document file text", "page-facing-up"),
+    ("letter mail post message", "envelope"), ("email", "e-mail"), ("clock time hour watch", "alarm-clock"), ("date day-planner schedule", "calendar"),
+    ("lock security secure password safe vault", "locked"), ("sword fight", "dagger"), ("tool tools repair fix", "wrench"), ("germ virus bacteria bacterium germs microbes cell", "microbe"),
+    ("vaccine vaccination injection", "syringe"), ("medicine drug tablet", "pill"), ("doctor nurse", "health-worker"), ("patient", "face-with-thermometer"),
+    ("love", "red-heart"), ("heart human-heart", "anatomical-heart"), ("lung", "lungs"), ("blood", "drop-of-blood"), ("hand", "raised-hand"), ("people users customers crowd team", "busts-in-silhouette"),
+    ("user profile somebody customer", "bust-in-silhouette"), ("family parents", "people-hugging"), ("friend friends agreement deal", "handshake"), ("worker builder", "construction-worker"),
+    ("king queen", "crown"), ("ball football", "soccer-ball"), ("music song", "musical-notes"), ("game gaming", "video-game"), ("dice", "game-die"), ("medal", "sports-medal"), ("chess", "chess-pawn"), ("puzzle", "puzzle-piece"), ("piano", "musical-keyboard"),
+    ("flag goal finish", "chequered-flag"), ("map", "world-map"), ("bath", "bathtub"), ("clean wash", "sponge"), ("trash rubbish bin garbage waste", "wastebasket"),
+    ("recycle recycling", "recycling-symbol"), ("smoke pollution", "fog"), ("oil petrol", "oil-drum"), ("gas fuel petrol-station", "fuel-pump"), ("solar sunlight sunshine", "sun"),
+    ("sound volume noise speaker", "speaker-high-volume"), ("night", "night-with-stars"), ("day morning", "sunrise"), ("sleep sleeping rest", "sleeping-face"), ("dream", "thought-balloon"),
+    ("happy smile joy", "grinning-face-with-smiling-eyes"), ("sad", "crying-face"), ("angry", "angry-face"), ("question why", "red-question-mark"), ("stop", "stop-sign"),
+    ("yes correct right ok done", "check-mark-button"), ("no wrong false", "cross-mark"), ("up increase", "chart-increasing"), ("down decrease", "chart-decreasing"),
+    ("chart statistics data", "bar-chart"), ("bus", "bus"), ("train", "locomotive"), ("rocket space", "rocket"), ("sick ill illness", "face-with-medical-mask"), ("muscle strong strength", "flexed-biceps"), ("body human", "person-standing"),
+    ("shield protection protect defence", "shield"), ("teapot", "teapot"), ("tea cup coffee", "hot-beverage"), ("kettle", "teapot"), ("boil boiling cooking stove", "cooking"),
+    ("eat food meal lunch dinner", "fork-and-knife-with-plate"), ("internet web network online", "globe-with-meridians"), ("database storage archive", "file-cabinet"), ("server", "desktop-computer"), ("chat talk speech conversation", "speech-balloon"),
+    ("search find", "magnifying-glass-tilted-left"), ("fire flame burn", "fire"), ("volcano", "volcano"), ("desert", "desert"), ("fish", "fish"), ("exercise sport gym", "person-lifting-weights"),
+    ("run running", "person-running"), ("walk walking", "person-walking"), ("photo picture", "framed-picture"), ("video film movie", "movie-camera"), ("win winner prize", "trophy"), ("warning danger", "warning"),
+    ("bottle plastic-bottle glass-bottle water-bottle", "bottle"), ("can tin soda-can drink-can food-can tin-can", "canned-food"), ("machine motor engine generator gears cogwheel mechanism", "gear"),
+    ("skeleton", "bone"), ("atom", "atom-symbol"), ("blood-cell red-blood-cell proton", "red-circle"), ("white-blood-cell neutron", "white-circle"), ("electron particle", "blue-circle"),
+    ("yeast spore", "microbe"), ("balance scale scales weighing-scale justice", "balance-scale"), ("hourglass sand-timer", "hourglass-not-done"), ("galaxy", "milky-way"), ("asteroid meteor meteorite", "comet"),
+    ("mars", "red-circle"), ("hurricane typhoon black-hole whirlpool spiral", "cyclone"), ("stone boulder pebble", "rock"), ("coal", "rock"), ("glacier", "snow-capped-mountain"),
+    ("sheep lamb", "ewe"), ("dinosaur", "sauropod"), ("building", "office-building"), ("tower high-rise", "skyscraper"), ("bridge", "bridge-at-night"), ("power-plant power-station chimney", "factory"),
+    ("warehouse mall supermarket", "department-store"), ("parliament court government museum courthouse", "classical-building"), ("law contract rules", "scroll"),
+    ("pot saucepan pan soup", "pot-of-food"), ("bubble", "bubbles"), ("banknote bill", "dollar-banknote"), ("gold", "coin"), ("diamond jewel gem", "gem-stone"),
+    ("mailbox", "closed-mailbox-with-raised-flag"), ("mailman postman mail-carrier", "delivery-truck"), ("router wifi wi-fi wifi-signal", "wireless"), ("antenna satellite-dish radio-dish", "satellite-antenna"),
+    ("note", "memo"), ("voter", "person-raising-hand"), ("vote voting ballot ballot-box election", "ballot-box-with-ballot"), ("knife", "kitchen-knife"), ("fork cutlery", "fork-and-knife"),
+    ("plate dish", "fork-and-knife-with-plate"), ("orange", "tangerine"), ("cake", "birthday-cake"), ("tap faucet", "potable-water"), ("glass glass-of-water water-glass", "tumbler-glass"),
+    ("screw bolt nut", "nut-and-bolt"), ("saw", "carpentry-saw"), ("hat", "top-hat"), ("cap", "billed-cap"), ("shoe shoes", "running-shoe"), ("shirt", "t-shirt"), ("trousers pants", "jeans"), ("sign", "placard"),
+    ("corn maize", "ear-of-corn"), ("wheat grain rice", "sheaf-of-rice"), ("airport", "airplane-departure"), ("passport", "passport-control"), ("suitcase", "luggage"),
+    ("beaker flask chemical chemicals", "test-tube"), ("lens magnifier magnifying-glass", "magnifying-glass-tilted-left"), ("net", "goal-net"), ("recycling-bin", "litter-in-bin-sign"),
+    ("ruler", "straight-ruler"), ("h2o", "water-molecule"), ("co2 carbon", "carbon-dioxide"), ("o2", "oxygen"), ("h2", "hydrogen"), ("tank reservoir", "water-tank"),
+    ("windmill turbine wind-farm", "wind-turbine"), ("solar-cell", "solar-panel"), ("lever", "seesaw"), ("slope inclined-plane", "ramp"), ("fridge freezer", "refrigerator"), ("spade", "shovel"), ("desk", "table"),
+    ("coil", "spring"), ("wave sound-wave light-wave radio-wave vibration", "sine-wave"), ("ocean-wave sea-wave", "water-wave"), ("metal-ball heavy-ball steel-ball iron-ball bowling-ball cannonball", "metal-ball"),
+    ("root plant-roots tree-roots", "roots"), ("light-ray white-light white-beam beam-of-light ray-of-light beam ray sunbeam laser laser-beam", "light-beam"), ("stem stalk shoot sapling", "seedling"), ("branch twig", "herb"), ("tectonic-plate crust rock-layer slab", "rock-slab"), ("sugar-cube glucose", "sugar"), ("solar-energy solar-power", "sun"), ("piggy-bank savings", "money-bag"),
+    ("children kids kid", "child"), ("swimmer", "person-swimming"), ("skater", "ice-skate"), ("baker chef", "cook"), ("soldier", "guard"), ("loaf", "bread"), ("teeth", "tooth"), ("chick", "baby-chick"), ("honey", "honey-pot"),
+    ("fisherman", "fishing-pole"), ("hacker programmer", "technologist"), ("plankton", "microbe"), ("bakery", "convenience-store"), ("trunk", "tree-trunk"), ("plastic-pellets pellets flakes granules", "plastic-chips"), ("traffic-light traffic-lights stoplight", "traffic-signal"), ("fire-truck", "fire-engine"), ("tennis-ball", "tennis"), ("bag-of-money", "money-bag"), ("bottle-of-milk milk-bottle", "glass-of-milk"),
+) for word in words.split()}
+
+
+@cache
+def _all() -> dict[str, dict]:
+    own = json.loads(Path(__file__).with_name("clawkit_drawings.json").read_text("utf-8"))["icons"]
+    return {**(json.loads(FILE.read_text("utf-8"))["icons"] if FILE.exists() else {}), **own}
+
+
+@cache
+def _names() -> dict[str, frozenset[str]]:
+    return {name: frozenset(name.split("-")) for name in _all() if not _TONE.search(name)}
+
+
+def all_names() -> list[str]:
+    """Every drawing, without people in other skin colours, flags and signs, which explain nothing."""
+    return [n for n in _names() if not re.search(r"^flag-|button|square|arrow|o-clock|thirty|keycap|input-|-person$|-man$|-woman$|^man-|^woman-", n)]
+
+
+def find(word: str, exact: bool = False) -> str | None:
+    """The name of the drawing for a word. ``exact`` only accepts words that clearly mean one thing."""
+    word = re.sub(r"[^a-z0-9]+", "-", str(word).lower()).strip("-")
+    names = _names()
+    for form in (word, re.sub(r"s$", "", word), re.sub(r"es$", "", word), re.sub(r"ies$", "y", word)):
+        if _SAME.get(form) in names:
+            return _SAME[form]
+        if form in names:
+            return form
+    if exact or not word:
+        return None
+    parts = set(word.split("-"))
+    if inside := [name for name, tokens in names.items() if parts <= tokens]:  # "polar bear" or "tennis"
+        return min(inside, key=lambda n: (len(n.split("-")), n))
+    return next((found for part in word.split("-") if len(part) > 2 and (found := find(part, exact=True))), None) if "-" in word else None
+
+
+_SPECIAL = re.compile(r"\b(cuts?|section|cross|inside|through|with|showing|between|diagram|layers?|half|split)\b")
+SHAPES = ("pentagon", "hexagon", "octagon", "honeycomb", "hive", "string", "artery", "arteries", "vein", "vessel", "circle", "ball", "dot", "square", "box", "rectangle", "triangle", "ellipse", "oval", "pool", "line", "ring", "pipe", "tube", "hose", "wire", "cable", "rope", "stick", "wall", "arrow")
+_VAGUE = frozenset("orange light up down right wrong no yes ok done stop time day night why question picture photo text user day-planner find search run walk "
+                   "power sound card box paper letter goal finish wood window cell small big large tiny huge simple new old open closed one two three".split())
+
+
+# These only say how much or which part of something there is, or that it is a picture: "a slice of bread", "sun rays", "bank building".
+_PARTS = frozenset("piece pieces slice slices ray rays beam beams surface group pile stack bunch heap pair lot icon picture drawing image symbol logo body tissue muscle drops character figure "
+                   "mascot silhouette cartoon set collection outline graphic illustration building shop station system layer area bit bits cube cubes block blocks glass cup".split())
+
+
+_INSIDE = {"volcano": "volcano-inside", "earth": "earth-inside", "planet": "earth-inside"}
+
+
+def drawing_for(wish: str) -> str | None:
+    """The drawing that fits a short wish such as "glowing light bulb". A longer description needs an artist."""
+    said = str(wish).lower()
+    words = [w for w in re.findall(r"[a-z]+\d?", said) if w not in ("a", "an", "the", "with", "some")]
+    if _SPECIAL.search(said) and len(words) < 8 and (inside := next((_INSIDE[w] for w in words if w in _INSIDE), None)):
+        return inside
+    if not words or len(words) > 5 or _SPECIAL.search(said):
+        return None
+    if re.search(r"\w{2,}ing (the|a|an|up|out|down|into|on|from|its|his|her)\b", said):
+        return None  # "a line splitting the mountain" is a line and not a mountain, but "glowing liquid" is a liquid
+    if "of" in words[1:-1]:  # a glass of water is a glass, but a slice of bread is bread
+        i = words.index("of", 1)
+        return find("-".join(words), exact=True) or (_last_word(words[:i]) if words[i - 1] not in _PARTS else None) or _last_word(words[i + 1:])
+    return _last_word(words)
+
+
+def _last_word(words: list[str]) -> str | None:
+    """The last words say what it is, the first ones only how. A solar panel is no sun, and a water tank is no water."""
+    for start in range(len(words)):
+        part = "-".join(words[start:])
+        if start and part in _PARTS and (name := _last_word(words[:start])):
+            return name
+        if (start == 0 or part not in _VAGUE) and (name := find(part, exact=True)):
+            return name
+    return _last_word(words[:-1]) if len(words) > 1 and words[-1] in _PARTS else None
+
+
+_NATURAL = {"honeycomb": "yellow", "hive": "yellow", "lava": "red", "magma": "red", "artery": "red", "arteries": "red", "vessel": "red", "vessels": "red", "vein": "blue", "veins": "blue"}
+COLOURS = ("red", "blue", "green", "yellow", "orange", "purple", "pink", "brown", "grey", "gray", "white", "black")
+
+
+def colour_in(wish: str) -> str | None:
+    """The colour somebody asked for, unless the drawing has it in its name, such as red-heart. Lava is red even if nobody says so."""
+    words = re.findall(r"[a-z]+", str(wish).lower())
+    name = drawing_for(wish) or ""
+    if words == ["orange"]:  # the fruit
+        return None
+    return next((w for w in words if w in COLOURS and w not in name), None) or next((_NATURAL[w] for w in words if w in _NATURAL), None)
+
+
+def is_shape(wish: str) -> bool:
+    """ "red circle" is a shape and needs no drawing."""
+    words = re.findall(r"[a-z]+", str(wish).lower())
+    return len(words) <= 3 and any(re.sub(r"s$", "", w) in SHAPES for w in words)
+
+
+_SCENERY = {"water": "water sea ocean lake river liquid lava magma", "ground": "ground soil earth-ground land field grass meadow", "sky": "sky", "road": "road street"}
+
+
+def scenery_for(wish: str) -> str | None:
+    """Water to float on, ground to stand on: wide strips that things can be on or in. "glass of water" is something else."""
+    words = [w for w in re.findall(r"[a-z]+", str(wish).lower()) if w not in ("a", "an", "the", "of", "with", "some", "deep", "calm", "surface", "wide", "pool", *COLOURS)]
+    return next((kind for kind, names in _SCENERY.items() if len(words) == 1 and words[0] in names.split()), None)
+
+
+def is_known(wish: str) -> bool:
+    return drawing_for(wish) is not None or is_shape(wish) or scenery_for(wish) is not None

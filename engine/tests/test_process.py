@@ -90,3 +90,61 @@ def test_calculated_captions_can_be_edited():
     changed = replace_texts(code, {2: "Both meet at 5 trips.", 5: "Ten came."})
     assert "self.say('Both meet at 5 trips.')" in changed and "'Ten came.'" in changed and 'f"Number {n}"' in changed
     assert with_finished_words(NUMBERS, []) == NUMBERS
+
+
+def test_a_model_starts_again_if_the_graphics_memory_is_full(monkeypatch):
+    from generator import llm
+
+    tried = []
+
+    def start(self, options):
+        tried.append(options)
+        if len(tried) < 3:
+            raise llm._NoStart("full")
+        return self
+
+    monkeypatch.setattr(llm.LocalModel, "_start", start)
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    model = llm.LocalModel("januscoder-8b")
+    assert model.__enter__() is model and tried == [(), (), ("--device", "none")]
+
+
+def test_models_take_turns(monkeypatch):
+    from generator import room
+
+    class Model:
+        def __init__(self, model_id, eyes=False, instructions=None):
+            self.id, self.eyes, self.info = model_id, eyes, {"size": 5, "eyes": {"size": 1}}
+            self.process = type("P", (), {"poll": lambda s: None})()
+
+        def __enter__(self):
+            log.append(f"+{self.id}")
+            return self
+
+        def __exit__(self, *_):
+            log.append(f"-{self.id}")
+
+    log = []
+    monkeypatch.setattr(room, "LocalModel", Model)
+    monkeypatch.setattr(room, "_wait_for_memory", lambda needed: None)
+    small, large = room.Room(space=8), room.Room(space=20)
+    for r in (small, large):
+        log.clear()
+        first = r.enter("a")
+        assert r.enter("a") is first  # stays loaded
+        r.enter("b", eyes=True)
+        r.enter("a")
+        r.empty()
+        assert log == (["+a", "-a", "+b", "-b", "+a", "-a"] if r is small else ["+a", "+b", "-b", "-a"])
+
+
+def test_a_full_memory_is_explained_and_not_made_worse(monkeypatch):
+    from generator import room
+    from generator.models import ModelError
+
+    seen = [1, 1, 6]
+    monkeypatch.setattr(room, "memory_gb", lambda **_: seen.pop(0) if len(seen) > 1 else seen[0])
+    room._wait_for_memory(5 * 2**30, pause=lambda s: None)  # it came back in time
+    monkeypatch.setattr(room, "memory_gb", lambda **_: 1)
+    with pytest.raises(ModelError, match="Close other programs"):
+        room._wait_for_memory(5 * 2**30, pause=lambda s: None)

@@ -4,12 +4,15 @@
 
 Job: {"action": "check" | "render", "code": str, "shape": "16:9", "quality": "480p",
       "fps": 30, "seed": 0, "work_dir": path, "result": path}
+With "stills": true, a check also draws one picture for each caption.
 The result file always contains {"ok": bool, ...}. The caller enforces the time limit.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
 import sys
 import time
 import traceback
@@ -52,6 +55,18 @@ def main(job_path: str) -> None:
     Path(job["result"]).write_text(json.dumps(result, ensure_ascii=False, indent=1), "utf-8")
 
 
+def wait() -> None:
+    """Load everything slow first, then wait for the path of a job. Used to have a worker ready before it is needed."""
+    with contextlib.suppress(Exception):  # the job itself reports what is wrong
+        import manim  # noqa: F401
+
+        import clawkit  # noqa: F401
+        from worker import codecheck, inspector  # noqa: F401
+    if job_path := sys.stdin.readline().strip():
+        os.chdir(Path(job_path).parent)
+        main(job_path)
+
+
 def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
     import manim
     import numpy as np
@@ -78,6 +93,7 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
         # Time is saved by not drawing at all, since only positions are needed.
         manim.config.dry_run = True
         manim.config.frame_rate = 4
+        draw = manim.Camera.capture_mobjects
         manim.Camera.capture_mobjects = lambda *_, **__: None
     else:
         manim.config.output_file = name
@@ -88,15 +104,61 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
     namespace: dict = {"__name__": "claw_scene"}
     exec(compile(job["code"], source_file, "exec"), namespace)  # noqa: S102 - checked by codecheck
     scene = namespace[name]()
+    stills: dict[int, str] = {}
+    if checking and job.get("stills"):
+        first: list = []  # the screen when the sentence appeared
+
+        def on_moment(number: int) -> None:
+            stills[number] = _still([*first, _screen(scene, draw)], work / f"still{number}.jpg")
+            first.clear()
+
+        scene.on_moment, scene.on_caption = on_moment, lambda: first.append(_screen(scene, draw))
     scene.render()
     duration = float(scene.time)
     result = {"ok": True, "scene": name, "duration": round(duration, 2), "issues": inspector.report(duration)}
     result["corrections"] = inspector.corrections
     result["said"] = getattr(scene, "claw_said", [])
+    sentences = [s["text"] for s in result["said"] if s["kind"] != "title"]
+    result["stills"] = [[stills[i], text] for i, text in enumerate(sentences) if i in stills]
     if not checking:
         result["video"] = str(scene.renderer.file_writer.movie_file_path)
         _save_poster(Path(result["video"]))
     return result
+
+
+def _screen(scene, draw):
+    """Draw the screen as it is now. A check skips all drawing, so this is the only picture. The words around it are left out:
+    a model that can read "This is a bottle" says that it sees a bottle, whatever there really is."""
+    from clawkit.layout import regions
+    from manim import config
+    from PIL import Image
+
+    camera = scene.renderer.camera
+    camera.reset()
+    around = [m for m in (getattr(scene, "_title", None), getattr(scene, "_caption", None)) if m is not None]
+    draw(camera, [m for m in scene.mobjects if not any(m is a for a in around)])
+    picture = Image.fromarray(camera.pixel_array).convert("RGB")
+    main, scale = regions()["main"], picture.height / config.frame_height
+    top, bottom = ((config.frame_height / 2 - y) * scale for y in (main.top + 0.1, main.bottom - 0.1))
+    picture = picture.crop((0, max(0, int(top)), picture.width, min(picture.height, int(bottom))))
+    picture.thumbnail((640, 640))
+    return picture
+
+
+def _still(screens: list, target: Path) -> str:
+    """One picture for a sentence. If things moved meanwhile, it has two halves: before and after."""
+    from PIL import Image, ImageChops, ImageStat
+
+    before, after = screens[0], screens[-1]
+    if max(ImageStat.Stat(ImageChops.difference(before, after)).mean) < 0.6:
+        after.save(target, quality=85)
+        return str(target)
+    tall = after.height > after.width
+    both = Image.new("RGB", (after.width * 2 + 12, after.height) if tall or after.width <= after.height else (after.width, after.height * 2 + 12), "#ffffff")
+    both.paste(before, (0, 0))
+    both.paste(after, (after.width + 12, 0) if both.width > after.width else (0, after.height + 12))
+    both.save(target, quality=85)
+    return str(target)
 
 
 def _save_poster(video: Path) -> None:

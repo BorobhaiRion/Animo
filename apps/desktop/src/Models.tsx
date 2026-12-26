@@ -1,19 +1,25 @@
 import { useState } from "react";
-import { api, gigabytes, type State } from "./api";
+import { api, gigabytes, type Mode, type State } from "./api";
 import { Icon } from "./icons";
 import { Item, Menu } from "./Menu";
 
 export type Run = (action: () => Promise<unknown>) => Promise<boolean>;
 
-/** The model's name in the message box. A click offers the models that are ready to use. */
-export function ModelMenu({ state, run, onMore }: { state: State; run: Run; onMore: () => void }) {
-  const now = state.models.find((m) => m.id === state.settings.model);
+export const isReady = (state: State) => state.models.some((m) => m.installed);
+/** Thorough needs the main AI. Without it, videos are made the fast way. */
+export const realMode = (state: State, mode: Mode): Mode => (state.team.ready ? mode : "fast");
+const helperOf = (state: State) => state.models.find((m) => m.id === state.team.helper)!;
+
+/** How a video is made, in words that say what people get. The names of the models are in the settings. */
+export function ModeMenu({ state, mode, onChange, onMore }: { state: State; mode: Mode; onChange: (mode: Mode) => void; onMore: () => void }) {
+  if (!isReady(state)) return <button type="button" className="pill quiet" onClick={onMore}><span className="words">Get the AI</span></button>;
+  const now = realMode(state, mode), missing = helperOf(state);
   return (
-    <Menu name="AI model" label={now?.installed ? now.name : "Get a model"} className="pill quiet">
-      {state.models.filter((m) => m.installed).map((m) => (
-        <Item key={m.id} checked={m.id === now?.id} hint={m.summary} disabled={state.job !== null && m.id !== now?.id} onChoose={() => void run(() => api.chooseModel(m.id))}>{m.name}</Item>
-      ))}
-      <Item icon={<Icon name="chip" />} onChoose={onMore}>All models</Item>
+    <Menu name="How the video is made" label={now === "thorough" ? "Thorough" : "Fast"} className="pill quiet">
+      <Item checked={now === "thorough"} onChoose={() => (state.team.ready ? onChange("thorough") : onMore())}
+        hint={state.team.ready ? "Plans the video like a small play, then checks every picture" : `Better videos. Needs one more download, ${gigabytes(missing.size - missing.have)}`}>Thorough</Item>
+      <Item checked={now === "fast"} hint="Writes everything in one go, with more mistakes" onChoose={() => onChange("fast")}>Fast</Item>
+      <Item icon={<Icon name="settings" />} onChoose={onMore}>AI settings</Item>
     </Menu>
   );
 }
@@ -26,18 +32,17 @@ export function ModelList({ state, run }: { state: State; run: Run }) {
       <ul className="models">
         {state.models.map((m) => {
           const loading = download?.id === m.id && !download.error;
-          const active = state.settings.model === m.id && m.installed;
+          const writes = state.settings.model === m.id && m.installed, helps = state.team.helper === m.id;
           return (
-            <li key={m.id} className={active ? "active" : ""}>
+            <li key={m.id} className={(helps && m.installed) || writes ? "active" : ""}>
               <div>
-                <h3>{m.name}{m.recommended && <em>Best for this PC</em>}</h3>
+                <h3>{m.name}{helps ? <em>Main AI</em> : writes && <em>Artist</em>}</h3>
                 <p>{m.summary}</p>
                 <small>{gigabytes(m.size)}. Needs {m.min_ram_gb} GB of memory{m.fits ? "" : ", more than this PC has"}. Licence: {m.license}.</small>
               </div>
-              {active ? <span className="using"><Icon name="check" />In use</span>
-                : loading ? <button type="button" onClick={() => run(api.stopDownload)}>Stop</button>
-                : m.installed ? <button type="button" onClick={() => run(() => api.chooseModel(m.id))}>Use this</button>
-                : <button type="button" onClick={() => run(() => api.downloadModel(m.id))}>{m.have ? "Continue" : "Download"}</button>}
+              {loading ? <button type="button" onClick={() => run(api.stopDownload)}>Stop</button>
+                : !m.installed ? <button type="button" className={m.recommended ? "main" : ""} onClick={() => run(() => api.downloadModel(m.id))}>{m.have ? "Continue" : "Download"}</button>
+                : !writes && !helps && <button type="button" onClick={() => run(() => api.chooseModel(m.id))}>Use as artist</button>}
               {loading && (
                 <div className="download">
                   <progress max={download.size} value={download.done} aria-label={`Downloading ${m.name}`} />
@@ -50,7 +55,7 @@ export function ModelList({ state, run }: { state: State; run: Run }) {
         })}
       </ul>
       <form className="link" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api.addModel(link))) setLink(""); }}>
-        <label htmlFor="link"><strong>Add another model</strong><small>Paste the link to a .gguf file on huggingface.co. Only the models above are tested with this app.</small></label>
+        <label htmlFor="link"><strong>Add another AI</strong><small>For experts: the link to a .gguf file on huggingface.co. Only the ones above are tested with this app.</small></label>
         <div><input id="link" type="url" required value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://huggingface.co/…/model.gguf" /><button type="submit">Add</button></div>
       </form>
     </>

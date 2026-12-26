@@ -8,78 +8,16 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
-import re
 from functools import cache
-from pathlib import Path
 
 import numpy as np
 from manim import DOWN, CubicBezier, MoveAlongPath, SVGMobject, VGroup, config, interpolate_color
 
+from clawkit_words import FILE, _all, find
+
 from . import theme
 from .layout import regions, wrapped_text
 from .tidy import forgiving
-
-FILE = Path(os.environ.get("CLAW_RUNTIME") or Path(__file__).resolve().parents[2] / ".runtime") / "assets/fluent-emoji-flat/package/icons.json"
-_TONE = re.compile(r"-(light|medium-light|medium|medium-dark|dark)(-|$)")
-# Everyday word to the name in the collection.
-_SAME = {word: name for words, name in (
-    ("car auto cars vehicle traffic", "automobile"), ("moon", "full-moon"), ("earth globe world", "globe-showing-europe-africa"), ("planet saturn", "ringed-planet"),
-    ("rain raining precipitation shower", "cloud-with-rain"), ("snow snowing ice-crystal frost", "snowflake"), ("water liquid drop raindrop vapor vapour steam", "droplet"),
-    ("sea ocean waves river lake flood tsunami", "water-wave"), ("tree trees wood", "deciduous-tree"), ("forest pine", "evergreen-tree"),
-    ("plant plants sprout seed seeds grow growth", "seedling"), ("leaf leaves", "leaf-fluttering-in-wind"), ("flower flowers", "blossom"), ("fruit apple", "red-apple"),
-    ("milk", "glass-of-milk"), ("cheese", "cheese-wedge"), ("meat beef steak", "cut-of-meat"), ("insect caterpillar larva worm", "bug"), ("bee bees", "honeybee"),
-    ("home", "house"), ("shop store market", "convenience-store"), ("office company business", "office-building"), ("city town", "cityscape"), ("road street way highway", "motorway"),
-    ("plane flight aeroplane aircraft jet", "airplane"), ("bike cycle", "bicycle"), ("truck lorry delivery", "delivery-truck"), ("boat", "sailboat"),
-    ("phone smartphone mobile cellphone", "mobile-phone"), ("computer pc screen monitor desktop", "desktop-computer"), ("tv", "television"),
-    ("bulb lamp idea light-bulb lightbulb invention", "light-bulb"), ("plug electricity power socket", "electric-plug"), ("lightning energy voltage current", "high-voltage"),
-    ("storm thunder thunderstorm", "cloud-with-lightning-and-rain"), ("wind air breeze", "wind-face"), ("heat hot temperature", "thermometer"), ("cold", "cold-face"),
-    ("money dollar dollars cash salary", "money-bag"), ("card credit", "credit-card"), ("wallet purse", "purse"), ("cart trolley buy shopping", "shopping-cart"),
-    ("gift present", "wrapped-gift"), ("bag", "shopping-bags"), ("box parcel", "package"), ("book reading study", "open-book"), ("paper document file text", "page-facing-up"),
-    ("letter mail post message", "envelope"), ("email", "e-mail"), ("clock time hour watch", "alarm-clock"), ("date day-planner schedule", "calendar"),
-    ("lock security secure password", "locked"), ("sword fight", "dagger"), ("tool tools repair fix", "wrench"), ("germ virus bacteria bacterium germs microbes cell", "microbe"),
-    ("vaccine vaccination injection", "syringe"), ("medicine drug tablet", "pill"), ("doctor nurse", "health-worker"), ("patient", "face-with-thermometer"),
-    ("heart love", "red-heart"), ("lung", "lungs"), ("blood", "drop-of-blood"), ("hand", "raised-hand"), ("people users customers crowd team", "busts-in-silhouette"),
-    ("user profile somebody customer", "bust-in-silhouette"), ("family parents", "house-with-garden"), ("friend friends agreement deal", "handshake"), ("worker builder", "construction-worker"),
-    ("king queen", "crown"), ("ball football", "soccer-ball"), ("music song", "musical-notes"), ("game gaming", "video-game"), ("dice", "game-die"), ("medal", "sports-medal"),
-    ("flag goal finish", "chequered-flag"), ("map", "world-map"), ("bath", "bathtub"), ("clean wash", "sponge"), ("trash rubbish bin garbage waste", "wastebasket"),
-    ("recycle recycling", "recycling-symbol"), ("smoke pollution", "fog"), ("oil petrol", "oil-drum"), ("gas fuel petrol-station", "fuel-pump"), ("solar sunlight sunshine", "sun"),
-    ("sound volume noise speaker", "speaker-high-volume"), ("night", "night-with-stars"), ("day morning", "sunrise"), ("sleep sleeping rest", "sleeping-face"), ("dream", "thought-balloon"),
-    ("happy smile joy", "grinning-face-with-smiling-eyes"), ("sad", "crying-face"), ("angry", "angry-face"), ("question why", "red-question-mark"), ("stop", "stop-sign"),
-    ("yes correct right ok done", "check-mark-button"), ("no wrong false", "cross-mark"), ("up increase", "chart-increasing"), ("down decrease", "chart-decreasing"),
-    ("chart statistics data", "bar-chart"), ("bus", "bus"), ("train", "locomotive"), ("rocket space", "rocket"), ("sick ill illness", "face-with-medical-mask"), ("body muscle strong strength", "flexed-biceps"),
-    ("shield protection protect defence", "shield"), ("teapot", "teapot"), ("tea cup coffee", "hot-beverage"), ("kettle boil boiling cooking", "cooking"),
-    ("eat food meal lunch dinner", "fork-and-knife-with-plate"), ("internet web network online", "globe-with-meridians"), ("server database storage", "file-cabinet"), ("chat talk speech conversation", "speech-balloon"),
-    ("search find", "magnifying-glass-tilted-left"), ("fire flame burn", "fire"), ("volcano lava", "volcano"), ("desert", "desert"), ("fish", "fish"), ("exercise sport gym", "person-lifting-weights"),
-    ("run running", "person-running"), ("walk walking", "person-walking"), ("photo picture", "framed-picture"), ("video film movie", "movie-camera"), ("win winner prize", "trophy"), ("warning danger", "warning"),
-) for word in words.split()}
-
-
-@cache
-def _all() -> dict[str, dict]:
-    return json.loads(FILE.read_text("utf-8"))["icons"] if FILE.exists() else {}
-
-
-@cache
-def _names() -> dict[str, frozenset[str]]:
-    return {name: frozenset(name.split("-")) for name in _all() if not _TONE.search(name)}
-
-
-def find(word: str, exact: bool = False) -> str | None:
-    """The name of the drawing for a word. ``exact`` only accepts words that clearly mean one thing."""
-    word = re.sub(r"[^a-z0-9]+", "-", str(word).lower()).strip("-")
-    names = _names()
-    for form in (word, re.sub(r"s$", "", word), re.sub(r"es$", "", word), re.sub(r"ies$", "y", word)):
-        if _SAME.get(form) in names:
-            return _SAME[form]
-        if form in names:
-            return form
-    if exact or not word:
-        return None
-    parts = set(word.split("-"))
-    if inside := [name for name, tokens in names.items() if parts <= tokens]:  # "polar bear" or "tennis"
-        return min(inside, key=lambda n: (len(n.split("-")), n))
-    return next((found for part in word.split("-") if len(part) > 2 and (found := find(part, exact=True))), None) if "-" in word else None
 
 
 def _draw(name: str, height: float) -> SVGMobject:

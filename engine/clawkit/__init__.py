@@ -8,12 +8,16 @@ from .figures import StickFigure, jump, point_at, stick_figure, walk, wave
 from .icons import fly, icon
 from .layout import set_shape
 from .parts import (
-    Graph, ball, bars, box, bullets, compare, connect, cycle, fall, fit_main, fit_side, flow, formula, graph, inside, label, loop, pie, row, square_on, stack, steps,
+    Graph, ball, bars, box, bullets, compare, connect, cycle, equal_parts, fall, fit_main, fit_side, flow, formula, graph, inside, label, loop, pie, points, row, square_on, stack, steps,
     text, timeline,
 )
 from .pictures import picture
 from .scene import ClawScene
 from .things import atom, funnel, machine, outcomes, pairs, spin
+
+# Everyday colours that Manim does not have. Drawings of real things need them.
+BROWN, CYAN, SKY, NAVY, SILVER, BEIGE, LIME, TURQUOISE = (ManimColor(c) for c in (  # noqa: F405
+    "#9A6840", "#4FC3D9", "#8CCBEA", "#2F5589", "#B8C0C8", "#E6D3B3", "#9CCC3C", "#3DB8A5"))
 
 formulas.install()
 pictures.install()

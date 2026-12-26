@@ -1,0 +1,80 @@
+# Several models, faster and more accurate
+
+Written in the night of 26 December 2026. Question: which algorithms, app structure and interface ideas make the
+videos more accurate and the work faster, without training a model?
+
+## Why not fine-tuning
+
+| Finding | Source |
+|---|---|
+| An 8B coding model went from 67 to 69–72 percent videos that render. One repair round added more than training did | [ManimTrainer](https://arxiv.org/html/2604.18364v1), figures from a summary of its tables |
+| A 4B model went from 82 to 97 percent with repairs, after about 24,000 example scenes and 32 hours on four professional graphics cards | [ManimCode](https://arxiv.org/html/2611.08294v1), hardware from a summary |
+| At least 100 examples, better over 1,000 | [Unsloth](https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/datasets-guide) |
+
+In our own test, 21 of 27 first attempts ran cleanly, but only 10 of 27 videos were good. The code is not the main
+problem, the explanation is. Training would also have to be repeated whenever the kit changes.
+
+## One model plans, one writes, one checks
+
+| Finding | Source |
+|---|---|
+| Planner, Coder and Critic for Manim videos. Without the planner the teaching score fell from 82 to 41, without the critic to 61 | [Code2Video](https://arxiv.org/html/2510.01174v1), figures from a summary of the ablation table |
+| On ordinary code tasks, planning first made a coding model worse, and reviewing afterwards helped | [Review Beats Planning](https://arxiv.org/html/2603.03406), one author, not peer-reviewed |
+| Pictures checked at the start, middle and end of each step, then at most one repair | [OmniManim](https://arxiv.org/html/2605.15585v2) |
+| Yes-or-no questions are judged more reliably than one overall mark | [PresentBench](https://arxiv.org/html/2603.07244v1) |
+
+The two first findings contradict each other, so the split is tested here before it goes into the app. See
+[status](../status.md).
+
+What we took from this:
+- The planner writes facts first, then what is seen and what is said in each step. It never writes code.
+- The checker gets one picture for each caption. It says what it sees before it answers yes-or-no questions.
+- The pictures come from the quick test run, so a mistake is found before the slow rendering.
+- One repair round for the checker, not more.
+
+## What our own tests showed
+
+| Tried | Result |
+|---|---|
+| The coding model gets the plan and writes the whole scene | Dropped. Layout mistakes stayed, because a model has to guess coordinates |
+| A small coder writes the scene step by step, module by module | Dropped. Over 9 minutes for one video, and the drawings were not recognisable |
+| The planner describes a stage in words, an algorithm does the layout | Kept. No overlaps, any topic, and the plan is ready in 40 to 80 seconds |
+| The coding model draws what has no drawing | Kept, but only once per video and only if the checker recognises it. In our test it managed 1 of 3 simple things |
+| The checker sees pictures with their captions | Changed. It read the caption and said it saw that. Loose shapes under "a plastic bottle with a blue cap" were "a plastic bottle with a blue cap" to it |
+| The checker sees pictures without any words | Kept. It then rejected all 6 bad drawings and accepted the good one |
+| Telling the checker what a drawing should be, then asking if it is recognisable | Changed. It agreed too easily. Now it first says what it sees, and that is compared afterwards |
+
+Simple rules turned out to help more than another model:
+
+- Two dots called "(1, 2)" and "(3, 6)" become a graph with the line and both distances.
+- A caption with a calculation shows that calculation. The app works out the result itself, so it is right.
+- Things labelled with a length, such as "5 cm" and "14 cm", are drawn in that proportion.
+- The last word says what a thing is. Before, a solar panel became a sun and a traffic light a car.
+- 39 drawings of our own for things that explanations need and no emoji shows.
+
+## Speed
+
+| Idea | Effect | Status |
+|---|---|---|
+| Save what a model has read of its instructions to disk ([llama.cpp](https://github.com/ggml-org/llama.cpp/discussions/13606)) | After a start, the model reads about 30 new words instead of thousands | Built |
+| Guess repeated code from the examples (n-gram decoding, already used in one form) | Repairs run at about 24 instead of 4 words per second, because most of the text stays the same | Built |
+| A small draft model for the 8B model | Reported up to 1.7 times faster for code, best case | Needs a download of about 0.5 GB |
+| Draw only one still per caption before rendering | Drawing them costs almost no time. Looking at them takes 30 to 60 seconds | Built |
+| Keep a worker ready that has already loaded Manim | A test takes 2.3 instead of 5.3 seconds | Built |
+| Choose a ready drawing with a list of allowed names | 4 to 9 seconds instead of about 60 for a new drawing | Built |
+
+## Interface
+
+| Rule | Source | What we do |
+|---|---|---|
+| Tasks of 1 to 10 minutes need a progress indicator and a clear way to stop | [Slow AI](https://www.uxtigers.com/post/slow-ai) | Progress bar from this PC's own times, stop button |
+| Give a time range, not an exact point | same | "About 2 minutes left" |
+| Show the place in the line | same | Ideas wait in a line and start by themselves |
+| Show partial results | same | The storyboard appears step by step |
+| Over 3 seconds: a bar or text that reassures. One indicator, not several | [Fluent](https://fluent2.microsoft.design/wait-ux) | One bar below one frame |
+| Past tense when something is finished | same | "Video saved" |
+
+## Needs a decision
+
+- A draft model for more speed (about 0.5 GB download).
+- A larger planner such as Qwen3.5 9B (about 5.5 GB). The 4B planner still makes some factual mistakes.

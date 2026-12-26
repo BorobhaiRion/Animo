@@ -76,7 +76,7 @@ def _agree(a: tuple[str, float], b: tuple[str, float]) -> bool:
 def wrong_sums(latex: str) -> list[str]:
     """Equations between numbers that do not hold, such as 6/36 = 16.7."""
     found = []
-    for line in latex.split(r"\\"):
+    for line in re.split(r"\\\\|[,;]\s|\\q?quad", latex):  # several equations in one formula
         if re.search(r"[<>≠]|\\ne|\\le|\\ge|\\to|rightarrow", line):
             continue
         sides = _sides(line)
@@ -155,6 +155,21 @@ def _extremes(sentence: str, data: dict[str, float]) -> list[str]:
     return [f'"{sentence}" is wrong. In the chart, {right} is the {said[1]} with {data[right]:g}, and {named[0]} has {data[named[0]]:g}.']
 
 
+def _growth(sentence: str, data: dict[str, float]) -> list[str]:
+    """"It grew 31 cm" has to be a difference between two bars, and not their sum."""
+    said = re.search(r"\b(?:grew|grown|rose|risen|increased|gained|went up|fell|dropped|shrank|decreased)\b(?: by)?(?: about)? (\d+(?:\.\d+)?)(?![\d.]*\s*(?:%|percent|times|fold|to\b))",
+                     sentence, re.I)
+    values = list(data.values())
+    if not said or len(values) < 2:
+        return []
+    number, whole, last = float(said[1]), abs(values[-1] - values[0]), abs(values[-1] - values[-2])
+    if re.search(r"\b(?:in|during|over) the (?:last|final) (?:week|day|month|year|step)\b", sentence, re.I):
+        return [] if number == last else [f'"{sentence}" is wrong. The last change in the chart is from {values[-2]:g} to {values[-1]:g}, so {last:g}.']
+    if any(number == abs(b - a) for i, a in enumerate(values) for b in values[i + 1:]):
+        return []
+    return [f'"{sentence}" is wrong. In the chart it goes from {values[0]:g} to {values[-1]:g}, so the change is {whole:g}.']
+
+
 def _outer_shell(sentence: str, outer: int) -> list[str]:
     said = re.search(rf"\b({_COUNT}|both)\s+(?:[a-z]+\s+){{0,2}}electrons?\b", sentence, re.I)
     if not said or not re.search(r"outer|valence|last shell", sentence, re.I) or re.search(r"inner|first shell|need|more|gain|lose|shar", sentence, re.I):
@@ -204,7 +219,7 @@ def find_wrong(sentences: list[str], formulas: list[str], things: list) -> list[
         found += _crossing(sentence, dots[-1]) if dots else []
         found += _trend(sentence, graphs[-1]) if graphs else []
         found += _counts(sentence, facts)
-        found += _extremes(sentence, charts[-1].claw_data) if charts else []
+        found += _extremes(sentence, charts[-1].claw_data) + _growth(sentence, charts[-1].claw_data) if charts else []
         found += _outer_shell(sentence, atoms[-1].claw_outer) if len(atoms) == 1 else []
         found += _chances(sentence, grids[-1]) if len(grids) == 1 else []
     if len(grids) == 1:

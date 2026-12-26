@@ -7,8 +7,9 @@ import re
 
 _EDITABLE = {"title": "Title", "say": "Caption", "talk": "Speech", "text": "Text", "Text": "Text", "box": "Box", "label": "Label", "inside": "Label",
              "ball": "Label", "bullets": "List", "steps": "Step", "cycle": "Step", "loop": "Box", "timeline": "Event", "compare": "Comparison",
-             "machine": "Box", "pairs": "Box", "bars": "Label", "pie": "Label", "funnel": "Label", "graph": "Label", "add_curve": "Label"}
-_NAMED = {"name", "x_label", "y_label"}
+             "machine": "Box", "pairs": "Box", "bars": "Label", "pie": "Label", "funnel": "Label", "graph": "Label", "add_curve": "Label", "add": "Label"}
+_NAMED = {"name", "x_label", "y_label", "words"}
+_ONLY_NAMED = ("graph", "add_curve", "add")  # their other words are not on the screen
 
 
 def _strings(node: ast.AST) -> list[ast.Constant]:
@@ -28,7 +29,7 @@ def _found(source: str):
             name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
             if name in _EDITABLE:
                 named = [k.value for k in node.keywords if k.arg in _NAMED]
-                for argument in [*([] if name in ("graph", "add_curve") else node.args), *named]:
+                for argument in [*([] if name in _ONLY_NAMED else node.args), *named]:
                     found |= {id(part): (_EDITABLE[name], part) for part in _strings(argument)}
         elif isinstance(node, (ast.For, ast.Assign)):  # sentences in a list that a loop goes through
             for part in (n for n in ast.walk(node.iter if isinstance(node, ast.For) else node.value) if isinstance(n, (ast.List, ast.Tuple))):

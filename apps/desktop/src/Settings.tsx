@@ -9,9 +9,8 @@ import { LENGTHS, QUALITIES, RatioTiles, Segments, StyleTiles, Switch, VoiceSele
 export type Tab = "general" | "videos" | "model" | "about";
 const TABS: { id: Tab; name: string; icon: IconName }[] = [
   { id: "general", name: "General", icon: "settings" }, { id: "videos", name: "New videos", icon: "video" },
-  { id: "model", name: "AI model", icon: "chip" }, { id: "about", name: "About", icon: "info" },
+  { id: "model", name: "AI", icon: "chip" }, { id: "about", name: "About", icon: "info" },
 ];
-const SOURCE = "https://github.com/BorobhaiRion/Animo";
 
 /** Words on the left, the control on the right. "below" puts a wide control under the words. */
 function Row({ title, text, children, below = false }: { title: string; text?: ReactNode; children: ReactNode; below?: boolean }) {
@@ -62,22 +61,25 @@ export function Settings({ state, run, start, onOpen, onClose }: { state: State;
               <Row title="Quality" text="Higher quality takes longer to draw.">
                 <Segments label="Quality" value={now.quality} onChange={(quality) => set({ quality })} options={QUALITIES} />
               </Row>
+              <Row title="Way of working" text="Thorough plans first and checks every picture. Fast makes more mistakes.">
+                <Segments label="Way of working" value={now.mode} onChange={(mode) => set({ mode })} options={[{ id: "thorough", name: "Thorough" }, { id: "fast", name: "Fast" }]} />
+              </Row>
               <Row title="Voice" text={state.voice.installed ? "Reads the captions aloud." : "Reads the captions aloud, without internet."}><VoiceSelect state={state} value={now.voice} onChange={(voice) => set({ voice })} /></Row>
               <Row title="Show the storyboard first" text="You can change the steps before the video is made.">
                 <Switch label="Show the storyboard first" on={now.check_plan} onChange={(check_plan) => set({ check_plan })} />
               </Row>
             </>
           )}
-          {tab === "model" && <><p className="intro">The model writes your animations. It runs on this PC, so nothing you type leaves it.</p><ModelList state={state} run={run} /></>}
+          {tab === "model" && <><p className="intro">The AI runs on this PC, so nothing you type leaves it. The main AI is all you need. The artist is an extra for things that have no ready drawing.</p><ModelList state={state} run={run} /></>}
           {tab === "about" && (
             <div className="about">
               <Wave />
               <h3>Manim-Claw {version}</h3>
-              <p>Free and open source, under the GPL-3.0 licence. No account and no tracking. The app only goes online to download a model or the voices.</p>
+              <p>Free and open source, under the GPL-3.0 licence. No account and no tracking. The app only goes online to download the AI or the voices.</p>
               <p>Animations are drawn with Manim Community. This app is a separate project and is not run by the Manim community.</p>
               <div>
-                <a href={SOURCE} target="_blank" rel="noreferrer">Source code<Icon name="outside" /></a>
-                <a href={`${SOURCE}/blob/main/docs/third-party.md`} target="_blank" rel="noreferrer">Licences of everything used<Icon name="outside" /></a>
+                <button type="button" className="link" onClick={() => void run(() => api.openPage("source"))}>Source code<Icon name="outside" /></button>
+                <button type="button" className="link" onClick={() => void run(() => api.openPage("licences"))}>Licences of everything used<Icon name="outside" /></button>
               </div>
             </div>
           )}

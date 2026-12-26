@@ -15,6 +15,7 @@ import re
 import secrets
 import sys
 import threading
+import time
 import webbrowser
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -27,6 +28,8 @@ from generator.studio import Studio, UserError  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = ROOT / "apps/desktop/dist"
+_SOURCE = "https://github.com/BorobhaiRion/Animo"
+LINKS = {"source": _SOURCE, "licences": f"{_SOURCE}/blob/main/docs/third-party.md"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -44,6 +47,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _allowed(self) -> bool:
         """Only this app may use the service: right host name, right key, right page."""
+        self.server.last_seen = time.monotonic()
         if self.headers.get("Host") not in self.hosts:
             return False
         origin = self.headers.get("Origin")
@@ -153,7 +157,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/projects":
             answer = {"id": studio.create(str(data.get("prompt", "")), str(data.get("shape", "16:9")), int(data.get("seconds", 20)), str(data.get("name", "")),
                                           str(data.get("quality", "720p")), data.get("pictures") or [], str(data.get("style") or "night"),
-                                          str(data.get("voice") or ""), bool(data.get("check_plan")))}
+                                          str(data.get("voice") or ""), bool(data.get("check_plan")), str(data.get("mode") or "thorough"))}
         elif match := re.fullmatch(r"/api/projects/(\w+)/pictures", path):
             studio.add_picture(match[1], data)
         elif match := re.fullmatch(r"/api/projects/(\w+)/(versions|save|forget|show|plan|subtitles|rename)", path):
@@ -174,11 +178,13 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 studio.forget(project)
         elif path == "/api/stop":
-            studio.stop()
+            studio.stop(data.get("project"))
         elif path == "/api/defaults":
             studio.set_defaults(data)
         elif path == "/api/place":
             studio.choose_place()
+        elif path == "/api/page":
+            webbrowser.open(LINKS[str(data.get("page"))])  # in the browser people normally use, not in the app's window
         elif path == "/api/open":
             answer = {"id": studio.open_project()}
         elif path == "/api/model":
@@ -199,6 +205,7 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    last_seen = 0.0  # when the page asked for something, so the app knows that somebody still looks at it
 
     def handle_error(self, request, client_address) -> None:
         if not isinstance(sys.exception(), ConnectionError):  # players close connections all the time

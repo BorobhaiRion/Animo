@@ -1,14 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { api, clock, pictureUrl, posterUrl, videoUrl, type Job, type Project, type State, type Version } from "./api";
-import { Composer } from "./Composer";
+import { Composer, PRIVATE } from "./Composer";
 import { Icon, Wave } from "./icons";
 import { Item, Menu } from "./Menu";
-import { ModelMenu, type Run } from "./Models";
+import type { Run } from "./Models";
 import { AddPicture, PictureChips } from "./Pictures";
 import { LookDialog, SaveDialog, WordsDialog } from "./VideoDialogs";
 
-const about = (seconds: number) => (seconds < 90 ? "about a minute" : `about ${Math.round(seconds / 60)} minutes`);
 const sides = (shape: string): [number, number] => { const [w = 16, h = 9] = shape.split(":").map(Number); return [w, h]; };
+
+/** How far it is, from the time this PC usually needs. It stops short of the end, because nobody knows exactly. */
+function Progress({ elapsed, usual }: { elapsed: number; usual: number }) {
+  const left = usual - elapsed;
+  return (
+    <div className="progress">
+      <progress max={1} value={Math.min(0.96, elapsed / usual)} aria-label="Progress" />
+      <span>{left > 75 ? `About ${Math.round(left / 60)} minutes left` : left > 40 ? "About a minute left" : left > 0 ? "Less than a minute left" : "This one takes a little longer"}</span>
+    </div>
+  );
+}
 
 /** An empty frame in the shape of the video. The steps appear as the model writes them. */
 function Working({ job, version, usual }: { job: Job; version: Version; usual: number | null }) {
@@ -22,7 +32,7 @@ function Working({ job, version, usual }: { job: Job; version: Version; usual: n
         <div className="frame" style={{ aspectRatio: `${w} / ${h}`, "--shape": w / h } as React.CSSProperties}><Wave moving />{roomy && steps}</div>
         {!roomy && steps}
       </div>
-      {usual !== null && <p className="fact">Usually takes {about(usual)} on this PC.</p>}
+      {usual !== null && <Progress elapsed={job.elapsed} usual={usual} />}
     </>
   );
 }
@@ -36,7 +46,7 @@ function PlanEditor({ project, version, busy, run }: { project: Project; version
       <ol>
         {lines.map((line, i) => (
           <li key={i}>
-            <textarea aria-label={`Step ${i + 1}`} rows={line.length > 75 ? 2 : 1} maxLength={160} value={line} onChange={(e) => setLines(lines.map((old, j) => (j === i ? e.target.value : old)))} />
+            <textarea {...PRIVATE} aria-label={`Step ${i + 1}`} rows={line.length > 75 ? 2 : 1} maxLength={160} value={line} onChange={(e) => setLines(lines.map((old, j) => (j === i ? e.target.value : old)))} />
             <button type="button" className="bare" aria-label={`Remove step ${i + 1}`} title="Remove step" disabled={lines.length < 2} onClick={() => setLines(lines.filter((_, j) => j !== i))}><Icon name="close" /></button>
           </li>
         ))}
@@ -72,7 +82,7 @@ function Finished({ project, version, latest, fresh, busy, state, run, onBase }:
         <Menu name="More" icon={<Icon name="dots" />} className="bare" arrow={false}>
           {!latest && <Item icon={<Icon name="pen" />} disabled={busy} onChoose={onBase}>Ask for a change to this one</Item>}
           <Item icon={<Icon name="captions" />} hint="A file for YouTube" onChoose={() => void run(async () => setSubtitles((await api.subtitles(project.id, version.id)).name))}>Save subtitles</Item>
-          <Item icon={<Icon name="save" />} hint="Up to 4K" disabled={busy} onChoose={() => setOpen("save")}>Save in another quality</Item>
+          <Item icon={<Icon name="save" />} hint={state.job ? "Possible when no video is being made" : "Up to 4K"} disabled={state.job !== null} onChoose={() => setOpen("save")}>Save in another quality</Item>
         </Menu>
       </div>
       {subtitles && <p className="fact" role="status"><strong>{subtitles}</strong> is in the output folder. YouTube accepts this file as subtitles.</p>}
@@ -88,14 +98,16 @@ function Finished({ project, version, latest, fresh, busy, state, run, onBase }:
   );
 }
 
-export function Thread({ project, state, run, onModels }: { project: Project; state: State; run: Run; onModels: () => void }) {
+export function Thread({ project, state, run }: { project: Project; state: State; run: Run }) {
   const [text, setText] = useState("");
   const [base, setBase] = useState<string | null>(null);
+  const [dropped, setDropped] = useState<File | null>(null);
   const end = useRef<HTMLLIElement>(null);
   const seen = useRef(new Set<string>());  // versions that were made while looking, so they may start by themselves
-  const { job } = state, busy = job !== null, mine = job?.project === project.id;
+  const { job } = state, mine = job?.project === project.id, place = state.waiting.indexOf(project.id);  // -1: not in the line
+  const busy = mine || place >= 0;  // other projects may work, this one then waits in the line
   const count = project.versions.length, last = project.versions.at(-1)!;
-  if (last.status === "working") seen.current.add(last.id);
+  if (last.status === "working" || last.status === "waiting") seen.current.add(last.id);
   useEffect(() => { setBase(null); end.current?.scrollIntoView({ block: "start" }); }, [count, last.status]);
 
   const done = project.versions.filter((v) => v.video), target = done.find((v) => v.id === base) ?? done.at(-1);
@@ -114,6 +126,7 @@ export function Thread({ project, state, run, onModels }: { project: Project; st
                 <Wave moving={mine && v.status === "working"} />
                 <div>
                   {v.status === "working" && mine ? <Working job={job} version={v} usual={v.kind === "new" || v.kind === "retry" ? state.usual : null} />
+                    : v.status === "waiting" ? <p role="status">{place > 0 ? `${place + 1} videos are before this one.` : "This video is next."} It starts by itself, and you can write more ideas meanwhile.</p>
                     : v.status === "plan" ? <PlanEditor project={project} version={v} busy={busy} run={run} />
                     : v.video ? <Finished project={project} version={v} latest={latest} fresh={latest && seen.current.has(v.id)} busy={busy} state={state} run={run} onBase={() => setBase(v.id)} />
                     : <>
@@ -129,15 +142,15 @@ export function Thread({ project, state, run, onModels }: { project: Project; st
         })}
       </ol>
       <div className="dock"><div className="column">
-        <Composer value={text} onChange={setText} label="Ask for a change" most={400}
-          placeholder={mine ? "Making your video" : last.status === "plan" ? "Check the steps above first" : done.length ? "Ask for a change, for example: make the circle red" : "Try again, or start a new video"}
-          ready={!busy && !!target && text.trim().length > 2} onSend={() => void send()} onStop={mine ? () => void api.stop() : undefined}
+        <Composer value={text} onChange={setText} label="Ask for a change" most={400} onPhoto={setDropped}
+          placeholder={mine ? "Making your video" : place >= 0 ? "Waiting for its turn" : last.status === "plan" ? "Check the steps above first" : done.length ? "Ask for a change, for example: make the circle red" : "Try again, or start a new video"}
+          ready={!busy && !!target && text.trim().length > 2} onSend={() => void send()} onStop={busy ? () => void api.stop(project.id) : undefined}
           above={<>
             {base && target && <p className="base">Changing the version “{target.request.length > 50 ? `${target.request.slice(0, 50)}…` : target.request}”<button type="button" className="bare" aria-label="Change the newest version instead" onClick={() => setBase(null)}><Icon name="close" /></button></p>}
             <PictureChips items={pictures} />
           </>}
-          tools={<><AddPicture taken={pictures.map((p) => p.name)} disabled={busy} onAdd={(p) => run(() => api.addPicture(project.id, p))} /><span className="space" /><ModelMenu state={state} run={run} onMore={onModels} /></>} />
-        <p className="under">{busy && !mine ? "Another video is being made right now. You can continue here when it is done." : "The AI can make mistakes. Check the facts before you share a video."}</p>
+          tools={<><AddPicture taken={pictures.map((p) => p.name)} disabled={busy} dropped={dropped} onDone={() => setDropped(null)} onAdd={(p) => run(() => api.addPicture(project.id, p))} /><span className="space" /></>} />
+        <p className="under">The AI can make mistakes. Check the facts before you share a video.</p>
       </div></div>
     </main>
   );

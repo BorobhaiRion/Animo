@@ -38,3 +38,44 @@ class Video(ClawScene):
     result = run_worker({"action": "check", "code": code, "shape": "16:9"}, tmp_path, 60)
     assert result["ok"] and result["issues"] == [] and [(s["line"], s["kind"], s["text"]) for s in result["said"]] == [
         (4, "title", "Dice"), (6, "say", "The chance is 1/3.")]
+
+
+def test_a_check_can_draw_one_picture_for_each_caption(tmp_path):
+    code = """from clawkit import *
+class Video(ClawScene):
+    def construct(self):
+        self.title("Two balls")
+        a = ball("One", color=RED)
+        self.show(a)
+        self.say("Here is one ball.")
+        self.change(a, ball("Two", color=GREEN))
+        self.say("Now it is green.")
+"""
+    result = run_worker({"action": "check", "stills": True, "code": code, "shape": "9:16"}, tmp_path, 60)
+    assert result["ok"] and [text for _, text in result["stills"]] == ["Here is one ball.", "Now it is green."]
+    from PIL import Image
+
+    first, second = (Image.open(file).resize((9, 16)).getpixel((4, 7)) for file, _ in result["stills"])
+    assert first[0] > first[1] and second[1] > second[0]  # red under the first caption, green under the second
+
+
+@pytest.mark.parametrize("swap", ["self.show(b)", "self.change(a, b)", "self.play(ReplacementTransform(a, b))", "self.play(FadeOut(a), FadeIn(b))"])
+def test_a_caption_leaves_with_its_picture(swap, tmp_path):
+    """The next picture must not appear under the sentence about the one before."""
+    code = f"""from clawkit import *
+class Video(ClawScene):
+    def construct(self):
+        a, b = ball("", color=RED), ball("", color=GREEN)
+        self.show(a)
+        self.say("Red.")
+        {swap}
+        print("CAPTION", self._caption)
+        self.say("Green.")
+"""
+    result = run_worker({"action": "check", "stills": True, "code": code, "shape": "16:9"}, tmp_path, 60)
+    assert result["ok"], result["error"]
+    assert "CAPTION None" in (tmp_path / "worker.log").read_text("utf-8")
+    from PIL import Image
+
+    red, green, _ = Image.open(result["stills"][0][0]).convert("RGB").resize((9, 9)).getpixel((4, 4))
+    assert red > green

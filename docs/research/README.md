@@ -9,6 +9,7 @@ Where they disagree with the plan, the plan wins.
 | [02](02-on-device.md) | Running the model on the user's own device |
 | [03](03-desktop-app.md) | An install-and-go desktop app |
 | [04](04-finds-to-build.md) | Libraries, similar apps, and which finds were built |
+| [05](05-several-models.md) | Several models that take turns, speed, waiting times |
 
 ## What changed afterwards
 

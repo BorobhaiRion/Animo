@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
+import threading
 import time
+import uuid
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from . import recipes, voice as voices
 from .hints import hint_for
-from .llm import ROOT, RUNTIME, LocalModel
+from .llm import DATA, ROOT, RUNTIME, LocalModel
 from .mend import mend
 from .models import ModelError
 from .process import Cancel, Child
@@ -96,6 +99,54 @@ class Result:
         return data
 
 
+class _Bench:
+    """One worker that has already loaded Manim and waits for a job. Loading takes longer than most checks.
+
+    Every worker still does only one job, so scenes can never disturb each other.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._spare: tuple[Child, Path, object] | None = None
+
+    @staticmethod
+    def _start() -> tuple[Child, Path, object]:
+        folder = DATA / "logs"
+        folder.mkdir(parents=True, exist_ok=True)
+        for old in folder.glob("worker-*.log"):  # of a worker that was never used. Windows protects those still in use
+            with contextlib.suppress(OSError):
+                old.unlink()
+        log = folder / f"worker-{uuid.uuid4().hex[:8]}.log"
+        out = log.open("w", encoding="utf-8")
+        return Child([RUNTIME / "python/python.exe", "-I", "-X", "utf8", "-c",
+                      "import sys; sys.path.insert(0, sys.argv[1]); from worker.run import wait; wait()", ENGINE],
+                     out, cwd=folder, memory_gb=4, alone=True, waits=True).__enter__(), log, out
+
+    def take(self) -> tuple[Child, Path, object]:
+        with self._lock:
+            spare, self._spare = self._spare, None
+        if spare and spare[0].poll() is None:
+            return spare
+        return self._start()
+
+    def prepare(self) -> None:
+        """Get the next one ready while the model is writing."""
+        with self._lock:
+            if self._spare is None:
+                self._spare = self._start()
+
+    @staticmethod
+    def done(worker: tuple[Child, Path, object], keep_log: Path) -> None:
+        child, log, out = worker
+        child.__exit__()
+        out.close()
+        with contextlib.suppress(OSError):
+            log.replace(keep_log)
+
+
+_bench = _Bench()
+
+
 def run_worker(job: dict, work: Path, limit: float, cancel: Cancel | None = None) -> dict:
     """Run one job in a separate, limited process. Stops it on cancel or when it takes too long."""
     work.mkdir(parents=True, exist_ok=True)
@@ -103,17 +154,18 @@ def run_worker(job: dict, work: Path, limit: float, cancel: Cancel | None = None
     result_file.unlink(missing_ok=True)
     job_file.write_text(json.dumps({**job, "work_dir": str(work), "result": str(result_file)}), "utf-8")
     started = time.monotonic()
-    with log_file.open("w", encoding="utf-8") as log, Child(
-        [RUNTIME / "python/python.exe", "-I", "-X", "utf8", "-c",
-         "import sys; sys.path.insert(0, sys.argv[1]); from worker.run import main; main(sys.argv[2])", ENGINE, job_file],
-        log, cwd=work, memory_gb=4, alone=True,
-    ) as child:
-        while child.poll() is None:
+    worker = _bench.take()
+    try:
+        worker[0].tell(str(job_file.resolve()))
+        while worker[0].poll() is None:
             if cancel:
                 cancel.check()
             if time.monotonic() - started > limit:
                 return {"ok": False, "error": f"The scene did not finish within {limit:.0f} seconds. Look for an endless loop.", "seconds": limit}
-            time.sleep(0.05)
+            time.sleep(0.02)
+    finally:
+        _bench.done(worker, log_file)
+        _bench.prepare()
     if not result_file.exists():
         return {"ok": False, "error": f"The scene crashed: {log_file.read_text('utf-8', 'replace')[-300:]}", "seconds": 0}
     return json.loads(result_file.read_text("utf-8"))

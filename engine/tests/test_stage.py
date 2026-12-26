@@ -1,0 +1,222 @@
+"""The stage: people say where things belong, and it finds places where nothing overlaps or leaves the screen."""
+
+import itertools
+
+import pytest
+from clawkit import ClawScene, config, set_shape
+from clawkit.layout import regions
+from clawkit.stage import _split
+from clawkit_words import colour_in, drawing_for, is_known, is_shape
+
+
+def play(tmp_path, shape, body):
+    class Video(ClawScene):
+        def construct(self):
+            body(self, self.stage)
+
+    old = config.media_dir
+    config.media_dir, config.dry_run, config.disable_caching, config.verbosity = tmp_path, True, True, "ERROR"
+    set_shape(shape, fps=4)
+    config.frame_rate = 4
+    try:
+        scene = Video()
+        scene.render()
+        return scene
+    finally:
+        config.media_dir, config.dry_run = old, False
+
+
+def box(actor):
+    g = actor.group
+    return g.get_left()[0], g.get_bottom()[1], g.get_right()[0], g.get_top()[1]
+
+
+def overlap(a, b):
+    return min(a[2], b[2]) - max(a[0], b[0]) > 0.02 and min(a[3], b[3]) - max(a[1], b[1]) > 0.02
+
+
+CROWD = [("sun", "sun", "top right"), ("house", "house", "left"), ("tree", "tree", "next to house"), ("car", "car", "right of tree"), ("bird", "bird", "above house"),
+         ("dog", "dog", "middle"), ("cat", "cat", "middle"), ("cloud", "cloud", "above car"), ("fish", "fish", "bottom")]
+
+
+@pytest.mark.parametrize("shape", ["16:9", "9:16", "1:1", "4:5"])
+def test_nothing_overlaps_and_everything_fits(tmp_path, shape):
+    def body(self, s):
+        for i, (name, drawing, at) in enumerate(CROWD):
+            s.add(name, drawing, at=at, size=["small", "medium", "large"][i % 3], words=name if i % 2 else "")
+            if i in (3, 8):
+                s.show()
+
+    scene = play(tmp_path, shape, body)
+    actors, area = list(scene.stage.actors.values()), regions()["main"]
+    for a, b in itertools.combinations(actors, 2):
+        assert not overlap(box(a), box(b)), (a.name, b.name)
+    for a in actors:
+        x0, y0, x1, y1 = box(a)
+        assert area.left - 0.05 < x0 and x1 < area.right + 0.05 and area.bottom - 0.05 < y0 and y1 < area.top + 0.05, a.name
+
+
+def test_relations_mean_what_they_say(tmp_path):
+    def body(self, s):
+        s.add("mountain", "mountain", size="large")
+        s.add("lava", "fire", at="inside the mountain", size="medium")
+        s.add("cloud", "cloud", at="on top of mountain", size="small")
+        s.add("tree", "tree", at="left of mountain", size="small")
+        s.show()
+        s.move("tree", "right of mountain")
+
+    a = play(tmp_path, "16:9", body).stage.actors
+    m, lava = box(a["mountain"]), box(a["lava"])
+    assert m[0] < lava[0] and lava[2] < m[2] and m[1] < lava[1] and lava[3] < m[3]
+    assert box(a["cloud"])[1] >= m[3] - 0.05 and box(a["tree"])[0] > m[2]
+
+
+def test_five_people_shake_ten_hands(tmp_path):
+    counted = []
+
+    def body(self, s):
+        s.add("people", "person", count=5)
+        s.show()
+        counted.append(s.connect_all("people"))
+        s.connect_all("nobody")
+        s.shake("nobody")  # an unknown name must not end the video
+        s.flow("people", "nobody")
+
+        s.shrink("people")
+
+    a = play(tmp_path, "1:1", body).stage.actors["people"]
+    lines, *people = a.thing
+    assert counted == [10] and len(lines) == 10
+    centres = {tuple(p.get_center().round(1)[:2]) for p in people}
+    assert {tuple(end.round(1)[:2]) for line in lines for end in (line.get_start(), line.get_end())} == centres  # the lines went along
+
+
+@pytest.mark.parametrize("place, meaning", [
+    ("left", ("left", "")), ("on the left side", ("left", "")), ("top right corner", ("top right", "")), ("inside the bank", ("inside", "bank")), ("to the right of bank", ("right of", "bank")),
+    ("beneath the bank", ("below", "bank")), ("on top of bank", ("on", "bank")), ("somewhere", ("middle", "")), ("left of moon", ("left", "")), ("in the middle of bank", ("inside", "bank")),
+    ("coming out of bank", ("above", "bank")), ("flowing down the bank", ("below", "bank")), ("somewhere around there by the bank", ("next to", "bank")),
+])
+def test_places_in_words(place, meaning):
+    assert _split(place, ["bank"]) == meaning
+
+
+@pytest.mark.parametrize("wish, name", [
+    ("bank", "bank"), ("glowing light bulb", "light-bulb"), ("small red heart", "red-heart"), ("a cut through a mountain", None), ("plastic bottle", "bottle"), ("savings account", None), ("solar panel", "solar-panel"), ("solar energy", "sun"), ("sound wave", "sine-wave"), ("piggy bank", "money-bag"), ("fuse box", None),
+    ("water tank", "water-tank"), ("traffic light", "traffic-signal"), ("CO2", "carbon-dioxide"), ("the inside of a volcano", "volcano-inside"), ("a cut through a cake", None), ("power plant", "factory"), ("glass of water", "tumbler-glass"), ("slice of bread", "bread"), ("bank building", "bank"), ("sun rays", "sun"), ("ice cube", "ice"),
+    ("crowd of people", "busts-in-silhouette"), ("orange", "tangerine"), ("orange circle", "orange-circle"), ("heart", "anatomical-heart"), ("grey heart", "grey-heart"),
+    ("a red post box on a short pole with a dark slot", None), ("human body", "person-standing"), ("a dark line splitting the mountain", None), ("flying bird", "bird"),
+])
+def test_words_for_drawings(wish, name):
+    assert drawing_for(wish) == name
+
+
+def test_simple_shapes_need_no_drawing():
+    assert is_shape("red circle") and is_shape("blue pool") and is_shape("blue tube") and is_shape("wire") and not is_shape("a red circle inside a large machine") and is_known("red dots")
+
+
+def test_a_colour_is_respected(tmp_path):
+    from clawkit.stage import Stage
+
+    def main_colour(wish):
+        parts = Stage._draw(wish).family_members_with_points()
+        return max(parts, key=lambda m: m.width * m.height).get_fill_color().to_rgb()
+
+    set_shape("16:9")
+    red, blue = main_colour("red glowing liquid"), main_colour("water")
+    assert red[0] > red[2] and blue[2] > blue[0]
+
+
+def test_a_fire_below_a_balloon_is_not_under_the_ground(tmp_path):
+    def body(self, s):
+        s.add("ground", "ground", at="bottom", size="large")
+        s.add("balloon", "balloon", at="on ground", size="large")
+        s.show()
+        s.add("fire", "fire", at="below balloon", size="small")
+        s.show()
+
+    a = play(tmp_path, "16:9", body).stage.actors
+    assert box(a["ground"])[3] <= box(a["fire"])[1] + 0.05 and box(a["fire"])[3] <= box(a["balloon"])[1] + 0.05
+
+
+def test_who_leaves_does_not_pull_the_others_along(tmp_path):
+    def body(self, s):
+        s.add("table", "red box", at="left", size="large")
+        s.add("cup", "teacup", at="on table", size="small")
+        s.show()
+        s.move("table", "right")
+        s.leave("table")
+        s.show()
+
+    assert list(play(tmp_path, "1:1", body).stage.actors) == ["cup"]
+
+
+def test_scenery_is_wide_and_things_can_float_on_it(tmp_path):
+    from clawkit_words import scenery_for
+
+    assert scenery_for("blue water") == "water" and scenery_for("glass of water") is None and scenery_for("a drop of water") is None and scenery_for("the ground") == "ground"
+
+    def body(self, s):
+        s.add("sea", "water", at="bottom", size="large")
+        s.add("ice", "ice", at="on sea", size="small")
+        s.show()
+
+    a = play(tmp_path, "16:9", body).stage.actors
+    sea, ice = box(a["sea"]), box(a["ice"])
+    assert sea[2] - sea[0] > 2.5 * (sea[3] - sea[1]) and sea[1] < ice[1] < sea[3] < ice[3] and sea[0] < ice[0] and ice[2] < sea[2]
+
+
+def test_dots_are_seen_in_water_of_their_colour(tmp_path):
+    def body(self, s):
+        s.add("sea", "water", size="large")
+        s.add("dots", "blue dots", at="inside sea", count=6)
+        s.show()
+
+    a = play(tmp_path, "16:9", body).stage.actors
+    assert min(a["dots"].thing[0].get_fill_color().to_rgb()) > 0.7
+
+
+def test_something_that_rises_visibly_goes_up(tmp_path):
+    heights = []
+
+    def body(self, s):
+        s.add("ground", "ground", at="bottom", size="large")
+        s.add("balloon", "balloon", at="on ground", size="medium")
+        s.show()
+        for _ in range(2):
+            heights.append(box(s.actors["balloon"])[1] - box(s.actors["ground"])[3])
+            s.move("balloon", "top")
+
+    play(tmp_path, "16:9", body)
+    assert heights[0] < 0.2 and heights[1] > 0.8
+
+
+def test_an_arrow_goes_over_what_stands_in_the_way(tmp_path):
+    def body(self, s):
+        for name, at in (("a", "left"), ("b", "middle"), ("c", "right")):
+            s.add(name, "red circle", at=at)
+        s.show()
+        s.connect("a", "c")
+        s.connect("a", "b")
+
+    s = play(tmp_path, "16:9", body).stage
+    assert s._links["a", "c"].get_top()[1] > s.actors["b"].group.get_top()[1] > s._links["a", "b"].get_top()[1]
+
+
+def test_the_ground_is_as_wide_as_what_stands_on_it(tmp_path):
+    def body(self, s):
+        s.add("ground", "ground", at="bottom", size="medium")
+        for i in range(4):
+            s.add(f"tree {i}", "tree", at="on ground", size=1.0 + i * 0.7, words=f"{i} m")
+        s.show()
+
+    s = play(tmp_path, "16:9", body).stage
+    trees = [box(s.actors[f"tree {i}"]) for i in range(4)]
+    ground = box(s.actors["ground"])
+    assert ground[0] < trees[0][0] and ground[2] > trees[-1][2]
+    heights = [s.actors[f"tree {i}"].thing.height for i in range(4)]
+    assert heights[3] / heights[0] == pytest.approx(3.1, abs=0.05)
+
+
+def test_some_things_have_a_colour_of_their_own():
+    assert [colour_in(w) for w in ("lava", "blue lava", "vein", "red heart", "orange", "orange car", "bank")] == ["red", "blue", "blue", None, None, "orange", None]
+    assert is_shape("artery") and not is_shape("bank")

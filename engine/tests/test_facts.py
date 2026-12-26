@@ -190,3 +190,19 @@ def test_supply_and_demand_cannot_be_swapped():
     known.forget()
     market()
     assert find_wrong(["Any caption."], [], known.things) == []
+
+
+@pytest.mark.parametrize("sentence, wrong", [
+    ("The plant grew 31 centimeters in four weeks.", True), ("The plant grew 11 cm in the last week.", True), ("The plant grew 5 cm in the last week.", False),
+    ("It grew 11 cm in four weeks.", False), ("It grew by 4 cm from week 2 to week 3.", False), ("It grew from 3 to 14 cm.", False), ("It grew to 14 cm.", False),
+    ("It grew 367 percent.", False), ("It grew 5 times.", False), ("The plant grew.", False),
+])
+def test_captions_about_growth(sentence, wrong):
+    known.forget()
+    bars({"Week 1": 3, "Week 2": 5, "Week 3": 9, "Week 4": 14})
+    assert bool(find_wrong([sentence], [], known.things)) == wrong
+
+
+def test_several_equations_in_one_formula():
+    assert find_wrong([], ["3+2=5, 5+4=9, 9+5=5"], []) and not find_wrong([], ["3+2=5, 5+4=9, 9+5=14"], [])
+    assert not find_wrong([], [r"a_1 = 3,\quad a_2 = 5"], []) and not find_wrong([], ["f(1, 2) = 3"], [])

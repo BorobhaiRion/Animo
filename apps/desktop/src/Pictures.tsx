@@ -74,7 +74,7 @@ function HeadCropper({ image, place, onChange }: { image: ImageBitmap; place: Pl
   );
 }
 
-function PictureDialog({ taken, onAdd, onClose }: { taken: string[]; onAdd: (p: NewPicture) => Promise<boolean>; onClose: () => void }) {
+function PictureDialog({ taken, first, onAdd, onClose }: { taken: string[]; first: File | null; onAdd: (p: NewPicture) => Promise<boolean>; onClose: () => void }) {
   const [image, setImage] = useState<ImageBitmap | null>(null);
   const [use, setUse] = useState<NewPicture["use"]>("head");
   const [name, setName] = useState("");
@@ -95,6 +95,7 @@ function PictureDialog({ taken, onAdd, onClose }: { taken: string[]; onAdd: (p: 
       setProblem("This file can't be opened as a picture. Use a JPG or PNG file.");
     }
   };
+  useEffect(() => { if (first) void load(first); }, [first]);
   useEffect(() => {
     if (!image || use !== "picture" || !preview.current) return;
     const scale = Math.min(320 / image.width, 260 / image.height);
@@ -152,13 +153,18 @@ export function PictureChips({ items, onRemove }: { items: { name: string; use: 
   );
 }
 
-export function AddPicture({ taken, onAdd, disabled }: { taken: string[]; onAdd: (p: NewPicture) => Promise<boolean>; disabled?: boolean }) {
+/** "dropped" is a photo that was dropped on the message box or pasted into it. */
+export function AddPicture({ taken, onAdd, disabled, dropped, onDone }: {
+  taken: string[]; onAdd: (p: NewPicture) => Promise<boolean>; disabled?: boolean; dropped: File | null; onDone: () => void;
+}) {
   const [open, setOpen] = useState(false);
+  const usable = !disabled && taken.length < 6;
+  useEffect(() => { if (dropped) { if (usable) setOpen(true); else onDone(); } }, [dropped]);
   const name = taken.length < 6 ? "Add a picture, for example your head for a stick figure" : "A video can have up to 6 pictures";
   return (
     <>
-      <button type="button" className="round" aria-label={name} title={name} disabled={disabled || taken.length >= 6} onClick={() => setOpen(true)}><Icon name="plus" /></button>
-      {open && createPortal(<PictureDialog taken={taken} onAdd={onAdd} onClose={() => setOpen(false)} />, document.body)}
+      <button type="button" className="round" aria-label={name} title={name} disabled={!usable} onClick={() => setOpen(true)}><Icon name="plus" /></button>
+      {open && createPortal(<PictureDialog taken={taken} first={dropped} onAdd={onAdd} onClose={() => { setOpen(false); onDone(); }} />, document.body)}
     </>
   );
 }
