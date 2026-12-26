@@ -48,6 +48,7 @@ class ClawScene(Scene):
 
     on_moment = None  # called with the number of each sentence, right before the next one
     on_caption = None  # called when a sentence has just appeared
+    travels = None  # a list for the small things on their way, which only the still pictures of a check show
 
     def setup(self) -> None:
         self.camera.background_color = theme.BACKGROUND
@@ -353,6 +354,8 @@ class ClawScene(Scene):
         """The caption was read and leaves, because what comes now belongs to the next one."""
         self.finish_looking()
         self._moment(self._sentences() - 1)
+        if self._stage is not None:
+            self._stage.step += 1
         if self._caption is not None:
             caption, self._caption = self._caption, None
             super().play(FadeOut(caption), run_time=0.25)

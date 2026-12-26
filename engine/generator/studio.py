@@ -557,8 +557,13 @@ class Studio:
 
     def _write_with_model(self, project: dict, version: dict, out: Path, cancel: Cancel) -> None:
         if version["mode"] == "thorough" and version["kind"] in ("new", "retry"):
-            if self._has_helper() and self._write_with_team(project, version, out, cancel):
-                return
+            try:
+                if self._has_helper() and self._write_with_team(project, version, out, cancel):
+                    return
+            except Cancelled:
+                raise
+            except Exception:  # noqa: BLE001 - whatever went wrong in the team, there is still the other way
+                traceback.print_exc()
             version["mode"] = "fast"  # a simple way that works is better than none
         model = self._ready_model()
         cancel.check()
@@ -595,7 +600,7 @@ class Studio:
         try:
             result = team.make_video(crew, project["prompt"], out, quality=version["quality"], style=version["style"], voice=version["voice"], board=board,
                                      on_step=self._stage, on_plan=self._plan, **given)
-        except ValueError:
+        except ValueError:  # no plan, or no scene that works
             return False
         if not result.video:
             return False

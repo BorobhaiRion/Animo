@@ -151,9 +151,9 @@ def test_balls_that_stand_for_numbers():
 
 
 def test_the_name_says_what_to_draw():
-    things = [thing("plant", "green strip"), thing("sun", "yellow circle"), thing("number 4", "red circle"), thing("me", "me"), thing("apple", "an apple cut in half with its seeds"), thing("bank", "bank")]
+    things = [thing("plant", "green strip"), thing("sun", "yellow circle"), thing("number 4", "red circle"), thing("me", "me"), thing("apple", "an apple cut in half with its seeds"), thing("bank", "bank"), thing("honey", "golden liquid"), thing("rain", "droplet")]
     drawn = director.cast(Storyboard("x", [{"new": things, "chart": None, "say": "All of them.", "happens": []}]), {"me": "head"}).steps[0]["new"]
-    assert [n["draw"] for n in drawn] == ["green plant", "sun", "red circle", "me", "an apple cut in half with its seeds", "bank"]
+    assert [n["draw"] for n in drawn] == ["green plant", "sun", "red circle", "me", "an apple cut in half with its seeds", "bank", "yellow honey", "droplet"]
 
 
 def test_turning_into_something_that_is_there_and_leaving_too_early():
@@ -190,6 +190,76 @@ def test_equal_parts_are_shown(check):
     assert result["ok"] and result["issues"] == [], result
     road = [{**steps[0], "new": [thing("road", "road"), thing("car", "car")]}, {**steps[1], "new": [], "say": "The trip has 3 equal parts."}]
     assert not director.cast(Storyboard("x", road)).steps[1]["chart"]
+
+
+def test_the_same_thing_again_moves_there():
+    steps = [{"new": [thing("bee", "bee", "left"), thing("hive", "hive", "right")], "chart": None, "say": "A bee.", "happens": []},
+             {"new": [thing("bee", "bee", "inside hive")], "chart": None, "say": "It flies home.", "happens": [does("bee", "shakes")]}]
+    second = director.cast(Storyboard("x", steps)).steps[1]
+    assert not second["new"] and [(h["who"], h["does"], h["to"]) for h in second["happens"]] == [("bee", "moves", "inside hive"), ("bee", "shakes", "")]
+
+
+def test_turning_around_is_not_turning_into():
+    steps = [{"new": [thing("earth", "earth")], "chart": None, "say": "It turns.", "happens": [does("earth", "turns", "right"), does("earth", "turns", "moon")]}]
+    assert [(h["does"], h["to"]) for h in director.cast(Storyboard("x", steps)).steps[0]["happens"]] == [("spins", ""), ("turns", "moon")]
+    assert "s.spin('earth')" in director.Scene(director.cast(Storyboard("x", steps))).code()
+
+
+@pytest.mark.parametrize("example", planner.EXAMPLES, ids=lambda e: e["answer"]["title"])
+def test_a_good_plan_is_left_alone(example):
+    answer = example["answer"]
+    board = Storyboard(answer["title"], [planner._complete(s) for s in answer["steps"]], answer["facts"])
+    assert director.cast(board).steps == board.steps and director.forgotten_result(board) is None
+
+
+def test_of_two_towers_the_last_one_is_meant():
+    steps = [{"new": [thing("phone", "phone"), thing("tower", "radio tower", words="Tower")], "chart": None, "say": "One.", "happens": [does("phone", "flows", "tower", "signal")]},
+             {"new": [thing("tower", "radio tower", words="Other tower")], "chart": None, "say": "Two.", "happens": [does("phone", "flows", "tower", "signal")]},
+             {"new": [thing("friend", "person", "right of tower")], "chart": None, "say": "Three.", "happens": [does("tower", "flows", "friend"), does("tower", "leaves"), does("phone", "moves", "left of tower")]}]
+    one, two, three = director.cast(Storyboard("x", steps)).steps
+    assert one["happens"][0]["to"] == "tower" and two["happens"][0]["to"] == "tower 2" and three["new"][0]["at"] == "right of tower 2" and three["happens"][0]["who"] == "tower 2"
+    assert director.motion(two) == "signal travel from phone to tower 2" and director.motion({"happens": [does("a", "glows")]}) == ""
+
+
+def test_the_viewer_is_told_what_moves(tmp_path):
+    (tmp_path / "a.jpg").write_bytes(b"x")
+    viewer = Model(json.dumps({"pictures": [{"see": "a", "true": True, "fits": True}], "answers": True, "problem": ""}))
+    assert reviewer.review(viewer, "Why?", [(tmp_path / "a.jpg", "It rains.")], motions=["droplets travel from cloud to ground"])["good"]
+    assert "Movement in the video: droplets travel from cloud to ground" in str(viewer.asked[0])
+
+
+def test_something_new_with_the_name_of_what_another_became():
+    steps = [{"new": [thing("cold gas", "blue circle")], "chart": None, "say": "One.", "happens": [does("cold gas", "turns", "hot gas")]}, {"new": [thing("hot gas", "red circle")], "chart": None, "say": "Two.", "happens": []}]
+    assert len(director.cast(Storyboard("x", steps)).steps[1]["new"]) == 1
+
+
+def test_a_fraction_is_a_circle_with_parts(check):
+    board = director.cast(Storyboard("Fractions", [{"new": [thing("a", "red circle", "left", words="3/4", count=3), thing("b", "blue circle", "right", words="1/8", count=10)], "chart": None, "say": "Three quarters and one eighth.", "happens": []}]))
+    code = director.Scene(board).code()
+    assert "s.add('a', equal_parts(4, filled=3), at='left', size='large', words='3/4')" in code and "equal_parts(8, filled=1)" in code
+    result = check(code)
+    assert result["ok"] and result["issues"] == [], result
+
+
+def test_plain_shapes_get_their_name():
+    things = [thing("yeast", "tiny white dot"), thing("dot", "red dot"), thing("number 4", "red circle", words="4"), thing("bank", "bank")]
+    code = director.Scene(Storyboard("x", [{"new": things, "chart": None, "say": "All of them.", "happens": []}])).code()
+    assert "words='Yeast'" in code and "words='Dot'" not in code and "words='4'" in code and "words='Bank'" not in code
+
+
+def test_rays_that_fly_are_no_thing_of_their_own():
+    steps = [{"new": [thing("sun", "sun"), thing("panel", "solar panel")], "chart": None, "say": "One.", "happens": [does("sun", "flows", "panel", "yellow rays")]},
+             {"new": [], "chart": None, "say": "Two.", "happens": [does("yellow rays", "connects"), does("panel", "glows")]}]
+    second = director.cast(Storyboard("x", steps)).steps[1]
+    assert not second["new"] and [h["does"] for h in second["happens"]] == ["glows"]
+
+
+def test_an_arrow_does_not_take_the_place_of_a_chart():
+    chart = {"kind": "line", "points": [[1, 2], [3, 6]], "x": "", "y": ""}
+    steps = [{"new": [], "chart": chart, "say": "A line.", "happens": []}, {"new": [thing("arrow", "blue arrow")], "chart": None, "say": "It rises.", "happens": [does("arrow", "grows")]},
+             {"new": [], "chart": None, "say": "By 4.", "happens": [does("arrow", "glows")]}, {"new": [thing("hill", "mountain"), thing("arrow", "arrow")], "chart": None, "say": "Like a hill.", "happens": []}]
+    done = director.cast(Storyboard("x", steps)).steps
+    assert not done[1]["new"] and not done[1]["happens"] and not done[2]["new"] and not done[2]["happens"] and len(done[3]["new"]) == 2
 
 
 def test_things_with_the_same_name_act_one_after_the_other():

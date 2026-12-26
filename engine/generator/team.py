@@ -108,9 +108,9 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
         on_step("Setting the stage")
         return scene, check(scene.code(), stills=True)
 
-    def look(result: dict) -> dict | None:
+    def look(result: dict, playing: Storyboard) -> dict | None:
         on_step("Looking at the pictures")
-        verdict = timed("look", lambda: reviewer.review(team.director(), prompt, _stills(result), cancel))
+        verdict = timed("look", lambda: reviewer.review(team.director(), prompt, _stills(result), cancel, [director.motion(s) for s in playing.steps]))
         verdicts.append(verdict)
         return verdict
 
@@ -139,10 +139,10 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
     scene, result = stage(board)
     if not result["ok"]:
         raise ValueError(result["error"])
-    verdict = look(result) if review else None
+    verdict = look(result, scene.board) if review else None
     if verdict and not verdict["good"] and (other := think_again(verdict)):
         better, again = stage(other, scene)
-        if again["ok"] and (second := look(again)) and reviewer.score(second) > reviewer.score(verdict):  # the first idea wins a draw
+        if again["ok"] and (second := look(again, better.board)) and reviewer.score(second) > reviewer.score(verdict):  # the first idea wins a draw
             scene, result = better, again
             on_plan(scene.board.lines())
     code = scene.code()

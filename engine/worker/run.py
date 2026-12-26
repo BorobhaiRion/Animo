@@ -109,9 +109,11 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
         first: list = []  # the screen when the sentence appeared
 
         def on_moment(number: int) -> None:
-            stills[number] = _still([*first, _screen(scene, draw)], work / f"still{number}.jpg")
+            stills[number] = _still([*first, _screen(scene, draw, scene.travels)], work / f"still{number}.jpg")
             first.clear()
+            scene.travels = []
 
+        scene.travels = []
         scene.on_moment, scene.on_caption = on_moment, lambda: first.append(_screen(scene, draw))
     scene.render()
     duration = float(scene.time)
@@ -126,7 +128,7 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
     return result
 
 
-def _screen(scene, draw):
+def _screen(scene, draw, more=()):
     """Draw the screen as it is now. A check skips all drawing, so this is the only picture. The words around it are left out:
     a model that can read "This is a bottle" says that it sees a bottle, whatever there really is."""
     from clawkit.layout import regions
@@ -136,7 +138,7 @@ def _screen(scene, draw):
     camera = scene.renderer.camera
     camera.reset()
     around = [m for m in (getattr(scene, "_title", None), getattr(scene, "_caption", None)) if m is not None]
-    draw(camera, [m for m in scene.mobjects if not any(m is a for a in around)])
+    draw(camera, [*(m for m in scene.mobjects if not any(m is a for a in around)), *more])
     picture = Image.fromarray(camera.pixel_array).convert("RGB")
     main, scale = regions()["main"], picture.height / config.frame_height
     top, bottom = ((config.frame_height / 2 - y) * scale for y in (main.top + 0.1, main.bottom - 0.1))

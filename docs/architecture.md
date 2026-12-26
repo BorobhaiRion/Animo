@@ -37,7 +37,7 @@ The planner never writes coordinates or code. It says "house, right of bank" or 
 labels where there is room, and lets the others move aside when something new comes. In tall videos, things that belong
 next to each other may stand above each other.
 
-Any topic is possible. There are ready drawings for about 1,300 everyday things, 39 of our own for explanations, such as
+Any topic is possible. There are ready drawings for about 1,300 everyday things, 41 of our own for explanations, such as
 a solar panel or a water molecule (`clawkit_drawings.json`), simple shapes, charts, graphs and formulas.
 `clawkit_words.py` finds them. If nothing fits, the planner looks for something close, then the artist draws it, and if
 nobody recognises that drawing, a card with the name stands there.
@@ -45,8 +45,14 @@ nobody recognises that drawing, a card with the name stands there.
 Before that, `generator/director.py` corrects what small planners often get wrong:
 
 - Points with coordinates become a graph. A caption with a calculation shows it, with a result the app worked out.
+  "Four equal parts" shows a circle cut into four.
+- If the facts of the plan contain a calculation and the video ends with another result, it is planned again.
 - Lengths are drawn in proportion. "The plant" is one plant, whatever number the plan gave it.
+- The same bee mentioned again moves, instead of a second one appearing. Of two towers, "the tower" is the last one.
+- "The Earth turns" means that it spins, not that it becomes something else.
 - Whoever acts without having come on the stage comes on by itself. The stage is never empty.
+
+`tests/test_team.py` makes sure that these rules leave good plans alone.
 
 It then turns the plan into ordinary Python that reads like the plan. That is why words, ratio and style
 can be changed later without any model.

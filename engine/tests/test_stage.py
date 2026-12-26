@@ -218,5 +218,76 @@ def test_the_ground_is_as_wide_as_what_stands_on_it(tmp_path):
 
 
 def test_some_things_have_a_colour_of_their_own():
-    assert [colour_in(w) for w in ("lava", "blue lava", "vein", "red heart", "orange", "orange car", "bank")] == ["red", "blue", "blue", None, None, "orange", None]
+    assert [colour_in(w) for w in ("lava", "blue lava", "vein", "red heart", "orange", "orange car", "bank", "golden liquid", "blue earth", "red earth")] == ["red", "blue", "blue", None, None, "orange", None, "yellow", None, "red"]
     assert is_shape("artery") and not is_shape("bank")
+
+
+def test_the_earth_spins_and_stays_where_it_is(tmp_path):
+    def body(self, s):
+        s.add("earth", "earth", at="left", words="Earth")
+        s.add("sun", "sun", at="right")
+        s.show()
+        body.before = box(s.actors["earth"])
+        s.spin("earth")
+
+    s = play(tmp_path, "16:9", body).stage
+    assert box(s.actors["earth"]) == pytest.approx(body.before, abs=0.02)
+
+
+@pytest.mark.parametrize("shape", ["16:9", "9:16", "1:1"])
+def test_many_things_in_one_place_make_rows(tmp_path, shape):
+    def body(self, s):
+        for i, thing in enumerate(["earth", "moon", "sun", "car", "bus", "apple", "honey", "leaf", "heart", "person"]):
+            s.add(thing, thing, at="middle" if i < 6 else "bottom", words=f"A nice {thing}")
+        s.show()
+
+    s = play(tmp_path, shape, body).stage
+    area, boxes = regions()["main"], [box(a) for a in s.actors.values()]
+    assert all(b[0] > area.left - 0.1 and b[2] < area.right + 0.1 and b[1] > area.bottom - 0.1 and b[3] < area.top + 0.1 for b in boxes)
+
+
+def test_the_others_make_room_for_a_ring(tmp_path):
+    counted = []
+
+    def body(self, s):
+        s.add("people", "person", at="left", size="small", count=5)
+        s.add("hands", "handshake", at="right of people", size="small", count=10)
+        s.add("card", s.card("Hello"), at="bottom")
+        s.show()
+        counted.extend(s.connect_all(name) for name in ("people", "people", "card"))
+
+    s = play(tmp_path, "16:9", body).stage
+    people, hands = box(s.actors["people"]), box(s.actors["hands"])
+    assert counted == [10, 0, 0] and people[2] < hands[0]
+
+
+def test_travelling_things_are_noted_for_the_viewer(tmp_path):
+    def body(self, s):
+        self.travels = []
+        s.add("sun", "sun", at="top")
+        s.add("panel", "solar panel", at="bottom")
+        s.add("electrons", "blue dot", at="inside panel", count=2)
+        s.show()
+        s.flow("sun", "panel", "yellow rays")
+
+    scene = play(tmp_path, "16:9", body)
+    sun, panel = (scene.stage.actors[n].thing.get_center()[1] for n in ("sun", "panel"))
+    assert len(scene.travels) == 5 and all(panel < dot.get_center()[1] < sun for dot in scene.travels)
+    assert scene.stage.actors["electrons"].thing[0].get_fill_color() != scene.stage.actors["panel"].thing.family_members_with_points()[0].get_fill_color()
+
+
+def test_what_is_no_longer_needed_makes_room(tmp_path):
+    scales, names = [], [f"Tower number {i}" for i in range(9)]
+
+    def body(self, s):
+        s.add("tree", "tree", at="bottom", size="large")
+        s.show()
+        for name in names:
+            self.next_step()
+            s.add(name, "house", at="on tree" if name == names[0] else "top", size="huge", words=name)
+            s.show()
+            s.glow("tree")
+            scales.append(s.actors["tree"].scale)
+
+    s = play(tmp_path, "16:9", body).stage
+    assert min(scales) > 0.45 and {"tree", names[-1].lower()} <= set(s.actors) and len(s.actors) < 10

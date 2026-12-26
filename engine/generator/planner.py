@@ -14,7 +14,7 @@ _FOLDER = ROOT / "prompts/planner"
 EXAMPLES = json.loads((_FOLDER / "examples.json").read_text("utf-8"))
 START = [{"role": "system", "content": (_FOLDER / "system.md").read_text("utf-8").strip()}, *(message for e in EXAMPLES for message in (
     {"role": "user", "content": e["question"]}, {"role": "assistant", "content": json.dumps(e["answer"], ensure_ascii=False)}))]
-DOES = ("moves", "flows", "points", "turns", "connects", "grows", "shrinks", "glows", "shakes", "leaves")
+DOES = ("moves", "flows", "points", "turns", "connects", "spins", "grows", "shrinks", "glows", "shakes", "leaves")
 SIZES = ("tiny", "small", "medium", "large", "huge")
 
 

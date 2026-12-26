@@ -25,6 +25,7 @@ WHAT HAPPENS, 1 to 3 things in a step. Without movement nobody understands a cha
 - "flows": small things travel from "who" to "to". "with" says what: "coin", "droplet", "red dots"
 - "points": an arrow from "who" to "to" that stays
 - "turns": "who" becomes something else. "to" is the new drawing
+- "spins": once around itself, like a wheel or the Earth
 - "connects": lines between all things of a group, for example 5 people who all shake hands
 - "grows", "shrinks", "glows", "shakes", "leaves"
 

@@ -19,7 +19,7 @@ _SAME = {word: name for words, name in (
     ("car auto cars vehicle traffic", "automobile"), ("moon", "full-moon"), ("earth globe world", "globe-showing-europe-africa"), ("planet saturn", "ringed-planet"),
     ("rain raining precipitation shower", "cloud-with-rain"), ("snow snowing ice-crystal frost", "snowflake"), ("water liquid drop raindrop", "droplet"), ("steam vapor vapour water-vapor water-vapour puff", "dashing-away"),
     ("sea ocean waves river lake flood tsunami", "water-wave"), ("tree trees", "deciduous-tree"), ("log timber firewood", "wood"), ("forest pine", "evergreen-tree"),
-    ("plant plants sprout seed seeds grow growth", "seedling"), ("leaf leaves", "leaf-fluttering-in-wind"), ("flower flowers", "blossom"), ("fruit apple", "red-apple"),
+    ("plant plants sprout grow growth", "seedling"), ("grain-of-corn kernel bean", "seed"), ("leaf leaves", "leaf-fluttering-in-wind"), ("flower flowers", "blossom"), ("fruit apple", "red-apple"),
     ("milk", "glass-of-milk"), ("cheese", "cheese-wedge"), ("meat beef steak", "cut-of-meat"), ("insect caterpillar larva worm", "bug"), ("bee bees", "honeybee"),
     ("home", "house"), ("shop store market", "convenience-store"), ("office company business", "office-building"), ("city town", "cityscape"), ("road street way highway", "motorway"),
     ("plane flight aeroplane aircraft jet", "airplane"), ("bike cycle", "bicycle"), ("truck lorry delivery", "delivery-truck"), ("boat", "sailboat"),
@@ -51,7 +51,7 @@ _SAME = {word: name for words, name in (
     ("sheep lamb", "ewe"), ("dinosaur", "sauropod"), ("building", "office-building"), ("tower high-rise", "skyscraper"), ("bridge", "bridge-at-night"), ("power-plant power-station chimney", "factory"),
     ("warehouse mall supermarket", "department-store"), ("parliament court government museum courthouse", "classical-building"), ("law contract rules", "scroll"),
     ("pot saucepan pan soup", "pot-of-food"), ("bubble", "bubbles"), ("banknote bill", "dollar-banknote"), ("gold", "coin"), ("diamond jewel gem", "gem-stone"),
-    ("mailbox", "closed-mailbox-with-raised-flag"), ("mailman postman mail-carrier", "delivery-truck"), ("router wifi wi-fi wifi-signal", "wireless"), ("antenna satellite-dish radio-dish", "satellite-antenna"),
+    ("mailbox", "closed-mailbox-with-raised-flag"), ("mailman postman mail-carrier", "delivery-truck"), ("router wifi wi-fi wifi-signal", "wireless"), ("cell-tower radio-tower phone-tower mobile-tower transmitter antenna satellite-dish radio-dish", "satellite-antenna"),
     ("note", "memo"), ("voter", "person-raising-hand"), ("vote voting ballot ballot-box election", "ballot-box-with-ballot"), ("knife", "kitchen-knife"), ("fork cutlery", "fork-and-knife"),
     ("plate dish", "fork-and-knife-with-plate"), ("orange", "tangerine"), ("cake", "birthday-cake"), ("tap faucet", "potable-water"), ("glass glass-of-water water-glass", "tumbler-glass"),
     ("screw bolt nut", "nut-and-bolt"), ("saw", "carpentry-saw"), ("hat", "top-hat"), ("cap", "billed-cap"), ("shoe shoes", "running-shoe"), ("shirt", "t-shirt"), ("trousers pants", "jeans"), ("sign", "placard"),
@@ -140,6 +140,13 @@ def _last_word(words: list[str]) -> str | None:
     return _last_word(words[:-1]) if len(words) > 1 and words[-1] in _PARTS else None
 
 
+_ALSO = {"golden": "yellow", "amber": "orange", "violet": "purple", "lilac": "purple", "turquoise": "blue", "cyan": "blue", "navy": "blue", "silver": "grey", "silvery": "grey", "crimson": "red", "scarlet": "red", "beige": "brown",
+         "bluish": "blue", "reddish": "red", "yellowish": "yellow", "greenish": "green", "brownish": "brown"}
+# Drawings that have this colour already. Painted over, the Earth would lose its continents.
+_USUAL = {"globe-showing-europe-africa": "blue green", "full-moon": "white yellow", "sun": "yellow orange", "deciduous-tree": "green brown", "evergreen-tree": "green", "seedling": "green",
+          "leaf-fluttering-in-wind": "green", "droplet": "blue", "water-wave": "blue", "cloud": "white grey gray", "snowflake": "white blue", "ice": "white blue", "fire": "red orange yellow", "rock": "grey gray brown",
+          "mountain": "grey gray brown", "honey-pot": "yellow orange brown", "seed": "brown", "roots": "brown white", "light-beam": "yellow", "gear": "grey gray", "metal-ball": "grey gray", "factory": "grey gray", "banana": "yellow",
+          "carrot": "orange", "tangerine": "orange", "bread": "brown", "wood": "brown", "table": "brown", "coin": "yellow", "light-bulb": "yellow", "anatomical-heart": "red", "lungs": "pink", "brain": "pink", "bone": "white"}
 _NATURAL = {"honeycomb": "yellow", "hive": "yellow", "lava": "red", "magma": "red", "artery": "red", "arteries": "red", "vessel": "red", "vessels": "red", "vein": "blue", "veins": "blue"}
 COLOURS = ("red", "blue", "green", "yellow", "orange", "purple", "pink", "brown", "grey", "gray", "white", "black")
 
@@ -150,7 +157,8 @@ def colour_in(wish: str) -> str | None:
     name = drawing_for(wish) or ""
     if words == ["orange"]:  # the fruit
         return None
-    return next((w for w in words if w in COLOURS and w not in name), None) or next((_NATURAL[w] for w in words if w in _NATURAL), None)
+    words = [_ALSO.get(w, w) for w in words]
+    return next((w for w in words if w in COLOURS and w not in name and w not in _USUAL.get(name, "")), None) or next((_NATURAL[w] for w in words if w in _NATURAL), None)
 
 
 def is_shape(wish: str) -> bool:

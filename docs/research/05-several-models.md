@@ -50,7 +50,10 @@ Simple rules turned out to help more than another model:
 - A caption with a calculation shows that calculation. The app works out the result itself, so it is right.
 - Things labelled with a length, such as "5 cm" and "14 cm", are drawn in that proportion.
 - The last word says what a thing is. Before, a solar panel became a sun and a traffic light a car.
-- 39 drawings of our own for things that explanations need and no emoji shows.
+- The checker is told what moves, because a still picture cannot show it. Before, it turned down good plans.
+- The result of the last calculation is compared with the end of the video. One plan had the right calculation for ten
+  handshakes and then said five.
+- 41 drawings of our own for things that explanations need and no emoji shows.
 
 ## Speed
 

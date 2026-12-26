@@ -32,6 +32,7 @@ def _example() -> list[dict]:
 
 START = _example()
 _NUMBER = r"\d+(?:\.\d+)?"
+_DIRECTIONS = {"", "left", "right", "around", "round", "itself", "on its axis", "around itself", "clockwise", "counterclockwise", "around its axis", "to the right", "to the left"}  # the Earth turns, but into nothing
 _PLACES = {"left", "right", "middle", "center", "top", "bottom", "top left", "top right", "bottom left", "bottom right", "outside", "away", "up", "down", "screen", "stage"}
 
 
@@ -69,9 +70,13 @@ class Scene:
         after = [h for h in step["happens"] if h not in before]
         lines += [self._act(h) for h in before if h["does"] == "leaves"]
         for new in step["new"]:
-            if new["draw"] in self.chosen and not new["words"].strip():  # it only comes close, so people have to be told what it is
+            unclear = new["draw"] in self.chosen or is_shape(new["draw"]) and not _is_plain(new["name"])
+            if unclear and not new["words"].strip():  # it only comes close, or it is only a dot, so people have to be told what it is
                 new = {**new, "words": new["name"][:1].upper() + new["name"][1:]}
             words = "" if new["draw"] in self.cards else new["words"].strip()  # a card already says it
+            if part := _FRACTION.fullmatch(new["words"].strip()):
+                lines.append(f"s.add({new['name']!r}, equal_parts({part[2]}, filled={part[1]}), at={new['at']!r}, size='large', words={words!r})")
+                continue
             options = "".join(f", {key}={value!r}" for key, value in (("at", new["at"]), ("size", new["size"]), ("words", words)) if value)
             lines.append(f"s.add({new['name']!r}, {self._picture(new['draw'], new['words'] or new['name'])}{options}{f', count={new["count"]}' if new['count'] > 1 else ''})")
         if step["new"]:
@@ -93,7 +98,7 @@ class Scene:
         who, to, thing = repr(h["who"]), repr(h["to"]), h["with"].strip()
         return {"moves": f"s.move({who}, {to})", "flows": f"s.flow({who}, {to}{f', {thing!r}' if thing else ''})", "points": f"s.connect({who}, {to})",
                 "turns": f"s.turn({who}, {self._picture(h['to'])})", "connects": f"s.connect_all({who})", "grows": f"s.grow({who})", "shrinks": f"s.shrink({who})",
-                "glows": f"s.glow({who})", "shakes": f"s.shake({who})", "leaves": f"s.leave({who})"}[h["does"]]
+                "glows": f"s.glow({who})", "shakes": f"s.shake({who})", "spins": f"s.spin({who})", "leaves": f"s.leave({who})"}[h["does"]]
 
     @staticmethod
     def _chart(c: dict) -> str:
@@ -108,6 +113,14 @@ class Scene:
 
 
 _COORDINATES = re.compile(r"\(\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)\s*\)")
+
+
+_FRACTION = re.compile(r"(1?\d) ?/ ?([2-9]|1[0-6])")  # "3/4" is a circle with 3 of its 4 parts in colour
+
+
+def _is_plain(name: str) -> bool:
+    """A thing called "dot", "number 4" or "point a" needs no label that says so."""
+    return is_shape(name) or name.split()[0].lower() in _TOO_GENERAL or re.sub(r"[\d_ ]+$", "", name.lower()) in _TOO_GENERAL
 
 
 def _points_on_paper(steps: list[dict]) -> list[dict]:
@@ -174,6 +187,20 @@ def calculation(say: str) -> tuple[str, str] | None:
     return f"{left} {equal} {short}", signs[-1]
 
 
+def _keep_the_chart(steps: list[dict]) -> list[dict]:
+    """An arrow or a line that should only point at the chart would take its place, so it is left out and the chart stays."""
+    result, chart, dropped = [], False, set()
+    for step in steps:
+        if chart and step["new"] and not step["chart"] and all(is_shape(n["draw"]) for n in step["new"]):
+            dropped |= {n["name"].lower() for n in step["new"]}
+            step = {**step, "new": []}
+        if dropped:
+            step = {**step, "happens": [h for h in step["happens"] if not {h["who"].lower(), h["to"].lower()} & dropped]}
+        chart = bool(step["chart"]) or chart and not step["new"]
+        result.append(step)
+    return result
+
+
 def _show_calculations(steps: list[dict]) -> list[dict]:
     """A caption with a calculation is hard to follow while nothing on the stage has to do with it, so the calculation is written there."""
     result, graph, written, only_shapes = [], False, "", True
@@ -228,7 +255,7 @@ def _true_sizes(steps: list[dict]) -> list[dict]:
         new = []
         for n in step["new"]:
             name, count = n["name"].lower(), n["count"]
-            if count > 1 and not re.search(rf"\b({count}|{_COUNTS[count] if count < len(_COUNTS) else count})\b", said) and re.search(rf"\b(a|an|the|one|this) (\w+ )?{re.escape(name)}\b", said):
+            if count > 1 and name not in _TOO_GENERAL and not re.search(rf"\b({count}|{_COUNTS[count] if count < len(_COUNTS) else count})\b", said) and re.search(rf"\b(a|an|the|one|this) (\w+ )?{re.escape(name)}\b", said):
                 n = {**n, "count": 1}
             if (m := _LENGTH.match(n["words"].strip())) and (highest := same.get((n["draw"].lower(), m[2].lower()))):
                 n = {**n, "size": round(_BIGGEST * float(m[1]) / highest, 2)}
@@ -248,14 +275,16 @@ def named(thing: dict) -> str | None:
     return " ".join(filter(None, [colour_in(thing["draw"]), name]))
 
 
-_TOO_GENERAL = frozenset("box ball dot point line circle square group number answer sum result energy power light heat sound time day night water air".split())
+_TOO_GENERAL = frozenset("box ball dot point line circle square group number answer sum result energy power light heat sound time day night water air "
+                         "part parts piece item thing cold hot warm cool big small old new left right heavy first second third fast slow full empty".split())
 
 
 def _by_name(steps: list[dict], photos: dict[str, str]) -> list[dict]:
     """A short description that fits no drawing, or only a plain shape, is replaced by the name of the thing. A long one is for the artist."""
     def better(n: dict) -> dict:
         wish = n["draw"].lower()
-        if wish in photos or len(wish.split()) > 3 or is_known(wish) and not is_shape(wish):
+        plain = is_shape(wish) or "liquid" in wish  # honey is no "golden liquid" if there is a honey pot
+        if wish in photos or n["count"] > 1 or len(wish.split()) > 3 or is_known(wish) and not plain:
             return n
         return {**n, "draw": named(n) or n["draw"]}
     return [{**s, "new": [better(n) for n in s["new"]]} for s in steps]
@@ -276,12 +305,29 @@ def _each_of_them(step: dict, there: set[str]) -> dict:
     return {**step, "happens": acts}
 
 
+def _call(words: str, latest: dict[str, str]) -> str:
+    """ "left of tower" with the name that the tower really has."""
+    for name, now in latest.items():
+        if name != now and re.search(rf"\b{re.escape(name)}$", words.strip(), re.I):
+            return re.sub(rf"\b{re.escape(name)}$", now, words.strip(), flags=re.I)
+    return words
+
+
+def motion(step: dict) -> str:
+    """What moves in a step, in words, because a still picture cannot show it."""
+    said = {"flows": "{with} travel from {who} to {to}", "moves": "{who} moves to {to}", "points": "an arrow goes from {who} to {to}", "turns": "{who} turns into {to}", "spins": "{who} spins", "connects": "lines connect all {who}",
+            "grows": "{who} grows", "shrinks": "{who} shrinks", "leaves": "{who} leaves"}
+    return "; ".join(said[h["does"]].format(**{**h, "with": h["with"] or "dots"}) for h in step["happens"] if h["does"] in said)
+
+
 def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
     """Planners sometimes let something act that never came on the stage. Then it comes on by itself, right before.
     The user's own pictures are always there, because people added them on purpose."""
-    board = Storyboard(board.title, _show_calculations(_show_equal_parts(_true_sizes(_by_name(_points_on_paper(board.steps), photos or {})))), board.facts, board.seconds)
+    board = Storyboard(board.title, _show_calculations(_keep_the_chart(_show_equal_parts(_true_sizes(_by_name(_points_on_paper(board.steps), photos or {}))))), board.facts, board.seconds)
     there: set[str] = set()
     before: dict[str, dict] = {}  # everybody who has been on the stage
+    travelling: set[str] = set()  # what flies from one to another
+    latest: dict[str, str] = {}  # of two towers, "tower" is the one that came last
     steps = []
     drawn = {n["draw"].lower() for s in board.steps for n in s["new"]}
     if left_out := [name for name in photos or {} if name not in drawn]:
@@ -289,14 +335,24 @@ def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
         extra = [{"name": name, "draw": name, "at": "left", "size": "large", "words": "", "count": 1} for name in left_out]
         board = Storyboard(board.title, [{**first, "new": [n for n in first["new"] if n["name"].lower() not in left_out] + extra}, *board.steps[1:]], board.facts, board.seconds)
     for step in board.steps:
-        new = []
+        new, back = [], []
         for n in step["new"]:
             name, number = n["name"].lower(), 2
+            if name in there & before.keys() and name not in {m["name"] for m in new} and all(before[name][k] == n[k] for k in ("draw", "words", "count")):
+                back.append({"who": name, "does": "moves", "to": n["at"], "with": ""})  # the same bee again, now at the hive
+                continue
             while name in there:  # molecules in the water and molecules in the ice are two things
                 name, number = f'{n["name"].lower()} {number}', number + 1
             there.add(name)
-            new.append(before.setdefault(name, {**n, "name": name}))
-        step = _each_of_them(step, there)
+            new.append(before.setdefault(name, {**n, "name": name, "at": _call(n["at"], latest)}))
+        latest = {name: now for name, now in latest.items() if now in there}
+        came = [n["name"].lower() for n in step["new"]]
+        latest.update({name: new_name for name in set(came) if came.count(name) == 1 and (new_name := next((n["name"] for n in new if re.fullmatch(rf"{re.escape(name)}( \d+)?", n["name"])), None))})
+        step = {**step, "happens": [{**h, **{key: _call(h[key], latest) for key in ("who", "to")}} for h in step["happens"]]}
+        step = {**step, "happens": [{**h, "does": "spins", "to": ""} if h["does"] == "turns" and (h["to"].lower().strip() in _DIRECTIONS or h["to"].lower() == h["who"].lower()) else h for h in step["happens"]]}
+        step = _each_of_them({**step, "happens": [*back, *step["happens"]]}, there)
+        travelling |= {h["with"].lower().strip() for h in step["happens"]} - {""}
+        step = {**step, "happens": [h for h in step["happens"] if h["who"].lower() in there or h["who"].lower().strip() not in travelling]}  # rays that fly from the Sun are no thing of their own
         for h in step["happens"]:
             if h["does"] == "leaves":  # nobody comes only to go
                 continue
@@ -309,7 +365,7 @@ def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
             if h["does"] == "turns" and h["to"]:
                 there.add(h["to"].lower())
         arrived = {n["name"] for n in new}
-        acts = [{**h, "does": "leaves", "to": ""} if h["does"] == "turns" and h["to"].lower() in there and h["to"].lower() != h["who"].lower() else h  # the rainbow is there already
+        acts = [{**h, "does": "leaves", "to": ""} if h["does"] == "turns" and h["to"].lower() in there & before.keys() and h["to"].lower() != h["who"].lower() else h  # the rainbow is there already
                 for h in step["happens"] if h["does"] != "leaves" or h["who"].lower() not in arrived]
         gone = {h["who"].lower() for h in acts if h["does"] == "leaves"}
         if gone and not new and not step["chart"] and not there - gone:  # an empty stage explains nothing, so the last ones stay

@@ -2,7 +2,8 @@ You check short explainer videos before people see them. You get the question, t
 order, and the caption that people read below each picture. The captions are not in the pictures.
 
 Some pictures have two halves, next to each other or one above the other. The first half is earlier, the second later.
-That is how you see movement: things that moved, appeared or left.
+That is how you see what moved, appeared or left. A row of small things between two others means that they travel from one
+to the other. "Movement in the video" says what moves. It really happens, so never complain that it is missing.
 
 For every picture, first write what you really see, in a few words. Do not guess what was meant.
 Then answer two questions:

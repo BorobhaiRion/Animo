@@ -9,7 +9,7 @@ Last updated on 26 December 2026. The [build plan](plan.md) lists all stages.
 - **Thorough:** a planner writes facts and a play for a stage, a layout program finds the places, and a checker looks at
   every picture. A wrong step is planned again, and a plan nobody understands is replaced. See [architecture](architecture.md).
 - **Fast:** one model writes the whole scene in one go, as before.
-- Any topic: about 1,300 colour drawings, 39 of our own such as a solar panel, scenery, shapes, charts, graphs and
+- Any topic: about 1,300 colour drawings, 41 of our own such as a solar panel, scenery, shapes, charts, graphs and
   formulas. What has no drawing gets the closest one with a label, a new drawing, or a card with its name.
 - Captions with a calculation show it, points with coordinates become a graph, and lengths are drawn in proportion. The
   app does this itself, so it is right even if the model is not.
@@ -45,7 +45,11 @@ Last updated on 26 December 2026. The [build plan](plan.md) lists all stages.
 
 ## Known limits
 
-- Topics without a similar recipe often look weak, even if every check passes. "Why is the sky blue?" is an example.
+- **The small planner does not know everything.** It put the new moon on the wrong side of the Earth, for example. No
+  check on this PC notices that, because the checker is the same model. Watch a video before you share it.
+- Thorough takes 2 to 5 minutes on the test laptop. Most of it is planning (40 to 120 seconds) and looking (30 to 100).
+- The coding model rarely manages a drawing that people recognise. Usually a ready drawing or a card with the name is used.
+- In Fast, topics without a similar recipe often look weak, even if every check passes.
 - The automatic checks find layout problems, unreadable words, movements that go nowhere, videos with only words and
   scenes about something else. They cannot tell whether a topic is explained well.
 - The fact check only covers what can be calculated. General knowledge is not checked. Letting the 8B model check its own
@@ -68,6 +72,7 @@ Judged by looking at frames: facts correct, easy to read, matches the prompt.
 | 2, after the first fixes | 10 of 17 | 6 of 8 familiar prompts in the first round, but only 1 of 4 new ones |
 | 3, with pictures of people and a simple storyboard as fallback | 13 of 27 | 9 of 15 for prompts that failed before, 4 of 12 for new ones |
 | 4, with the fact check and ready-made parts | 20 of 42 | 10 of 15 for the five worst prompts of run 3, which had 3 of 15 then. 10 of 27 for nine new ones |
+| 5, one model (Fast), nine new everyday questions | 1 of 27 | It mostly runs without errors, but explains badly. This led to the team and the stage |
 
 The target is 80 percent for new prompts. **It is not reached.** Run 4 in detail, every prompt made three times:
 
@@ -100,8 +105,8 @@ stick figures. The nine prompts are not new any more, so the next fair test need
 
 ## Next
 
-1. Write new prompts, then measure whether the colour drawings help. Then parts for geometry that is cut and moved, and for
-   the Sun, the Earth and the Moon.
+1. Try a planner that knows more, for PCs with 16 GB of memory. Then parts for geometry that is cut and moved, and for the
+   Sun, the Earth and the Moon.
 2. Windows sandbox for model-written code.
 3. Try the model download over the internet, the folder window and "Open project" in the app.
 4. Tauri window and installer. Rust has to be installed first, ask before doing that.

@@ -20,12 +20,13 @@ def _schema(pictures: int) -> dict:
                            "answers": {"type": "boolean"}, "problem": {"type": "string", "maxLength": 240}}}
 
 
-def review(model: LocalModel, prompt: str, stills: list[tuple[Path, str]], cancel: Cancel | None = None) -> dict | None:
-    """``stills`` are pictures of the video with their captions. None if the answer is unusable."""
+def review(model: LocalModel, prompt: str, stills: list[tuple[Path, str]], cancel: Cancel | None = None, motions: list[str] | None = None) -> dict | None:
+    """``stills`` are pictures of the video with their captions, ``motions`` say what moves in each. None if the answer is unusable."""
     content: list[dict] = [{"type": "text", "text": f"Question: {prompt}"}]
     for number, (picture, caption) in enumerate(stills, 1):
         data = base64.b64encode(picture.read_bytes()).decode()
-        content += [{"type": "text", "text": f'Picture {number}, caption: "{caption}"'},
+        moves = motions[number - 1] if motions and len(motions) == len(stills) else ""
+        content += [{"type": "text", "text": f'Picture {number}, caption: "{caption}"' + (f"\nMovement in the video: {moves}" if moves else "")},
                     {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{data}"}}]
     messages = [{"role": "system", "content": (ROOT / "prompts/reviewer/system.md").read_text("utf-8").strip()}, {"role": "user", "content": content}]
     reply = model.chat(messages, temperature=0, max_tokens=700, schema=_schema(len(stills)), cancel=cancel)
