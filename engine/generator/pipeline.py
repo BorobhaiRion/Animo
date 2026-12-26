@@ -21,7 +21,7 @@ from .hints import hint_for
 from .llm import DATA, ROOT, RUNTIME, LocalModel
 from .mend import mend
 from .models import ModelError
-from .process import Cancel, Child
+from .process import Cancel, Child, is_running
 from .texts import correct_numbers
 
 ENGINE = ROOT / "engine"
@@ -119,9 +119,10 @@ class _Bench:
     def start(self, program: str = "from worker.run import wait; wait()") -> tuple[Child, Path, object]:
         from .sandbox import SandboxError
 
-        for old in BOXES.glob("*"):  # of a worker that was never used
-            _throw_away(old)
-        box = BOXES / uuid.uuid4().hex[:12]
+        for old in BOXES.glob("*"):  # left behind when the app was closed. A box of a running app may be in use at any moment
+            if not is_running(old.name.removeprefix("old-").partition("-")[0]):
+                _throw_away(old)
+        box = BOXES / f"{os.getpid()}-{uuid.uuid4().hex[:12]}"
         box.mkdir(parents=True)
         out = (box / "worker.log").open("w", encoding="utf-8")
         system = os.environ.get("SystemRoot", "")
@@ -148,6 +149,9 @@ class _Bench:
             spare, self._spare = self._spare, None
             if spare and spare[0].poll() is None:
                 return spare
+            if spare:  # it ended while it was waiting
+                self.stop(spare)
+                _throw_away(spare[1])
             return self.start()
 
     def prepare(self) -> None:

@@ -47,8 +47,12 @@ def test_its_own_folder_and_the_kit_work():
     assert said.strip() == "ESCAPED"
 
 
-@pytest.mark.parametrize("path", [ROOT / "README.md", DATA / "app/settings.json", Path.home() / "NTUSER.DAT"])
-def test_personal_files_cannot_be_read(path):
+@pytest.mark.parametrize("path", [ROOT / "README.md", DATA / "app/a test.json", Path.home() / "NTUSER.DAT"])
+def test_personal_files_cannot_be_read(path, request):
+    if path.parent == DATA / "app":  # where the settings are, which a new copy of the app does not have yet
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{}")
+        request.addfinalizer(path.unlink)
     assert "stopped PermissionError" in inside(f"open({str(path)!r}, 'rb').read()")
 
 
@@ -138,3 +142,23 @@ def test_two_scenes_at_once_do_not_disturb_each_other(tmp_path):
         for worker in (first, second):
             pipeline._bench.stop(worker)
             pipeline._throw_away(worker[1])
+
+
+def test_only_what_a_closed_app_left_behind_is_thrown_away():
+    """A second app must not touch a box that the first one is about to use."""
+    ended = subprocess.Popen([sys.executable, "-c", ""])
+    ended.wait()
+    left, mine, older = (pipeline.BOXES / name for name in (f"{ended.pid}-left", f"{os.getpid()}-mine", "0a1b2c-old"))
+    del ended  # Windows keeps the number for as long as someone holds on to the program
+    for box in (left, mine, older):
+        box.mkdir(parents=True)
+    try:
+        inside("print(1)")
+        assert mine.exists() and not left.exists() and not older.exists()
+    finally:
+        pipeline._throw_away(mine)
+
+
+def test_it_starts_when_windows_has_lost_or_never_had_the_entry():
+    sandbox.forget()
+    assert inside("print(1)").split() == ["1", "ESCAPED"]

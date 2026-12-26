@@ -10,7 +10,9 @@ from __future__ import annotations
 import ctypes
 import msvcrt
 import os
+import random
 import subprocess
+import time
 from ctypes import wintypes
 from pathlib import Path
 
@@ -18,6 +20,7 @@ NAME = "ManimClaw.Scene"
 EVERY_APP = "S-1-15-2-1"  # Windows: "all application packages"
 _SUSPENDED, _UNICODE_ENV, _EXTENDED, _NO_WINDOW = 0x4, 0x400, 0x80000, 0x08000000
 _HANDLE_LIST, _SECURITY = 0x20002, 0x20009
+_NOT_FOUND = 2
 
 
 class SandboxError(RuntimeError):
@@ -98,10 +101,16 @@ def may_read(folder: Path) -> None:
 
 def _identity() -> _P:
     sid = _P()
-    if _profiles.CreateAppContainerProfile(NAME, "Manim-Claw scenes", "Keeps scenes away from your files and the internet", None, 0, ctypes.byref(sid)):
-        if _profiles.DeriveAppContainerSidFromAppContainerName(NAME, ctypes.byref(sid)):  # it is there already
-            raise SandboxError("Windows gave the program no identity.")
+    if _profiles.DeriveAppContainerSidFromAppContainerName(NAME, ctypes.byref(sid)):
+        raise SandboxError("Windows gave the program no identity.")
     return sid
+
+
+def _register() -> None:
+    """Make the entry in Windows. Only when it is missing: if two programs do this at once, Windows can remove it again."""
+    sid = _P()
+    if not _profiles.CreateAppContainerProfile(NAME, "Manim-Claw scenes", "Keeps scenes away from your files and the internet", None, 0, ctypes.byref(sid)):
+        _security.FreeSid(sid)
 
 
 def forget() -> None:
@@ -140,8 +149,14 @@ class LockedProcess:
                              attributes=ctypes.addressof(attributes))
             block = ctypes.create_unicode_buffer("".join(f"{k}={v}\0" for k, v in sorted(env.items(), key=lambda p: p[0].upper())) + "\0")
             info = _Info()
-            _must(_kernel.CreateProcessW(command[0], ctypes.create_unicode_buffer(subprocess.list2cmdline(command)), None, None, True,
-                                         _SUSPENDED | _UNICODE_ENV | _EXTENDED | _NO_WINDOW, block, str(folder), ctypes.byref(start), ctypes.byref(info)), "start")
+            for pause in (0.05, 0.1, 0.2, 0.4, 0.8, 0):
+                started = _kernel.CreateProcessW(command[0], ctypes.create_unicode_buffer(subprocess.list2cmdline(command)), None, None, True,
+                                                 _SUSPENDED | _UNICODE_ENV | _EXTENDED | _NO_WINDOW, block, str(folder), ctypes.byref(start), ctypes.byref(info))
+                if started or ctypes.get_last_error() != _NOT_FOUND or not pause:
+                    break
+                _register()  # the first start on this PC, or the entry is gone
+                time.sleep(pause * random.random())  # so that two programs do not stay in step
+            _must(started, "start")
             self._handle, self._thread, self.pid = info.process, info.thread, info.pid
             for handle in handles:
                 os.set_handle_inheritable(handle, False)

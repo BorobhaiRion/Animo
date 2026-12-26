@@ -58,6 +58,23 @@ class _ExtendedLimits(ctypes.Structure):
 _ONE_PROCESS, _JOB_MEMORY, _KILL_ON_CLOSE = 0x8, 0x200, 0x2000
 
 
+def is_running(pid: str) -> bool:
+    """Whether a program with this number is running. Anything that is no number is not."""
+    if not pid.isdecimal():
+        return False
+    if sys.platform != "win32":
+        return Path("/proc", pid).exists()
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    handle = kernel.OpenProcess(0x100000, False, int(pid) & 0xFFFFFFFF)  # only to wait for it
+    if not handle:
+        return ctypes.get_last_error() == 5  # it is there, but belongs to someone else
+    try:
+        return kernel.WaitForSingleObject(wintypes.HANDLE(handle), 0) != 0
+    finally:
+        kernel.CloseHandle(wintypes.HANDLE(handle))
+
+
 class Child:
     """A process in a Windows job object.
 
