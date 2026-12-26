@@ -60,7 +60,7 @@ _SAME = {word: name for words, name in (
     ("ruler", "straight-ruler"), ("h2o", "water-molecule"), ("co2 carbon", "carbon-dioxide"), ("o2", "oxygen"), ("h2", "hydrogen"), ("tank reservoir", "water-tank"),
     ("windmill turbine wind-farm", "wind-turbine"), ("solar-cell", "solar-panel"), ("lever", "seesaw"), ("slope inclined-plane", "ramp"), ("fridge freezer", "refrigerator"), ("spade", "shovel"), ("desk", "table"),
     ("coil", "spring"), ("wave sound-wave light-wave radio-wave vibration", "sine-wave"), ("ocean-wave sea-wave", "water-wave"), ("metal-ball heavy-ball steel-ball iron-ball bowling-ball cannonball", "metal-ball"),
-    ("root plant-roots tree-roots", "roots"), ("light-ray white-light white-beam beam-of-light ray-of-light beam ray sunbeam laser laser-beam", "light-beam"), ("stem stalk shoot sapling", "seedling"), ("branch twig", "herb"), ("tectonic-plate crust rock-layer slab", "rock-slab"), ("sugar-cube glucose", "sugar"), ("solar-energy solar-power", "sun"), ("piggy-bank savings", "money-bag"),
+    ("root plant-roots tree-roots", "roots"), ("wing airplane-wing plane-wing aircraft-wing aerofoil", "airfoil"), ("bird-wing", "wing"), ("light-ray white-light white-beam beam-of-light ray-of-light beam ray sunbeam laser laser-beam", "light-beam"), ("stem stalk shoot sapling", "seedling"), ("branch twig", "herb"), ("tectonic-plate crust rock-layer slab", "rock-slab"), ("sugar-cube glucose", "sugar"), ("solar-energy solar-power", "sun"), ("piggy-bank savings", "money-bag"),
     ("children kids kid", "child"), ("swimmer", "person-swimming"), ("skater", "ice-skate"), ("baker chef", "cook"), ("soldier", "guard"), ("loaf", "bread"), ("teeth", "tooth"), ("chick", "baby-chick"), ("honey", "honey-pot"),
     ("fisherman", "fishing-pole"), ("hacker programmer", "technologist"), ("plankton", "microbe"), ("bakery", "convenience-store"), ("trunk", "tree-trunk"), ("plastic-pellets pellets flakes granules", "plastic-chips"), ("traffic-light traffic-lights stoplight", "traffic-signal"), ("fire-truck", "fire-engine"), ("tennis-ball", "tennis"), ("bag-of-money", "money-bag"), ("bottle-of-milk milk-bottle", "glass-of-milk"),
 ) for word in words.split()}
@@ -100,7 +100,7 @@ def find(word: str, exact: bool = False) -> str | None:
 
 
 _SPECIAL = re.compile(r"\b(cuts?|section|cross|inside|through|with|showing|between|diagram|layers?|half|split)\b")
-SHAPES = ("pentagon", "hexagon", "octagon", "honeycomb", "hive", "string", "artery", "arteries", "vein", "vessel", "circle", "ball", "dot", "square", "box", "rectangle", "triangle", "ellipse", "oval", "pool", "line", "ring", "pipe", "tube", "hose", "wire", "cable", "rope", "stick", "wall", "arrow")
+SHAPES = ("blob", "lump", "pentagon", "hexagon", "octagon", "honeycomb", "hive", "string", "artery", "arteries", "vein", "vessel", "circle", "ball", "dot", "square", "box", "rectangle", "triangle", "ellipse", "oval", "pool", "line", "ring", "pipe", "tube", "hose", "wire", "cable", "rope", "stick", "wall", "arrow")
 _VAGUE = frozenset("orange light up down right wrong no yes ok done stop time day night why question picture photo text user day-planner find search run walk "
                    "power sound card box paper letter goal finish wood window cell small big large tiny huge simple new old open closed one two three".split())
 
@@ -162,8 +162,8 @@ def colour_in(wish: str) -> str | None:
 
 
 def is_shape(wish: str) -> bool:
-    """ "red circle" is a shape and needs no drawing."""
-    words = re.findall(r"[a-z]+", str(wish).lower())
+    """ "red circle" is a shape and needs no drawing, and so is "red arrow pointing up"."""
+    words = [w for w in re.findall(r"[a-z]+", str(wish).lower()) if w not in ("pointing", "to", "the", "up", "down", "left", "right", "upwards", "downwards")]
     return len(words) <= 3 and any(re.sub(r"s$", "", w) in SHAPES for w in words)
 
 

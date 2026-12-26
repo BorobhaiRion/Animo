@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
-from clawkit_words import colour_in, drawing_for, is_known, is_shape
+from clawkit_words import colour_in, drawing_for, find, is_known, is_shape
 
 from .llm import ROOT
 from .planner import Storyboard
@@ -279,10 +279,25 @@ _TOO_GENERAL = frozenset("box ball dot point line circle square group number ans
                          "part parts piece item thing cold hot warm cool big small old new left right heavy first second third fast slow full empty".split())
 
 
+_KINDS = frozenset("planet person man woman animal vehicle machine building object thing food drink plant tool device".split())
+
+
 def _by_name(steps: list[dict], photos: dict[str, str]) -> list[dict]:
     """A short description that fits no drawing, or only a plain shape, is replaced by the name of the thing. A long one is for the artist."""
+    known: dict[str, str] = {}  # what a label has said about a description before
+
     def better(n: dict) -> dict:
         wish = n["draw"].lower()
+        if wish in known:
+            return {**n, "draw": known[wish]}
+        label = n["words"].lower().strip()
+        if wish not in photos and len(label.split()) > 1 and find(label, exact=True) and wish.split()[-1:] == label.split()[-1:]:
+            known[wish] = label
+            return {**n, "draw": label}  # a grey plate called "Tectonic plate" is none to eat from
+        if n["count"] > 1 and drawing_for(wish) == "wind-face":  # a crowd of blowing faces is no air
+            return {**n, "draw": f"{colour_in(wish) or 'blue'} dot"}
+        if wish not in photos and wish.split()[-1:] and wish.split()[-1] in _KINDS and wish.split()[-1] not in n["name"].lower() and named(n):
+            return {**n, "draw": named(n)}  # the Earth is not any planet, and a farmer not any person
         plain = is_shape(wish) or "liquid" in wish  # honey is no "golden liquid" if there is a honey pot
         if wish in photos or n["count"] > 1 or len(wish.split()) > 3 or is_known(wish) and not plain:
             return n
@@ -376,6 +391,15 @@ def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
             there.clear()
         steps.append({**step, "new": new, "happens": acts})
     return Storyboard(board.title, steps, board.facts, board.seconds)
+
+
+def reworded(board: dict, words: dict[str, str]) -> dict:
+    """The plan after the user has changed words in the video, so that a later change starts from them."""
+    def new(value):
+        if isinstance(value, dict):
+            return {k: new(v) if k not in ("name", "who", "draw", "at") else v for k, v in value.items()}
+        return [new(v) for v in value] if isinstance(value, list) else words.get(value, value) if isinstance(value, str) else value
+    return new(board)
 
 
 def wishes(board: Storyboard, is_known: Callable[[str], bool]) -> list[str]:

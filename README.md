@@ -3,12 +3,13 @@
 Type an idea, get a Manim animation. Everything runs on your own PC: no account, no cloud, no coding.
 
 > **Status: early development.** The app works on Windows and opens in its own window. There is no installer yet.
+> In our last test, 9 of 15 videos were good. Always check the facts before you share a video.
 > See [docs/status.md](docs/status.md).
 > Manim-Claw is an independent project. It is not made or endorsed by the Manim Community.
 
 | Start with an idea | Get a video, then ask for changes |
 |---|---|
-| ![Start screen with a message box and three example videos](docs/images/start.jpg) | ![A conversation with a finished video about a sunflower](docs/images/conversation.jpg) |
+| ![Start screen with a message box and three example videos](docs/images/start.jpg) | ![A video about vaccines after the request to make the virus red and bigger](docs/images/conversation.jpg) |
 
 ## How it works
 

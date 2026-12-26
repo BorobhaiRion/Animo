@@ -80,6 +80,20 @@ def plan(model, prompt: str, shape: str = "16:9", seconds: int = 20, seed: int =
     return Storyboard(data["title"], [_complete(s) for s in data["steps"]], data["facts"], round(reply.seconds, 1))
 
 
+def change(model, board: Storyboard, wish: str, prompt: str, shape: str, seed: int = 0, cancel: Cancel | None = None) -> Storyboard | None:
+    """The same plan with what the user wants to be different. Most of it stays, so the model is quick: it repeats what it reads."""
+    answer = {"facts": board.facts, "title": board.title, "steps": [_short(s) for s in board.steps]}
+    messages = [*START, {"role": "user", "content": f"{prompt} ({shape} video)"}, {"role": "assistant", "content": json.dumps(answer, ensure_ascii=False)},
+                {"role": "user", "content": f"The user has seen the video and wants this change: {wish}\n\nWrite the whole plan again with this change. A colour belongs into \"draw\", for example \"red virus\". "
+                                            "Keep everything else word for word."}]
+    reply = model.chat(messages, seed=seed, temperature=0.2, max_tokens=1500, schema=SCHEMA, cancel=cancel)
+    try:
+        data = json.loads(reply.text)
+    except json.JSONDecodeError:
+        return None
+    return Storyboard(data["title"], [_complete(s) for s in data["steps"]], data["facts"], round(reply.seconds, 1))
+
+
 def correct(model, board: Storyboard, number: int, seen: str, problem: str, prompt: str, shape: str, seed: int = 0, cancel: Cancel | None = None) -> dict | None:
     """One step again, because the checker saw a mistake in it."""
     answer = {"facts": board.facts, "title": board.title, "steps": [_short(s) for s in board.steps]}

@@ -16,10 +16,11 @@ class Room:
         self.space = space or memory_gb() * 2**30 * 0.4
         self._inside: dict[tuple, LocalModel] = {}  # the one used last is at the end
 
-    def enter(self, model_id: str, eyes: bool = False, instructions: list[dict] | None = None, on_load: Callable[[], None] = lambda: None) -> LocalModel:
+    def enter(self, model_id: str, eyes: bool = False, instructions: list[dict] | None = None, on_load: Callable[[bool], None] = lambda begins: None) -> LocalModel:
         """The model, ready to talk. Others leave if there is not enough space for all.
 
-        ``instructions`` only matter when it has to be loaded: then it remembers them from last time.
+        ``instructions`` only matter when it has to be loaded: then it remembers them from last time. ``on_load`` is called
+        with True before a model is loaded, and with False when it is ready.
         """
         key = (model_id, eyes)
         model = self._inside.pop(key, None)
@@ -29,9 +30,10 @@ class Room:
         new = LocalModel(model_id, eyes=eyes, instructions=instructions)
         while self._inside and sum(map(_size, self._inside.values())) + _size(new) > self.space:
             self.leave(next(iter(self._inside)))
-        on_load()
+        on_load(True)
         _wait_for_memory(_size(new))
         self._inside[key] = new.__enter__()
+        on_load(False)
         return new
 
     def leave(self, key: tuple) -> None:

@@ -91,6 +91,7 @@ class Result:
     said: list = field(default_factory=list)  # every sentence with its start time in the finished video
     duration: float = 0
     note: str | None = None  # something the user should know about a video that did work
+    board: dict | None = None  # the plan of the team, so that it can be changed later
 
     def to_json(self) -> dict:
         data = asdict(self)

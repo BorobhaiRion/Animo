@@ -9,14 +9,15 @@ Last updated on 26 December 2026. The [build plan](plan.md) lists all stages.
 - **Thorough:** a planner writes facts and a play for a stage, a layout program finds the places, and a checker looks at
   every picture. A wrong step is planned again, and a plan nobody understands is replaced. See [architecture](architecture.md).
 - **Fast:** one model writes the whole scene in one go, as before.
-- Any topic: about 1,300 colour drawings, 41 of our own such as a solar panel, scenery, shapes, charts, graphs and
+- Any topic: about 1,300 colour drawings, 42 of our own such as a solar panel, scenery, shapes, charts, graphs and
   formulas. What has no drawing gets the closest one with a label, a new drawing, or a card with its name.
 - Captions with a calculation show it, points with coordinates become a graph, and lengths are drawn in proportion. The
   app does this itself, so it is right even if the model is not.
 - Any video ratio from 1:2.4 to 2.4:1. Low, medium and high quality, and 1440p and 4K afterwards.
 - Captions take their numbers from the pictures, and a check compares sums, percentages, growth, crossings and counts.
 - A caption leaves together with its picture, so a new picture never stands under the sentence before.
-- Changing words, ratio, style or voice without any model. Asking for a change, trying again, stopping, older versions.
+- Changing words, ratio, style or voice without any model. Trying again, stopping, older versions.
+- Asking for a change in plain words, such as "make the virus red and bigger". It took 90 seconds on the test laptop.
 - Several ideas can wait in a line. A progress bar uses the times this PC really needs.
 - Projects are folders the user places. Finished videos go into `output`. The app never deletes them.
 - Videos that speak, with 15 voices in 6 languages, offline. The voice is a separate download of 127 MB.
@@ -73,8 +74,28 @@ Judged by looking at frames: facts correct, easy to read, matches the prompt.
 | 3, with pictures of people and a simple storyboard as fallback | 13 of 27 | 9 of 15 for prompts that failed before, 4 of 12 for new ones |
 | 4, with the fact check and ready-made parts | 20 of 42 | 10 of 15 for the five worst prompts of run 3, which had 3 of 15 then. 10 of 27 for nine new ones |
 | 5, one model (Fast), nine new everyday questions | 1 of 27 | It mostly runs without errors, but explains badly. This led to the team and the stage |
+| 6, the team (Thorough), each once | 9 of 15 | 3 of 6 new questions that nobody had tried before. 6 of the 9 questions of run 5, but those were also used to improve the rules |
 
-The target is 80 percent for new prompts. **It is not reached.** Run 4 in detail, every prompt made three times:
+The target is 80 percent for new prompts. **It is not reached.** Fifteen videos are also too few for an exact number.
+
+Run 6 in detail. A video took 1.5 to 5.5 minutes on the test laptop, usually about 2:
+
+| Question | Good | What went wrong, and what was changed afterwards |
+|---|---|---|
+| Soap, compound interest, Wi-Fi | yes | |
+| Why a plane stays in the air | no | A bird's wing on a plane. There is a wing of our own now |
+| What causes an earthquake | no | Tectonic plates drawn as dinner plates. The label decides now |
+| How long light takes to the Earth | no | Saturn instead of the Earth. The name decides now |
+| Slope, handshakes, plant, ice, recycling, average | yes | |
+| What a bank does | no | A person stood on top of the bank. Who is beside something inside a building stands outside now |
+| How the heart pumps | no | Labels ran over each other. Those without room are left out now |
+| How a volcano erupts | no | The arrow for the pressure pointed sideways. Arrows follow the plan now |
+
+The plans of the six weak videos were played again with these changes, and the mistakes were gone. That is no new
+measurement: other questions will show other mistakes. Two earlier rounds with six new questions each, in the same night,
+gave 1 of 6 both times, and each led to about ten general rules.
+
+Run 4 in detail, every prompt made three times:
 
 | New prompt | Good | What went wrong |
 |---|---|---|
@@ -99,9 +120,7 @@ The target is 80 percent for new prompts. **It is not reached.** Run 4 in detail
 - **Ready-made parts decide.** New prompts that could use one: 8 good videos of 12. The others: 2 of 15.
 - **Facts that can be calculated are now mostly right.** What remains are drawings the model has to invent.
 
-Changed after run 4, and not measured yet: colour drawings, checks for the biggest and smallest part, the outer shell of an
-atom, supply and demand and half-shown pictures. Simple sums are corrected without the model, and animals can no longer be
-stick figures. The nine prompts are not new any more, so the next fair test needs new ones.
+The next fair test needs new questions again, more of them, and people who did not build the app as judges.
 
 ## Next
 

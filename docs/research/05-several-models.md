@@ -43,6 +43,7 @@ What we took from this:
 | The checker sees pictures with their captions | Changed. It read the caption and said it saw that. Loose shapes under "a plastic bottle with a blue cap" were "a plastic bottle with a blue cap" to it |
 | The checker sees pictures without any words | Kept. It then rejected all 6 bad drawings and accepted the good one |
 | Telling the checker what a drawing should be, then asking if it is recognisable | Changed. It agreed too easily. Now it first says what it sees, and that is compared afterwards |
+| The coding model changes a finished scene | Changed. Asked to make the viruses red, it gave the same code back. Now the planner changes its plan |
 
 Simple rules turned out to help more than another model:
 
@@ -53,7 +54,7 @@ Simple rules turned out to help more than another model:
 - The checker is told what moves, because a still picture cannot show it. Before, it turned down good plans.
 - The result of the last calculation is compared with the end of the video. One plan had the right calculation for ten
   handshakes and then said five.
-- 41 drawings of our own for things that explanations need and no emoji shows.
+- 42 drawings of our own for things that explanations need and no emoji shows.
 
 ## Speed
 
@@ -77,7 +78,16 @@ Simple rules turned out to help more than another model:
 | Over 3 seconds: a bar or text that reassures. One indicator, not several | [Fluent](https://fluent2.microsoft.design/wait-ux) | One bar below one frame |
 | Past tense when something is finished | same | "Video saved" |
 
+## Result
+
+One model alone made 1 good video of 27 for nine new everyday questions. The team made 3 of 6 for new questions and 6 of 9
+for the same nine, which had also been used to improve it. Details are in the [status](../status.md).
+
+What still goes wrong is mostly knowledge and choice of pictures, not code: the new moon on the wrong side, or an example
+that explains little. The checker is the same small model, so it does not notice wrong facts.
+
 ## Needs a decision
 
 - A draft model for more speed (about 0.5 GB download).
-- A larger planner such as Qwen3.5 9B (about 5.5 GB). The 4B planner still makes some factual mistakes.
+- A larger planner such as Qwen3.5 9B (about 5.5 GB). This is the most promising next step, because the 4B planner still
+  makes factual mistakes, and every rule we add only helps with the drawing.

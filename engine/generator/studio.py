@@ -28,7 +28,7 @@ from pathlib import Path
 
 from clawkit_shapes import check_shape
 
-from . import files, models, planner, team, voice
+from . import director, files, models, planner, team, voice
 from .llm import DATA, LocalModel
 from .pipeline import add_voice, make_video, run_worker, write_plan
 from .process import Cancel, Cancelled
@@ -305,7 +305,7 @@ class Studio:
         return models.is_installed(models.find(team.HELPER))
 
     def _ready_model(self) -> LocalModel:
-        return self._room.enter(self.settings()["model"], on_load=lambda: self._stage("Getting the AI ready"))
+        return self._room.enter(self.settings()["model"], on_load=self._loading)
 
     # -- making videos -----------------------------------------------------------------
 
@@ -393,6 +393,8 @@ class Studio:
                 raise UserError("Nothing was changed.")
             version["request"] = "Change the words"
             version["code"] = replace_texts(words, changes)
+            if source.get("made"):
+                version["made"] = director.reworded(source["made"], {t["text"]: changes[t["id"]] for t in list_texts(words) if t["id"] in changes})
         else:
             raise UserError("Unknown action.")
         if kind in ("retry", "change"):
@@ -400,6 +402,7 @@ class Studio:
         self._check_look(version.get("style") or project.get("style") or "night", version.get("voice") or "")
         if kind in REDRAWN:
             version["plan"] = source["plan"]
+            version.setdefault("made", source.get("made"))
         self._start(project, version)
 
     @staticmethod
@@ -521,7 +524,21 @@ class Studio:
         if self._job:
             self._job["stage"] = text
 
+    def _loading(self, begins: bool) -> None:
+        """Loading a model comes in between, so the step before is shown again when it is ready."""
+        if self._job and begins:
+            self._job["after"] = self._job["stage"]
+            self._stage("Getting the AI ready")
+        elif self._job:
+            self._stage(self._job.pop("after", "Planning the video"))
+
+    def _whole_plan(self, lines: list[str]) -> None:
+        """A new or corrected storyboard takes the place of the one before."""
+        if self._job:
+            self._job["plan"] = lines
+
     def _plan(self, lines: list[str]) -> None:
+        """The storyboard while it is being written."""
         if self._job and len(lines) > len(self._job["plan"]):
             self._job["plan"] = lines
 
@@ -565,9 +582,11 @@ class Studio:
             except Exception:  # noqa: BLE001 - whatever went wrong in the team, there is still the other way
                 traceback.print_exc()
             version["mode"] = "fast"  # a simple way that works is better than none
+        base = next((v for v in project["versions"] if v["id"] == version["base"]), None) if version["kind"] == "change" else None
+        if base and base.get("made") and self._has_helper() and self._change_with_team(project, version, base, out, cancel):
+            return
         model = self._ready_model()
         cancel.check()
-        base = next((v for v in project["versions"] if v["id"] == version["base"]), None) if version["kind"] == "change" else None
         if version.pop("check_plan", False):
             self._stage("Planning the video")
             lines = write_plan(model, project["prompt"], version["shape"], project["seconds"], pictures=self._pictures(project), cancel=cancel, on_plan=self._plan)
@@ -584,7 +603,7 @@ class Studio:
 
     def _write_with_team(self, project: dict, version: dict, out: Path, cancel: Cancel) -> bool:
         """One model plans, one builds step by step, one looks. False if this did not lead to a video."""
-        crew = team.Team(self._room, self.settings()["model"], on_load=lambda: self._stage("Getting the AI ready"))
+        crew = team.Team(self._room, self.settings()["model"], on_load=self._loading)
         given = {"pictures": self._pictures(project), "seconds": project["seconds"], "shape": version["shape"], "seed": len(project["versions"]) * 100, "cancel": cancel}
         board = planner.Storyboard(**version["board"]) if version.get("board") else None
         if version.pop("check_plan", False) or (version.get("checked") and (board is None or board.lines() != version["plan"])):
@@ -599,8 +618,29 @@ class Studio:
                 return True
         try:
             result = team.make_video(crew, project["prompt"], out, quality=version["quality"], style=version["style"], voice=version["voice"], board=board,
-                                     on_step=self._stage, on_plan=self._plan, **given)
+                                     on_step=self._stage, on_plan=self._whole_plan, **given)
         except ValueError:  # no plan, or no scene that works
+            return False
+        if not result.video:
+            return False
+        self._finish(project, version, result)
+        return True
+
+    def _change_with_team(self, project: dict, version: dict, base: dict, out: Path, cancel: Cancel) -> bool:
+        """The planner changes its own plan. That is quicker and safer than changing the code. False if it cannot do it."""
+        crew = team.Team(self._room, self.settings()["model"], on_load=self._loading)
+        old = planner.Storyboard(**base["made"])
+        self._stage("Changing the plan")
+        try:
+            board = planner.change(crew.director(), old, version["request"], project["prompt"], version["shape"], len(project["versions"]) * 100, cancel)
+            if board is None or director.cast(board).steps == director.cast(old).steps and board.title == old.title:
+                return False
+            result = team.make_video(crew, project["prompt"], out, quality=version["quality"], style=version["style"], voice=version["voice"], board=board, review=False,
+                                     pictures=self._pictures(project), seconds=project["seconds"], shape=version["shape"], cancel=cancel, on_step=self._stage, on_plan=self._whole_plan)
+        except Cancelled:
+            raise
+        except Exception:  # noqa: BLE001 - the coding model can still try it
+            traceback.print_exc()
             return False
         if not result.video:
             return False
@@ -609,7 +649,11 @@ class Studio:
 
     def _finish(self, project: dict, version: dict, result) -> None:
         best = result.attempts[result.best]
-        version.update(model=result.model, code=best.code if best.ok else None, said=best.said, plan=self._job["plan"])
+        base = next((v for v in project["versions"] if v["id"] == version["base"]), None) if version["kind"] == "change" else None
+        if base and best.code == base.get("code"):  # the same video again would only confuse
+            version.update(status="failed", message="I didn't manage this change. Try to say it in other words, and name the thing you mean, such as \"make the bank blue\".")
+            return
+        version.update(model=result.model, code=best.code if best.ok else None, said=best.said, plan=self._job["plan"], made=result.board)
         if result.video:
             version.update(status="done", video=self._keep(result.video, project, version), duration=result.duration or best.duration,
                            said=result.said or best.said, message=result.note)

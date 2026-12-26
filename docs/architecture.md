@@ -37,7 +37,7 @@ The planner never writes coordinates or code. It says "house, right of bank" or 
 labels where there is room, and lets the others move aside when something new comes. In tall videos, things that belong
 next to each other may stand above each other.
 
-Any topic is possible. There are ready drawings for about 1,300 everyday things, 41 of our own for explanations, such as
+Any topic is possible. There are ready drawings for about 1,300 everyday things, 42 of our own for explanations, such as
 a solar panel or a water molecule (`clawkit_drawings.json`), simple shapes, charts, graphs and formulas.
 `clawkit_words.py` finds them. If nothing fits, the planner looks for something close, then the artist draws it, and if
 nobody recognises that drawing, a card with the name stands there.
@@ -56,6 +56,10 @@ Before that, `generator/director.py` corrects what small planners often get wron
 
 It then turns the plan into ordinary Python that reads like the plan. That is why words, ratio and style
 can be changed later without any model.
+
+A request such as "make the virus red and bigger" goes to the planner again, which changes its own plan. If the plan stays
+the same, the coding model tries to change the scene. If that changes nothing either, the app says so instead of showing
+the same video again.
 
 `generator/room.py` decides which models are in memory. With 16 GB they take turns, with 32 GB they stay side by side.
 Before a model is loaded, the room checks that there is enough free memory.

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from clawkit_words import colour_in, is_known
@@ -29,7 +29,7 @@ class Team:
     room: Room
     writer: str
     helper: str = HELPER
-    on_load: Callable[[], None] = lambda: None
+    on_load: Callable[[bool], None] = lambda begins: None
 
     def director(self):
         """The helper has two jobs, so it brings its eyes along and does not have to be loaded twice."""
@@ -159,7 +159,7 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
         video = drawn.get("video")
         if not drawn["ok"]:
             raise ValueError(drawn["error"])
-    final = Result("team", team.writer, [best], 0, video, drawn.get("seconds", 0), round(time.monotonic() - started, 1), drawn.get("said", []), drawn.get("duration", 0), note)
+    final = Result("team", team.writer, [best], 0, video, drawn.get("seconds", 0), round(time.monotonic() - started, 1), drawn.get("said", []), drawn.get("duration", 0), note, asdict(scene.board))
     (out / "scene.py").write_text(code, "utf-8")
     (out / "result.json").write_text(json.dumps(final.to_json(), ensure_ascii=False, indent=1), "utf-8")
     (out / "team.json").write_text(json.dumps({"facts": board.facts, "title": board.title, "steps": scene.board.steps, "drawings": [d.wish for d in scene.drawings.values()], "chosen": scene.chosen, "cards": sorted(scene.cards),

@@ -3,11 +3,13 @@
 import http.client
 import json
 import time
+from dataclasses import asdict
 from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
 import serve
+from generator import director
 from generator import studio as studio_module
 from generator.pipeline import Attempt, Result
 from generator.process import Cancelled
@@ -448,3 +450,55 @@ def test_labels_on_the_stage_can_be_edited():
     code = "s.add('sea', 'blue pool', at='bottom', words='Sea')\nself.say('Hello.')\n"
     assert [(t["kind"], t["text"]) for t in list_texts(code)] == [("Label", "Sea"), ("Caption", "Hello.")]
     assert "words='Ocean'" in replace_texts(code, {0: "Ocean"}) and "'sea', 'blue pool'" in replace_texts(code, {0: "Ocean"})
+
+
+def test_the_step_and_the_storyboard_on_the_screen_are_current(studio):
+    studio._job = {"stage": "Planning the video", "plan": ["One", "Two", "Three"]}
+    studio._loading(True)
+    assert studio._job["stage"] == "Getting the AI ready"
+    studio._loading(False)
+    assert studio._job == {"stage": "Planning the video", "plan": ["One", "Two", "Three"]}
+    studio._plan(["One"])  # a model that starts again does not make the text jump
+    assert len(studio._job["plan"]) == 3
+    studio._whole_plan(["One", "Better"])
+    assert studio._job["plan"] == ["One", "Better"]
+    studio._job = None
+    studio._loading(False)
+    studio._whole_plan(["nobody"])
+
+
+def test_the_planner_changes_its_own_plan(studio, monkeypatch):
+    from generator import planner, team
+
+    def board(draw):
+        thing = {"name": "virus", "draw": draw, "at": "left", "size": "medium", "words": "Virus", "count": 1}
+        return planner.Storyboard("Vaccines", [{"new": [thing], "chart": None, "say": "This is a virus.", "happens": []}])
+
+    asked, plans = [], [board("red virus"), board("red virus"), None]
+    monkeypatch.setattr(Studio, "_has_helper", lambda self: True)
+    monkeypatch.setattr(team.Team, "director", lambda self: "model")
+    monkeypatch.setattr(planner, "change", lambda model, old, wish, *_: asked.append((old, wish)) or plans.pop(0))
+
+    def fake_team(crew, prompt, out, board=None, **options):
+        code = director.Scene(board or first_plan).code()
+        video = studio_module.run_worker({"code": code}, out / "render", 1)["video"]
+        return Result("team", "fake", [Attempt(code, ok=True, duration=9)], 0, video, 1, 1, board=asdict(board or first_plan))
+
+    first_plan = board("virus")
+    monkeypatch.setattr(team, "make_video", fake_team)
+    project = studio.create("How do vaccines work?")
+    assert "made" in finish(studio, project)
+    studio.add_version(project, "words", changes={"1": "Germ"})
+    words = finish(studio, project)
+    changed = [n["words"] for s in words["made"]["steps"] for n in s["new"]] + [s["say"] for s in words["made"]["steps"]]
+    assert "Germ" in changed and "'Germ'" in words["code"]
+    studio.add_version(project, "change", text="make the virus red")
+    version = finish(studio, project)
+    assert version["status"] == "done" and "'red virus'" in version["code"] and asked[0][1] == "make the virus red" and asked[0][0].steps == words["made"]["steps"]
+    # nothing changed in the plan, and the coding model gives back the same code: no video that looks the same
+    monkeypatch.setattr(studio_module, "make_video", lambda *a, **k: Result("kit", "fake", [Attempt(k["previous"], ok=True)], 0, "x.mp4", 1, 1))
+    studio.add_version(project, "change", text="make the virus red")
+    version = finish(studio, project)
+    assert version["status"] == "failed" and "other words" in version["message"] and not version["video"]
+    studio.add_version(project, "change", text="something odd")
+    assert finish(studio, project)["status"] == "failed"

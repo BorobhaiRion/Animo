@@ -291,3 +291,88 @@ def test_what_is_no_longer_needed_makes_room(tmp_path):
 
     s = play(tmp_path, "16:9", body).stage
     assert min(scales) > 0.45 and {"tree", names[-1].lower()} <= set(s.actors) and len(s.actors) < 10
+
+
+def test_words_on_a_bright_face_are_dark(tmp_path):
+    def body(self, s):
+        s.add("you", "person", at="middle", size="huge", words="You")
+        s.add("virus", "virus", at="inside you", size="small", words="Vaccine")
+        s.show()
+
+    s = play(tmp_path, "16:9", body).stage
+    outside, inside = (sum(s.actors[n].group[1].get_color().to_rgb()) for n in ("you", "virus"))
+    assert outside > 2.4 and inside < 0.6
+
+
+def test_small_things_alone_are_drawn_bigger(tmp_path):
+    def body(self, s):
+        s.add("atom", "atom", at="middle", size="tiny")
+        s.show()
+        body.alone = s.actors["atom"].thing.width
+        s.add("person", "person", at="right of atom", size="large")
+        s.show()
+
+    s = play(tmp_path, "16:9", body).stage
+    assert body.alone > 1.5 * s.actors["atom"].thing.width
+
+
+def test_beside_something_inside_a_building_is_outside(tmp_path):
+    def body(self, s):
+        s.add("bank", "bank", at="right", size="large", words="The bank")
+        s.add("safe", "safe", at="inside bank", size="large")
+        s.show()
+        s.add("borrower", "person", at="right of safe", words="A borrower")
+        s.add("loan", "paper", at="next to borrower", size="small")
+        s.show()
+
+    s = play(tmp_path, "16:9", body).stage
+    bank, safe, borrower = (box(s.actors[n]) for n in ("bank", "safe", "borrower"))
+    assert bank[0] < safe[0] and safe[2] < bank[2] < borrower[0]
+
+
+def test_words_that_do_not_fit_inside_are_left_out(tmp_path):
+    def body(self, s):
+        s.add("heart", "heart", at="middle", size="large", words="Heart")
+        s.add("blood", "red dots", at="inside heart", size="tiny", words="Blood", count=10)
+        s.add("valve", "door", at="inside heart", size="small", words="Valve")
+        s.show()
+        s.turn("valve", "open door")
+        s.shrink("heart")
+        s.shrink("heart")
+
+    s = play(tmp_path, "9:16", body).stage
+    assert s.actors["valve"].label == "Valve" and s.actors["valve"].quiet and s.actors["blood"].quiet and not s.actors["heart"].quiet
+
+
+def test_water_that_becomes_ice_is_called_ice(tmp_path):
+    def body(self, s):
+        s.add("water", "water drop", at="middle", words="Water")
+        s.show()
+        s.turn("water", "ice")
+
+    assert play(tmp_path, "16:9", body).stage.actors["water"].label == "Ice"
+
+
+@pytest.mark.parametrize("wish, at, way", [("red arrow", "left", (1, 0)), ("red arrow", "pointing up from sun", (0, 1)), ("arrow down", "middle", (0, -1)), ("blue arrow pointing left", "right", (-1, 0))])
+def test_arrows_point_where_they_should(tmp_path, wish, at, way):
+    def body(self, s):
+        s.add("sun", "sun")
+        s.add("arrow", wish, at=at)
+        s.show()
+
+    arrow = play(tmp_path, "16:9", body).stage.actors["arrow"].thing
+    assert tuple(int(round(x)) for x in arrow.get_unit_vector()[:2]) == way
+
+
+@pytest.mark.parametrize("one, two, at", [("left", "right of plate", "between plates"), ("left", "right", "between plate and plate 2"), ("right", "left of plate", "in between the plate and the plate 2")])
+def test_a_place_between_two_things(tmp_path, one, two, at):
+    def body(self, s):
+        s.add("plate", "tectonic plate", at=one)
+        s.add("plate 2", "tectonic plate", at=two)
+        s.show()
+        s.add("stress", "red line", at=at, size="small")
+        s.show()
+
+    s = play(tmp_path, "16:9", body).stage
+    a, b, c = (s.actors[n].thing.get_center()[0] for n in ("plate", "stress", "plate 2"))
+    assert min(a, c) < b < max(a, c)

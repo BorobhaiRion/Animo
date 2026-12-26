@@ -20,6 +20,7 @@ from manim import (
 from clawkit_words import colour_in, drawing_for, is_shape, scenery_for
 
 from . import theme
+from .geometry import contrast
 from .icons import icon
 from .layout import regions, wrapped_text
 
@@ -29,10 +30,10 @@ _CELLS = {"left": (-1, 0), "right": (1, 0), "middle": (0, 0), "center": (0, 0), 
 _BESIDE = {"left of": LEFT, "right of": RIGHT, "next to": RIGHT, "above": UP, "over": UP, "below": DOWN, "under": DOWN, "on": UP}
 _WITHIN = ("inside", "in", "in front of", "behind", "around")
 _SHAPES = {"circle": Circle, "ball": Circle, "dot": Circle, "square": Square, "box": Rectangle, "rectangle": Rectangle, "triangle": Triangle, "ellipse": Ellipse, "oval": Ellipse,
-           "pool": Ellipse, "line": Line, "ring": Circle, "pipe": Rectangle, "tube": Rectangle, "hose": Rectangle, "stick": Rectangle, "wall": Rectangle, "wire": Line, "cable": Line, "rope": Line, "string": Line, "pentagon": partial(RegularPolygon, 5), "hexagon": partial(RegularPolygon, 6), "octagon": partial(RegularPolygon, 8),
+           "pool": Ellipse, "blob": Ellipse, "lump": Ellipse, "line": Line, "ring": Circle, "pipe": Rectangle, "tube": Rectangle, "hose": Rectangle, "stick": Rectangle, "wall": Rectangle, "wire": Line, "cable": Line, "rope": Line, "string": Line, "pentagon": partial(RegularPolygon, 5), "hexagon": partial(RegularPolygon, 6), "octagon": partial(RegularPolygon, 8),
            "honeycomb": partial(RegularPolygon, 6), "hive": partial(RegularPolygon, 6), "arrow": Arrow,
            "artery": Rectangle, "arteries": Rectangle, "vein": Rectangle, "vessel": Rectangle}
-_MIXED = {"pink": "#F29CB7", "brown": "#9A6840", "grey": "#9AA5AE", "gray": "#9AA5AE", "white": "#F4F1EA", "black": "#2A2F36"}
+_MIXED = {"pink": "#F29CB7", "brown": "#9A6840", "grey": "#9AA5AE", "gray": "#9AA5AE", "white": "#F4F1EA", "black": "#5C6570"}
 
 
 def _colour(word: str | None):
@@ -61,6 +62,9 @@ class Actor:
     squeeze: float = 1.0  # smaller, to fit inside something
     flat: float = 0.0  # height divided by width, for ground, water and roads that become as wide as what stands on them
     stretch: float = 1.0  # how much wider
+    look: str = ""  # the word it was drawn from
+    label: str = ""  # its words
+    quiet: bool = False  # there is no room for its words
     came: int = 0  # the step in which it came
     seen: int = 0  # the step in which it last did something
     many: bool = False  # several of them, in rows
@@ -145,6 +149,8 @@ class Stage:
         if name in self.actors:
             return self.actors[name]
         thing = drawing if isinstance(drawing, Mobject) else self._draw(str(drawing or name))
+        if isinstance(thing, Arrow) and (way := re.search(r"\b(up|down)(?:wards?)?\b|pointing (?:to the )?(left)", f"{drawing} {at}".lower())):
+            thing.rotate({"up": PI / 2, "down": -PI / 2}.get(way[1], PI))
         if count > 1:
             across = count if count <= 5 else int(np.ceil(np.sqrt(count * 1.8)))
             thing = VGroup(*(thing.copy() for _ in range(min(count, 40)))).arrange_in_grid(cols=across, buff=0.25 * thing.width)
@@ -155,8 +161,8 @@ class Stage:
             length = max(thing.width, thing.height) * 0.85  # words are read, so a card has one size
         thing.scale(length / max(thing.width, thing.height, 1e-6))
         group, area = self._with_words(thing, words, length)
-        where, of = _split(at, list(self.actors))
-        actor = Actor(name, thing, group, length, where, of, area, flat=thing.height / thing.width if thing.__dict__.get("claw_scenery") else 0.0, many=count > 1, came=self.step, seen=self.step)
+        where, of = self._between(name, at) or _split(at, list(self.actors))
+        actor = Actor(name, thing, group, length, where, of, area, flat=thing.height / thing.width if thing.__dict__.get("claw_scenery") else 0.0, many=count > 1, look=str(drawing) if isinstance(drawing, str) else "", label=str(words), came=self.step, seen=self.step)
         self.actors[name] = actor
         self._slip_between(actor)
         self._stand_out(actor)
@@ -183,19 +189,46 @@ class Stage:
         return picture if color is None or not hasattr(picture, "picture") else _paint(picture, color)
 
     def _stand_out(self, actor: Actor) -> None:
-        """Blue dots in blue water would be invisible, so they become light."""
+        """Blue dots in blue water would be invisible, so they become light. White words on a yellow face become dark."""
         host = self.actors.get(actor.of)
-        if host is None or actor.where not in _WITHIN or any(hasattr(m, "claw_icon") for m in actor.thing.get_family()):
+        if host is None or actor.where not in _WITHIN:
             return
         parts = sorted(host.thing.family_members_with_points(), key=lambda p: -p.width * p.height)
+        if len(actor.group) > 1 and parts:
+            behind = parts[min(1, len(parts) - 1)].get_fill_color() if parts[0].get_fill_opacity() > 0.5 else theme.BACKGROUND
+            actor.group[1].set_color(max((theme.INK, theme.BACKGROUND), key=lambda c: contrast(c, behind)))
+        if any(hasattr(m, "claw_icon") for m in actor.thing.get_family()):
+            return
         its = [p.get_fill_color().to_rgb() for p in parts if p.width * p.height > 0.2 * parts[0].width * parts[0].height]
         near = lambda colour: min(np.linalg.norm(colour.to_rgb() - i) for i in its)  # noqa: E731
         if near(max(actor.thing.family_members_with_points(), key=lambda p: p.width * p.height).get_fill_color()) < 0.35:
             choices = (theme.INK, theme.ACCENTS[3], theme.ACCENTS[1], theme.BACKGROUND)
             actor.thing.set_color(next((c for c in choices if near(c) > 0.5), max(choices, key=near)))
 
+    def _between(self, name: str, at: str) -> tuple[str, str] | None:
+        """ "between the Sun and the Earth" or "between plates": the place in the middle of two things."""
+        found = re.match(r"(?:in )?between (?:the )?(.+?)(?: and (?:the )?(.+))?$", str(at).lower().strip())
+        if not found:
+            return None
+        one, two = (next((a for a in self.actors.values() if a.name == n), None) for n in found.groups())
+        if two is None:
+            both = [a for a in self.actors.values() if a.name.startswith(re.sub(r"s$", "", found[1]))]
+            one, two = both if len(both) == 2 else (None, None)
+        if one is None or two is None:
+            return None
+        for a, b in ((one, two), (two, one)):
+            if b.of == a.name and b.where in _BESIDE:  # b stood next to a, and now next to the new one
+                b.of = name
+                return b.where, a.name
+        return "middle", ""
+
     def _slip_between(self, actor: Actor) -> None:
-        """A fire below a balloon that stands on the ground is between the two, and not under the ground."""
+        """A fire below a balloon that stands on the ground is between the two, and not under the ground.
+        Somebody right of a safe that is inside a bank stands outside, right of the bank."""
+        seen = {actor.name}
+        while actor.where not in (*_WITHIN, "on") and (host := self.actors.get(actor.of)) and host.where in _WITHIN and host.of in self.actors and host.of not in seen:
+            seen.add(actor.of)
+            actor.of = host.of
         upper = self.actors.get(actor.of)
         if upper and actor.where in ("below", "under") and upper.where in ("on", "above", "over") and upper.of in self.actors and upper.of != actor.name:
             actor.where, actor.of = "on", upper.of
@@ -233,7 +266,9 @@ class Stage:
             a.scale, a.spot = scale * a.squeeze, spots[a.name] - middle + np.array([*area.center[:2], 0])
 
     def _largest(self, area) -> tuple:
-        scale = 1.0
+        # A few small things alone would look lost, so they are drawn bigger.
+        room = min(((5.0 if a.many else 2.0) / a.size for a in self.actors.values()), default=1)
+        scale = max(1.0, min(3.0, room))
         while True:
             spots, half = self._spots(scale, area)
             low = np.min([spots[n] - half[n] for n in spots], axis=0)
@@ -245,7 +280,7 @@ class Stage:
     def _spots(self, scale: float, area) -> tuple[dict, dict]:
         actors = list(self.actors.values())
         for a in actors:
-            a.squeeze, a.stretch, a.beside = 1.0, 1.0, self._in_a_tower(a)
+            a.squeeze, a.stretch, a.beside, a.quiet = 1.0, 1.0, self._in_a_tower(a), False
         half = {a.name: self._half(a, scale) for a in actors}
         spots: dict[str, np.ndarray] = {}
         wide, high = max(3.2, area.width * 0.33) * scale, max(2.0, area.height * 0.33) * scale * self._height
@@ -287,6 +322,8 @@ class Stage:
         w, h = a.thing.width * grow, a.thing.height * grow
         if a.flat:
             w, h = a.size * scale * a.squeeze * a.stretch, a.size * scale * a.squeeze * a.flat
+        if a.words and a.quiet:
+            return np.array([w / 2, h / 2, 0])
         if a.words and a.beside:  # the drawing stays in the middle, so both sides need the space
             w, h = w + 2 * (a.words[0] + 0.15), max(h, a.words[1])
         elif a.words:
@@ -311,12 +348,17 @@ class Stage:
         host, gap = self.actors[of], 0.25 * scale
         centre, anchor = spots[of].copy(), half[of]
         if where in _WITHIN:
-            if host.words and host.beside:
+            if host.words and not host.quiet and host.beside:
                 anchor = anchor - np.array([host.words[0] + 0.15, 0, 0])
-            elif host.words:  # inside means inside the drawing, not on its words
+            elif host.words and not host.quiet:  # inside means inside the drawing, not on its words
                 centre[1] += (host.words[1] + 0.12) / 2
                 anchor = anchor - np.array([0, (host.words[1] + 0.12) / 2, 0])
             total = sum(2 * half[a.name][0] for a in members) + gap * (len(members) - 1)
+            if total > 2 * anchor[0] and any(a.words for a in members):  # words as wide as what they stand in would hide it
+                for a in members:
+                    a.quiet = True
+                    half[a.name] = self._half(a, scale)
+                total = sum(2 * half[a.name][0] for a in members) + gap * (len(members) - 1)
             if where in ("inside", "in"):
                 shrink = min(1.0, 1.1 * anchor[0] / total, *(1.0 * anchor[1] / (2 * half[a.name][1]) for a in members))  # about half of it, so it is clearly inside
                 for a in members:
@@ -357,7 +399,9 @@ class Stage:
             seen, now = set(), self.actors[one]
             while now.of in self.actors and now.name not in seen:
                 seen.add(now.name)
-                if now.where in _WITHIN and now.of == other:
+                if now.where not in _WITHIN:
+                    break
+                if now.of == other:
                     return True
                 now = self.actors[now.of]
         return False
@@ -391,8 +435,8 @@ class Stage:
         else:
             thing.scale(a.size * a.scale / max(thing.width, thing.height, 1e-6))
         if a.words:
-            target[1].scale_to_fit_height(a.words[1]).next_to(thing, RIGHT if a.beside else DOWN, buff=0.15 if a.beside else 0.12)
-            if a.beside:
+            target[1].set_opacity(0 if a.quiet else 1).scale_to_fit_height(a.words[1]).next_to(thing, RIGHT if a.beside else DOWN, buff=0.15 if a.beside else 0.12)
+            if a.beside or a.quiet:
                 return target.shift(a.spot - thing.get_center())
         return target.move_to(a.spot)
 
@@ -467,7 +511,10 @@ class Stage:
             return
         thing = drawing if isinstance(drawing, Mobject) else self._draw(str(drawing))
         thing.scale(a.size / max(thing.width, thing.height, 1e-6))
-        group, a.words = self._with_words(thing, words or (str(drawing) if a.words and isinstance(drawing, str) else ""), a.size)
+        if a.label and not words and isinstance(drawing, str) and not set(a.look.lower().split()) & set(drawing.lower().split()):
+            words = drawing[:1].upper() + drawing[1:]  # water that becomes ice is called ice. A door that opens is still the same
+        a.label, a.look = words or a.label, str(drawing) if isinstance(drawing, str) else ""
+        group, a.words = self._with_words(thing, a.label, a.size)
         if isinstance(drawing, str) and drawing.lower() not in self.actors:
             self._also[drawing.lower().strip()] = a.name
         old, a.thing, a.group = a.group, thing, group

@@ -262,6 +262,23 @@ def test_an_arrow_does_not_take_the_place_of_a_chart():
     assert not done[1]["new"] and not done[1]["happens"] and not done[2]["new"] and not done[2]["happens"] and len(done[3]["new"]) == 2
 
 
+def test_a_plan_is_changed_as_the_user_wants():
+    board = Storyboard("Rain", [{"new": [thing("cloud", "cloud")], "chart": None, "say": "A cloud.", "happens": []}], ["Clouds are water."])
+    answer = {"facts": board.facts, "title": "Rain", "steps": [{"new": [{"name": "cloud", "draw": "grey cloud", "at": "top", "size": "huge"}], "say": "A cloud."}]}
+    planning = Model(json.dumps(answer), '{"facts": [')
+    changed = planner.change(planning, board, "make the cloud grey", "Why does it rain?", "16:9")
+    assert changed.steps[0]["new"][0]["draw"] == "grey cloud" and "make the cloud grey" in planning.asked[0][-1]["content"]
+    assert planner.change(planning, board, "x", "y", "16:9") is None
+    assert director.reworded({"say": "A cloud.", "name": "A cloud."}, {"A cloud.": "One."}) == {"say": "One.", "name": "A cloud."}
+
+
+def test_the_label_says_which_plate_it_is():
+    things = [thing("plate", "grey plate", words="Tectonic plate"), thing("other", "grey plate", words="Another plate"), thing("dinner", "plate", words="Your dinner"), thing("air", "wind", words="Fast air", count=10), thing("wing", "wing"),
+              thing("earth", "blue planet"), thing("farmer", "person"), thing("you", "person"), thing("person", "person")]
+    drawn = director.cast(Storyboard("x", [{"new": things, "chart": None, "say": "All of them.", "happens": []}])).steps[0]["new"]
+    assert [n["draw"] for n in drawn] == ["tectonic plate", "tectonic plate", "plate", "blue dot", "wing", "blue earth", "farmer", "person", "person"]
+
+
 def test_things_with_the_same_name_act_one_after_the_other():
     steps = [{"new": [thing("box", "box"), thing("box", "box")], "chart": None, "say": "Boxes.", "happens": [does("box", "glows"), does("box", "glows"), does("box", "glows")]}]
     assert [h["who"] for h in director.cast(Storyboard("x", steps)).steps[0]["happens"]] == ["box", "box 2"]
