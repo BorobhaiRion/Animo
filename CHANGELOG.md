@@ -11,5 +11,8 @@ The first version for everyone.
 - Save the source code of every video, change it, and make the video again without the AI.
 - AI-written code runs in a Windows sandbox, without your files and without internet.
 
-Known limits: 9 of 15 videos were good in our last test, and the AI can get facts wrong. The app is not signed, so Windows may
-warn you. Windows 10 and PCs with 8 GB of memory are not tested.
+Known limits:
+
+- 9 of 15 videos were good in our last test, and the AI can get facts wrong. Watch a video before you share it.
+- The AI has only run on one laptop so far (Windows 11, 16 GB of memory). Windows 10 and PCs with 8 GB are not tested.
+- The app is not signed, so Windows may warn you when you open it.
