@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import compileall
 import contextlib
 import json
+import os
 import re
+import shutil
+import sys
 import threading
 import time
 import uuid
@@ -103,73 +107,173 @@ class Result:
 class _Bench:
     """One worker that has already loaded Manim and waits for a job. Loading takes longer than most checks.
 
-    Every worker still does only one job, so scenes can never disturb each other.
+    Every worker still does only one job, so scenes can never disturb each other. It is locked into a folder of its own,
+    which is thrown away afterwards. See sandbox.py.
     """
 
     def __init__(self):
         self._lock = threading.Lock()
         self._spare: tuple[Child, Path, object] | None = None
+        self._ready = False
 
-    @staticmethod
-    def _start() -> tuple[Child, Path, object]:
-        folder = DATA / "logs"
-        folder.mkdir(parents=True, exist_ok=True)
-        for old in folder.glob("worker-*.log"):  # of a worker that was never used. Windows protects those still in use
-            with contextlib.suppress(OSError):
-                old.unlink()
-        log = folder / f"worker-{uuid.uuid4().hex[:8]}.log"
-        out = log.open("w", encoding="utf-8")
-        return Child([RUNTIME / "python/python.exe", "-I", "-X", "utf8", "-c",
-                      "import sys; sys.path.insert(0, sys.argv[1]); from worker.run import wait; wait()", ENGINE],
-                     out, cwd=folder, memory_gb=4, alone=True, waits=True).__enter__(), log, out
+    def start(self, program: str = "from worker.run import wait; wait()") -> tuple[Child, Path, object]:
+        from .sandbox import SandboxError
+
+        for old in BOXES.glob("*"):  # of a worker that was never used
+            _throw_away(old)
+        box = BOXES / uuid.uuid4().hex[:12]
+        box.mkdir(parents=True)
+        out = (box / "worker.log").open("w", encoding="utf-8")
+        system = os.environ.get("SystemRoot", "")
+        # Only what Python needs. The scene does not learn who the user is, and gets no keys that other programs keep here.
+        env = {"SystemRoot": system, "PATH": f"{system}\\System32", "CLAW_RUNTIME": str(RUNTIME.resolve()),
+               **dict.fromkeys(("TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA", "APPDATA"), str(box))}
+        command = [(RUNTIME / "python/python.exe").resolve(), "-I", "-X", "utf8", "-c",
+                   f"import sys; sys.path.insert(0, sys.argv[1]); {program}", ENGINE]
+        try:
+            if not self._ready:
+                _open_the_kit()
+                self._ready = True
+            return Child(command, out, cwd=box, env=env, memory_gb=4, alone=True, waits=True, locked_in=box).__enter__(), box, out
+        except BaseException as error:
+            out.close()
+            _throw_away(box)
+            if isinstance(error, SandboxError):  # never run a scene without the lock
+                raise ModelError("Windows could not lock the video maker away from your files, so it was not started. Restart the PC and try again. "
+                                 f"If it happens again, please report it on GitHub. ({error})") from error
+            raise
 
     def take(self) -> tuple[Child, Path, object]:
         with self._lock:
             spare, self._spare = self._spare, None
-        if spare and spare[0].poll() is None:
-            return spare
-        return self._start()
+            if spare and spare[0].poll() is None:
+                return spare
+            return self.start()
 
     def prepare(self) -> None:
         """Get the next one ready while the model is writing."""
         with self._lock:
             if self._spare is None:
-                self._spare = self._start()
+                with contextlib.suppress(ModelError, OSError):  # the next job tries again and reports it
+                    self._spare = self.start()
 
     @staticmethod
-    def done(worker: tuple[Child, Path, object], keep_log: Path) -> None:
-        child, log, out = worker
-        child.__exit__()
-        out.close()
-        with contextlib.suppress(OSError):
-            log.replace(keep_log)
+    def stop(worker: tuple[Child, Path, object]) -> None:
+        worker[0].__exit__()
+        worker[2].close()
 
 
+BOXES = (DATA / "boxes").resolve()
 _bench = _Bench()
 
 
+def _open_the_kit() -> None:
+    """What a scene may read: Python with Manim, the kit, and the drawings. Nothing that belongs to the user."""
+    if sys.platform != "win32":
+        return
+    from .sandbox import may_read
+
+    for part in ("clawkit", "worker"):  # a locked worker cannot store what it has compiled, so it would do it every time
+        compileall.compile_dir(ENGINE / part, quiet=2)
+    for file in ENGINE.glob("clawkit_*.py"):
+        compileall.compile_file(file, quiet=2)
+    for folder in (RUNTIME / "python", RUNTIME / "typst-packages", RUNTIME / "assets", ENGINE):
+        may_read(folder)
+
+
+def _throw_away(box: Path) -> None:
+    """Windows does not rename a folder that is in use, so this never touches a scene that is still running."""
+    gone = box if box.name.startswith("old-") else box.with_name(f"old-{box.name}")
+    with contextlib.suppress(OSError):
+        if gone != box:
+            box.rename(gone)
+        shutil.rmtree(gone)
+
+
+def _own_file(name, box: Path) -> Path | None:
+    """The part of a path below the box. The scene wrote this path, so it may only name a real file in there."""
+    try:
+        inside = Path(str(name)).relative_to(box)
+    except ValueError:
+        return None
+    here = box
+    for part in inside.parts:
+        here = here / part
+        if part == ".." or here.is_symlink() or here.is_junction():
+            return None
+    return inside if here.is_file() else None
+
+
+def _bring(name, box: Path, work: Path) -> str | None:
+    inside = _own_file(name, box)
+    if not inside:
+        return None
+    (work / inside).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(box / inside, work / inside)
+    return str(work / inside)
+
+
+def _collect(box: Path, work: Path) -> dict | None:
+    """Take the result out of the box, and only the files that a scene is expected to make."""
+    for name in ("scene.py", "worker.log"):
+        _bring(box / name, box, work)
+    if not _own_file(box / "result.json", box):
+        return None
+    try:
+        result = json.loads((box / "result.json").read_text("utf-8"))
+        if not isinstance(result["ok"], bool):
+            return None
+        result["stills"] = [[file, str(text)] for name, text in result.get("stills", []) if (file := _bring(name, box, work))]
+    except (ValueError, TypeError, KeyError, RecursionError):
+        return None
+    if "video" in result:
+        poster = Path(str(result["video"])).with_suffix(".jpg")
+        result["video"] = _bring(result["video"], box, work) if str(result["video"]).endswith(".mp4") else None
+        _bring(poster, box, work)
+        if not result["video"]:
+            return None
+    (work / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), "utf-8")
+    return result
+
+
+def _hand_over(job: dict, box: Path) -> dict:
+    """Copies of the pictures and voices that belong to this video. The scene cannot reach the originals."""
+    def copy(file: str, name: str) -> str:
+        return str(shutil.copyfile(file, box / f"{name}{Path(file).suffix}"))
+
+    pictures = {name: copy(file, f"picture{i}") for i, (name, file) in enumerate((job.get("pictures") or {}).items())}
+    speech = [{**s, "file": copy(s["file"], f"voice{i}")} if s.get("file") else s for i, s in enumerate(job.get("speech") or [])]
+    return {**job, "pictures": pictures, "speech": speech, "work_dir": str(box), "result": str(box / "result.json")}
+
+
 def run_worker(job: dict, work: Path, limit: float, cancel: Cancel | None = None) -> dict:
-    """Run one job in a separate, limited process. Stops it on cancel or when it takes too long."""
+    """Run one job in a separate, locked process. Stops it on cancel or when it takes too long."""
     work.mkdir(parents=True, exist_ok=True)
-    result_file, job_file, log_file = work / "result.json", work / "job.json", work / "worker.log"
-    result_file.unlink(missing_ok=True)
-    job_file.write_text(json.dumps({**job, "work_dir": str(work), "result": str(result_file)}), "utf-8")
+    log_file = work / "worker.log"
+    for old in (work / "result.json", log_file):
+        old.unlink(missing_ok=True)
     started = time.monotonic()
     worker = _bench.take()
+    box = worker[1]
     try:
-        worker[0].tell(str(job_file.resolve()))
+        (box / "job.json").write_text(json.dumps(_hand_over(job, box)), "utf-8")
+        worker[0].tell(str(box / "job.json"))
         while worker[0].poll() is None:
             if cancel:
                 cancel.check()
             if time.monotonic() - started > limit:
                 return {"ok": False, "error": f"The scene did not finish within {limit:.0f} seconds. Look for an endless loop.", "seconds": limit}
             time.sleep(0.02)
+        _bench.stop(worker)
+        result = _collect(box, work)
     finally:
-        _bench.done(worker, log_file)
+        _bench.stop(worker)
+        _throw_away(box)
         _bench.prepare()
-    if not result_file.exists():
-        return {"ok": False, "error": f"The scene crashed: {log_file.read_text('utf-8', 'replace')[-300:]}", "seconds": 0}
-    return json.loads(result_file.read_text("utf-8"))
+    if result is None:
+        said = log_file.read_text("utf-8", "replace")[-300:] if log_file.exists() else ""
+        return {"ok": False, "error": f"The scene crashed: {said}", "seconds": 0}
+    return result
 
 
 def describe_pictures(pictures: list[dict]) -> str:

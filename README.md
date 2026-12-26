@@ -2,7 +2,7 @@
 
 Type an idea, get a Manim animation. Everything runs on your own PC: no account, no cloud, no coding.
 
-> **Status: early development.** The app works on Windows and opens in its own window. There is no installer yet.
+> **Status: beta.** The app works on Windows and opens in its own window.
 > In our last test, 9 of 15 videos were good. Always check the facts before you share a video.
 > See [docs/status.md](docs/status.md).
 > Manim-Claw is an independent project. It is not made or endorsed by the Manim Community.
@@ -29,12 +29,14 @@ styles and subtitle files. If you like, you check the storyboard first.
 You can add pictures too. Crop your head out of a photo, call it "me", and ask for "me waving and explaining
 gravity". The model only learns the name. The photo stays in your project folder.
 
-## Try the app
+## Install
 
-You need Windows 11 (Windows 10 should work too, but is not tested), 8 GB of memory (16 GB is better) and about 5 GB of
-free disk space. No other program is needed.
+The [install guide](docs/install.md) shows every step, also for people who have never done this. In short: you need Windows 11
+(Windows 10 should work too, but is not tested), 8 GB of memory (16 GB is better) and about 6 GB of free disk space. No other
+program is needed.
 
-1. Click **Code**, then **Download ZIP** at the top of this page. Right-click the file and choose **Extract All**.
+1. Download the ZIP file from [Releases](https://github.com/BorobhaiRion/Animo/releases). If there is none yet, click **Code**,
+   then **Download ZIP** at the top of this page. Right-click the file and choose **Extract All**.
 2. Open the new folder and double-click **Manim-Claw**. The first start gets everything that the app needs (about 200 MB)
    and takes a few minutes. After that, the app opens in its own window.
 3. Click **Download** in the app to get the AI (3.4 GB). You can stop and continue it at any time.
@@ -74,6 +76,13 @@ After the first start, you can make a video without the app:
 | `--model` | `qwen3.5-4b`, or `januscoder-8b` as artist or for `kit` |
 | `--planner` | `qwen3.5-9b` |
 
+Every video has its source code: open the menu with the three dots under the video and choose **Save the code**. After a change, this
+makes the video again, without the AI and in the same sandbox:
+
+```powershell
+.runtime\python\python.exe engine\render.py --quality 1080p "How a rainbow forms.py"
+```
+
 The app window is built from `apps/desktop/src` and the result is part of the repository. After a change, run this. It needs
 Node.js 20 or newer:
 
@@ -81,8 +90,9 @@ Node.js 20 or newer:
 cd apps/desktop; npm install; npm run build; cd ../..
 ```
 
-**Do not run code from people you don't trust with this version.** Code written by the AI is checked before
-it runs, but the Windows sandbox that isolates it arrives in stage 2.
+**How AI-written code is kept safe:** the app checks it first, then runs it in a Windows sandbox (AppContainer). There it cannot
+open your files, use the internet or start other programs. If Windows does not provide the lock, nothing runs. The escape
+attempts we test are in `engine/tests/test_sandbox.py`.
 
 ## Folders
 

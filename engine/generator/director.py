@@ -372,6 +372,10 @@ def _by_name(steps: list[dict], photos: dict[str, str]) -> list[dict]:
         if wish in photos or n["count"] > 1 or len(wish.split()) > 3 or is_known(wish) and not plain:
             return n
         return {**n, "draw": named(n) or n["draw"]}
+    inside = {m[1] for s in steps for n in s["new"] if (m := re.match(r"(?:inside|in|within) (?:the )?(.+)", n["at"].lower().strip()))}
+    body = {n["name"] for s in steps for n in s["new"] if n["name"].lower() in inside and n["draw"].lower() not in photos
+            and drawing_for(n["draw"]) in ("person", "man", "woman", "child", "boy", "girl")}  # these are faces, and cells are not in a face
+    steps = [{**s, "new": [{**n, "draw": "human body"} if n["name"] in body else n for n in s["new"]]} for s in steps]
     return [{**s, "new": [better(n) for n in s["new"]]} for s in steps]
 
 

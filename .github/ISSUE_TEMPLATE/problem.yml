@@ -1,0 +1,20 @@
+name: Something doesn't work
+description: Tell us what happened. You don't need to know anything about programming.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, and what did you see? A screenshot helps. Check that it shows nothing private.
+    validations:
+      required: true
+  - type: input
+    id: idea
+    attributes:
+      label: Your idea
+      description: If it is about a video, what did you type?
+  - type: input
+    id: pc
+    attributes:
+      label: Your PC
+      placeholder: Windows 11, 16 GB of memory

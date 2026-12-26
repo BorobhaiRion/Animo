@@ -31,6 +31,7 @@ def main() -> None:
     parser.add_argument("--gpu", action="store_true", help="use the graphics card for the model")
     parser.add_argument("--out", type=Path)
     a = parser.parse_args()
+    sys.stdout.reconfigure(errors="replace")  # an old console cannot show every letter of a folder
     slug = re.sub(r"[^a-z0-9]+", "-", a.prompt.lower()).strip("-")[:40] or "video"
     out = a.out or ROOT / "bench/runs/manual" / slug
     start = time.monotonic()

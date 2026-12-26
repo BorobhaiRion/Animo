@@ -763,6 +763,22 @@ class Studio:
         target.write_text(to_srt(version["said"], version["duration"]), "utf-8")
         return {"name": target.name}
 
+    def code(self, project_id: str, version_id: str) -> dict:
+        """Write the source code next to the video. A file that somebody has changed is kept."""
+        from render import with_header
+
+        video, project = self.video(project_id, version_id), self._load(project_id)
+        version = next(v for v in project["versions"] if v["id"] == version_id)
+        if not version.get("code"):
+            raise UserError("There is no code for this video.")
+        used = [p["name"] for p in project.get("pictures") or [] if re.search(rf"""["']{re.escape(p["name"])}["']""", version["code"], re.I)]
+        text = with_header(version["code"], project["title"], version["shape"], version.get("style") or "night", used)
+        target, number = video.with_suffix(".py"), 2
+        while target.exists() and target.read_text("utf-8", "replace") != text:
+            target, number = video.with_name(f"{video.stem} ({number}).py"), number + 1
+        target.write_text(text, "utf-8")
+        return {"name": target.name}
+
     def stop(self, project_id: str | None = None) -> None:
         """Stop what is being made. With a project, only that one, and also if it is still waiting in the line."""
         with self._lock:

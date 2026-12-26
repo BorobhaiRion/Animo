@@ -468,3 +468,9 @@ def test_opposite_means_on_the_other_side(sun, side):
 
 def test_a_sphere_is_a_shape():
     assert all(map(is_known, ("dark grey sphere", "white sphere", "glowing orb")))
+
+
+@pytest.mark.parametrize("place, drawn", [("inside person", "human body"), ("right of person", "person")])
+def test_what_is_inside_a_person_is_not_in_the_face(place, drawn):
+    steps = [{"new": [thing("person", "person", "center"), thing("cell", "cell", place)], "chart": None, "say": "Your body has cells.", "happens": []}]
+    assert director.cast(Storyboard("t", steps)).steps[0]["new"][0]["draw"] == drawn

@@ -77,6 +77,11 @@ to it up to three times. This is also what happens if the team cannot make a pla
 
 `worker/run.py` runs a scene in its own process, with a limit on memory and time and no other programs.
 
+`generator/sandbox.py` starts that process in a Windows AppContainer without any permission. It can read Windows, our Python, the
+kit and the drawings, and write only into one folder in `boxes/`. Pictures and voices are copied in. Afterwards the app copies
+out only the video, the stills and the result, never through a link, and throws the folder away. If Windows does not provide
+the lock, nothing runs.
+
 1. `worker/codecheck.py` allows only harmless commands.
 2. The scene runs without drawing. `worker/inspector.py` measures every object: overlaps, edges, size, colour.
 3. `worker/facts.py` compares captions with what charts, atoms and graphs know about themselves.

@@ -53,6 +53,7 @@ export const api = {
   setDefaults: (changes: Partial<Defaults>) => call("/api/defaults", changes),
   rename: (project: string, title: string) => call(`/api/projects/${project}/rename`, { title }),
   usePlan: (project: string, version: string, plan: string[]) => call(`/api/projects/${project}/plan`, { version, plan }),
+  code: (project: string, version: string) => call<{ name: string }>(`/api/projects/${project}/code`, { version }),
   subtitles: (project: string, version: string) => call<{ name: string }>(`/api/projects/${project}/subtitles`, { version }),
   usePlanner: (id: string) => call("/api/planner", { id }),
   downloadVoice: () => call("/api/voice/download", {}),

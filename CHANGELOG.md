@@ -1,0 +1,15 @@
+# Changes
+
+## 0.1.0, beta
+
+The first version for everyone.
+
+- Type an idea in a chat and get an animated video. Everything runs on your own PC, without an account.
+- Nothing to install first: a double-click gets everything the app needs.
+- Ask for changes in plain words, change the words or the look, or check the storyboard first.
+- Wide, tall and square videos, four styles, 15 voices in 6 languages, subtitles, your own pictures.
+- Save the source code of every video, change it, and make the video again without the AI.
+- AI-written code runs in a Windows sandbox, without your files and without internet.
+
+Known limits: 9 of 15 videos were good in our last test, and the AI can get facts wrong. The app is not signed, so Windows may
+warn you. Windows 10 and PCs with 8 GB of memory are not tested.

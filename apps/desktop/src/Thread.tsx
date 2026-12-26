@@ -63,7 +63,7 @@ function Finished({ project, version, latest, fresh, busy, state, run, onBase }:
   project: Project; version: Version; latest: boolean; fresh: boolean; busy: boolean; state: State; run: Run; onBase: () => void;
 }) {
   const [open, setOpen] = useState<"words" | "look" | "save" | null>(null);
-  const [subtitles, setSubtitles] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ name: string; about: string } | null>(null);  // a file next to the video
   const player = useRef<HTMLVideoElement>(null);
   const [w, h] = sides(version.shape);
   const moments = (version.said ?? []).filter((s) => s.start !== undefined && s.kind !== "title");
@@ -81,11 +81,12 @@ function Finished({ project, version, latest, fresh, busy, state, run, onBase }:
         {latest && <button type="button" disabled={busy} onClick={() => run(() => api.add(project.id, { kind: "retry" }))}><Icon name="again" />Try again</button>}
         <Menu name="More" icon={<Icon name="dots" />} className="bare" arrow={false}>
           {!latest && <Item icon={<Icon name="pen" />} disabled={busy} onChoose={onBase}>Ask for a change to this one</Item>}
-          <Item icon={<Icon name="captions" />} hint="A file for YouTube" onChoose={() => void run(async () => setSubtitles((await api.subtitles(project.id, version.id)).name))}>Save subtitles</Item>
+          <Item icon={<Icon name="captions" />} hint="A file for YouTube" onChoose={() => void run(async () => setSaved({ ...await api.subtitles(project.id, version.id), about: "YouTube accepts this file as subtitles." }))}>Save subtitles</Item>
+          <Item icon={<Icon name="text" />} hint="A Python file, made with Manim" onChoose={() => void run(async () => setSaved({ ...await api.code(project.id, version.id), about: "The first lines explain how to make the video again after you change the code." }))}>Save the code</Item>
           <Item icon={<Icon name="save" />} hint={state.job ? "Possible when no video is being made" : "Up to 4K"} disabled={state.job !== null} onChoose={() => setOpen("save")}>Save in another quality</Item>
         </Menu>
       </div>
-      {subtitles && <p className="fact" role="status"><strong>{subtitles}</strong> is in the output folder. YouTube accepts this file as subtitles.</p>}
+      {saved && <p className="fact" role="status"><strong>{saved.name}</strong> is in the output folder. {saved.about}</p>}
       {moments.length > 1 && (
         <details className="moments"><summary>Jump to a moment</summary><ul>
           {moments.map((s, i) => <li key={i}><button type="button" onClick={() => jump(s.start!)}><time>{clock(s.start!)}</time>{s.text}</button></li>)}

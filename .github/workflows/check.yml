@@ -1,0 +1,61 @@
+# Starts the app on fresh Windows PCs the way a new user does, and runs all tests there.
+# A tag such as v0.1.0 also makes a release as a draft, which only the owner sees until they publish it.
+name: Check
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  first-start:
+    strategy:
+      fail-fast: false
+      matrix:
+        windows: [windows-2022, windows-2025]
+        part: [1, 2, 3, 4]
+    runs-on: ${{ matrix.windows }}
+    timeout-minutes: 45
+    steps:
+      - run: git config --global core.autocrlf false  # the same files as in the ZIP
+      - uses: actions/checkout@v4
+      - name: Pack and unpack the app like a user
+        shell: cmd
+        run: |
+          mkdir "%RUNNER_TEMP%\New user"
+          git archive --format=zip --prefix=Manim-Claw/ -o "%RUNNER_TEMP%\app.zip" HEAD
+          %SystemRoot%\System32\tar.exe -xf "%RUNNER_TEMP%\app.zip" -C "%RUNNER_TEMP%\New user"
+      - name: First start
+        shell: cmd
+        env:
+          CLAW_TEST: "1"
+        run: |
+          cd /d "%RUNNER_TEMP%\New user\Manim-Claw"
+          call tools\first-start.cmd || exit /b 1
+          if not exist .runtime\ready-* exit /b 1
+          .runtime\llama\llama-server.exe --version
+      - name: Tests
+        shell: cmd
+        env:
+          CLAW_TEST_PART: ${{ matrix.part }}/4
+        run: |
+          cd /d "%RUNNER_TEMP%\New user\Manim-Claw\engine"
+          ..\.runtime\python\python.exe -m pytest -q --tb=short
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: first-start
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="Manim-Claw-${GITHUB_REF_NAME#v}"
+          git archive --format=zip --prefix="$name/" -o "$name.zip" HEAD
+          sha256sum "$name.zip" > "$name.zip.sha256"
+          { echo "**New here?** Read the [install guide](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/install.md)."; echo; sed -n '/^## /,$p' CHANGELOG.md | sed '1d' | sed '/^## /,$d'; } > notes.md
+          gh release create "$GITHUB_REF_NAME" "$name.zip" "$name.zip.sha256" --draft --prerelease --title "Manim-Claw ${GITHUB_REF_NAME#v} (beta)" --notes-file notes.md

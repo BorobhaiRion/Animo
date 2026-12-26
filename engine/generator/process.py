@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 from ctypes import wintypes
+from pathlib import Path
 
 
 class Cancelled(Exception):
@@ -62,16 +63,25 @@ class Child:
 
     Windows ends it when this program ends, even after a crash. ``memory_gb`` caps its
     memory, and ``alone`` stops it from starting other programs. With ``waits`` it can be told something later.
+    With ``locked_in`` it can only write into that folder, and sees no personal files and no network.
     """
 
-    def __init__(self, command, output, cwd=None, env=None, memory_gb: float | None = None, alone: bool = False, waits: bool = False):
+    def __init__(self, command, output, cwd=None, env=None, memory_gb: float | None = None, alone: bool = False, waits: bool = False,
+                 locked_in: Path | None = None):
         self._args = ([str(c) for c in command], output, cwd, env)
-        self._memory, self._alone, self._waits = memory_gb, alone, waits
+        self._memory, self._alone, self._waits, self._box = memory_gb, alone, waits, locked_in
         self._job = None
         self._process: subprocess.Popen | None = None
 
     def __enter__(self) -> "Child":
         command, output, cwd, env = self._args
+        if self._box and sys.platform == "win32":
+            from .sandbox import LockedProcess
+
+            self._process = LockedProcess(command, self._box, output, env or {}, self._waits)
+            self._limit()  # it has not run a single step yet
+            self._process.resume()
+            return self
         self._process = subprocess.Popen(command, stdin=subprocess.PIPE if self._waits else subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, cwd=cwd,
                                          env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if sys.platform == "win32":
@@ -95,6 +105,8 @@ class Child:
         self._job = kernel.CreateJobObjectW(None, None)
         done = (self._job and kernel.SetInformationJobObject(self._job, 9, ctypes.byref(limits), ctypes.sizeof(limits))
                 and kernel.AssignProcessToJobObject(self._job, int(self._process._handle)))
+        if done and self._box:  # no clipboard, no windows of other programs, no shutting down
+            done = kernel.SetInformationJobObject(self._job, 4, ctypes.byref(wintypes.DWORD(0xFF)), 4)
         if not done:
             error = ctypes.WinError(ctypes.get_last_error())
             self.__exit__()
@@ -114,3 +126,5 @@ class Child:
         if self._job:
             ctypes.WinDLL("kernel32").CloseHandle(wintypes.HANDLE(self._job))
             self._job = None
+        if self._box and hasattr(self._process, "close"):
+            self._process.close()

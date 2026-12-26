@@ -34,6 +34,10 @@ Last updated on 26 December 2026. The [build plan](plan.md) lists all stages.
 - **Nothing to install and nothing to type.** A double-click on `Manim-Claw.cmd` gets everything the app needs. Tested on
   Windows 11 with the ZIP file as GitHub makes it, in an empty folder with a space in its name, without Python or Node.js
   in reach. It took 88 seconds.
+- **AI-written code is locked away.** It runs in a Windows sandbox (AppContainer) without personal files, internet or other
+  programs. Tested with real escape attempts. It costs about 0.6 seconds for each check and 0.8 for each finished video.
+- The source code of every video can be saved, changed, and made into a video again without the AI.
+- An [install guide](install.md), and automatic checks on fresh Windows PCs at GitHub.
 - A larger planner (Qwen3.5 9B) as an optional extra. If there is too little free memory, the main AI plans instead.
   In that fresh copy, one video with the main AI took 2:09 minutes and another one with the larger planner 4:09.
   Both had wrong or missing pictures. The rules were improved afterwards and the same plans drawn again.
@@ -61,8 +65,8 @@ Last updated on 26 December 2026. The [build plan](plan.md) lists all stages.
   scenes about something else. They cannot tell whether a topic is explained well.
 - The fact check only covers what can be calculated. General knowledge is not checked. Letting the 8B model check its own
   captions was tried on 26 December 2026 and dropped: it called true sentences wrong and took 20 to 27 seconds per video.
-- Model-written code is checked and runs with limited memory and no other programs, but the full Windows
-  sandbox (no files, no network) from stage 2 is still missing. This has to be done before a public release.
+- The Windows sandbox does not hide everything: a scene could read Windows' own files and programs in `Program Files`. It has no way
+  to send them anywhere. Blocking the internet needs the Windows firewall service, which is on by default.
 
 ## Not measured yet
 
@@ -133,6 +137,5 @@ The next fair test needs new questions again, more of them, and people who did n
 1. Parts for geometry that is cut and moved, and for the Sun, the Earth and the Moon. A larger planner (Qwen3.5 9B) was tried
    on four questions. It took twice as long and was clearly better only once, so the 4B stays the standard and the 9B is an
    optional extra. Details are in the [study](research/05-several-models.md).
-2. Windows sandbox for model-written code.
-3. Try the app on a second PC, on Windows 10 and with 8 GB of memory. Try the folder window and "Open project".
-4. Tauri window and installer. Rust has to be installed first, ask before doing that.
+2. Try the app on a second PC, on Windows 10 and with 8 GB of memory. Try the folder window and "Open project".
+3. Tauri window and installer. Rust has to be installed first, ask before doing that.

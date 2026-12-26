@@ -4,6 +4,9 @@ rem Everything goes into the folder .runtime next to it. Nothing is installed in
 setlocal
 cd /d "%~dp0.."
 title Manim-Claw
+rem Windows cannot open files with very long paths, and the longest one in here has 150 letters.
+set "HERE=%CD%"
+if not "%HERE:~95,1%"=="" goto toolong
 set "PYTHON=.runtime\python\python.exe"
 set "FILE=.runtime\downloads\cpython-3.13.18+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
 set "FROM=https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
@@ -35,6 +38,15 @@ exit /b 0
 if not exist "%FILE%" exit /b 1
 "%SystemRoot%\System32\certutil.exe" -hashfile "%FILE%" SHA256 | "%SystemRoot%\System32\findstr.exe" /i /c:"%SUM%" >nul
 exit /b %errorlevel%
+
+:toolong
+echo.
+echo   This folder is too deep inside other folders for Windows:
+echo   "%HERE%"
+echo   Move it to a shorter place, for example into Documents, then double-click Manim-Claw again.
+echo.
+if not defined CLAW_TEST pause
+exit /b 1
 
 :damaged
 del "%FILE%"

@@ -2,6 +2,7 @@
 
 import pytest
 from generator.pipeline import run_worker
+from PIL import Image
 
 LONG = "This sentence is far too long to fit on the screen in one single line at this size"
 PLAIN = f'''from manim import *
@@ -79,3 +80,27 @@ class Video(ClawScene):
 
     red, green, _ = Image.open(result["stills"][0][0]).convert("RGB").resize((9, 9)).getpixel((4, 4))
     assert red > green
+
+
+def test_a_saved_code_file_makes_the_video_again(tmp_path):
+    import av
+    from render import render, with_header
+
+    code = """from clawkit import *
+class Video(ClawScene):
+    def construct(self):
+        self.title("Me")
+        self.show(picture("me"))
+        self.say("This is me.")
+"""
+    Image.new("RGB", (60, 60), "red").save(tmp_path / "photo.png")
+    file = tmp_path / "My video.py"
+    file.write_text(with_header(code, "Line\none", "9:16", "paper", ["me"]), "utf-8")
+    file.with_suffix(".mp4").write_text("the first one")
+    made = render(file, "480p", 30, {"me": str(tmp_path / "photo.png")})
+    assert made.name == "My video (2).mp4" and file.with_suffix(".mp4").read_text() == "the first one"
+    with av.open(str(made)) as film:
+        assert film.streams.video[0].height > film.streams.video[0].width
+    file.write_text("import os\n" + code, "utf-8")
+    with pytest.raises(SystemExit, match="'os' is not allowed"):
+        render(file)

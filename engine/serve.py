@@ -161,7 +161,7 @@ class Handler(BaseHTTPRequestHandler):
                                           str(data.get("voice") or ""), bool(data.get("check_plan")), str(data.get("mode") or "thorough"))}
         elif match := re.fullmatch(r"/api/projects/(\w+)/pictures", path):
             studio.add_picture(match[1], data)
-        elif match := re.fullmatch(r"/api/projects/(\w+)/(versions|save|forget|show|plan|subtitles|rename)", path):
+        elif match := re.fullmatch(r"/api/projects/(\w+)/(versions|save|forget|show|plan|subtitles|code|rename)", path):
             project = match[1]
             if match[2] == "versions":
                 studio.add_version(project, str(data.get("kind")), data.get("base"), text=data.get("text", ""),
@@ -172,6 +172,8 @@ class Handler(BaseHTTPRequestHandler):
                 studio.continue_plan(project, str(data.get("version")), list(data.get("plan") or []))
             elif match[2] == "subtitles":
                 answer = studio.subtitles(project, str(data.get("version")))
+            elif match[2] == "code":
+                answer = studio.code(project, str(data.get("version")))
             elif match[2] == "save":
                 answer = studio.save(project, str(data.get("version")), str(data.get("quality")), int(data.get("fps", 30)))
             elif match[2] == "show":

@@ -502,3 +502,19 @@ def test_the_planner_changes_its_own_plan(studio, monkeypatch):
     assert version["status"] == "failed" and "other words" in version["message"] and not version["video"]
     studio.add_version(project, "change", text="something odd")
     assert finish(studio, project)["status"] == "failed"
+
+
+def test_the_code_of_a_video_can_be_saved_and_a_changed_file_is_kept(studio):
+    project = studio.create("Explain a circle", shape="9:16")
+    version = finish(studio, project)
+    folder = Path(studio.project(project)["folder"]) / "output"
+    name = studio.code(project, version["id"])["name"]
+    text = (folder / name).read_text("utf-8")
+    assert name == Path(version["video"]).stem + ".py" and "render.py" in text and "# shape: 9:16\n" in text and "ClawScene" in text
+    compile(text, name, "exec")
+    assert studio.code(project, version["id"])["name"] == name  # the same again needs no second file
+    (folder / name).write_text(text + "# mine", "utf-8")
+    assert studio.code(project, version["id"])["name"] == name.replace(".py", " (2).py")
+    assert (folder / name).read_text("utf-8").endswith("# mine")
+    with pytest.raises(UserError):
+        studio.code(project, "v99")
