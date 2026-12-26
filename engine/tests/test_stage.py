@@ -104,7 +104,7 @@ def test_places_in_words(place, meaning):
     ("bank", "bank"), ("glowing light bulb", "light-bulb"), ("small red heart", "red-heart"), ("a cut through a mountain", None), ("plastic bottle", "bottle"), ("savings account", None), ("solar panel", "solar-panel"), ("solar energy", "sun"), ("sound wave", "sine-wave"), ("piggy bank", "money-bag"), ("fuse box", None),
     ("water tank", "water-tank"), ("traffic light", "traffic-signal"), ("CO2", "carbon-dioxide"), ("the inside of a volcano", "volcano-inside"), ("a cut through a cake", None), ("power plant", "factory"), ("glass of water", "tumbler-glass"), ("slice of bread", "bread"), ("bank building", "bank"), ("sun rays", "sun"), ("ice cube", "ice"),
     ("crowd of people", "busts-in-silhouette"), ("orange", "tangerine"), ("orange circle", "orange-circle"), ("heart", "anatomical-heart"), ("grey heart", "grey-heart"),
-    ("a red post box on a short pole with a dark slot", None), ("human body", "person-standing"), ("a dark line splitting the mountain", None), ("flying bird", "bird"),
+    ("a red post box on a short pole with a dark slot", None), ("human body", "person-standing"), ("rainbow arc", "rainbow"), ("seven rainbow bands", "rainbow"), ("rubber band", None), ("red jacket", "coat"), ("a dark line splitting the mountain", None), ("flying bird", "bird"),
 ])
 def test_words_for_drawings(wish, name):
     assert drawing_for(wish) == name
@@ -376,3 +376,33 @@ def test_a_place_between_two_things(tmp_path, one, two, at):
     s = play(tmp_path, "16:9", body).stage
     a, b, c = (s.actors[n].thing.get_center()[0] for n in ("plate", "stress", "plate 2"))
     assert min(a, c) < b < max(a, c)
+
+
+@pytest.mark.parametrize("sun, earth", [("top", "bottom"), ("top", "middle"), ("left", "right"), ("right", "middle")])
+def test_moving_between_two_things(tmp_path, sun, earth):
+    def body(self, s):
+        s.add("sun", "sun", at=sun)
+        s.add("earth", "earth", at=earth)
+        s.add("moon", "moon", at="right" if sun == "top" else "top", size="small")
+        s.show()
+        s.move("moon", "between sun and earth")
+
+    s = play(tmp_path, "16:9", body).stage
+    axis = 1 if sun == "top" else 0
+    a, b, c = (s.actors[n].thing.get_center()[axis] for n in ("sun", "moon", "earth"))
+    assert min(a, c) < b < max(a, c)
+
+
+def test_a_shadow_lies_on_the_earth_and_stays_dark(tmp_path):
+    def body(self, s):
+        s.add("earth", "earth", size="large")
+        s.add("moon", "grey moon", at="left of earth", size="small")
+        s.add("dark spot", "black circle", at="on earth", size="small")
+        s.add("shadow", "dark grey oval", at="behind moon")
+        s.show()
+
+    s = play(tmp_path, "16:9", body).stage
+    earth, spot = s.actors["earth"].thing, s.actors["dark spot"].thing
+    assert earth.get_bottom()[1] < spot.get_bottom()[1] and spot.get_top()[1] < earth.get_top()[1]
+    red, green, blue = s.actors["shadow"].thing.get_color().to_rgb()
+    assert max(red, green, blue) - min(red, green, blue) < 0.15

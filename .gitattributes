@@ -1,0 +1,4 @@
+# Windows only reads command files reliably with its own line endings, also in the ZIP file from GitHub.
+*.cmd text eol=crlf
+# Built from apps/desktop/src. Nobody reads or merges these files.
+apps/desktop/dist/** -text -diff linguist-generated

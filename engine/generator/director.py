@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
-from clawkit_words import colour_in, drawing_for, find, is_known, is_shape
+from clawkit_words import SIZES, colour_in, drawing_for, find, is_known, is_shape
 
 from .llm import ROOT
 from .planner import Storyboard
@@ -143,6 +143,74 @@ _COUNTS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight
 _SIGNS = {"plus": "+", "+": "+", "minus": "-", "-": "-", "−": "-", "times": "\\times", "×": "\\times", "*": "\\times", "÷": "\\div", "/": "\\div", "divided by": "\\div"}
 _SUM = re.compile(rf"(?<![\w.]){_NUMBER}(?:,?\s*(?:then |and )?(?:divided by|plus|minus|times|[+−×*÷/]|(?<=\s)-(?=\s))\s*{_NUMBER})+(?![\w]|\.\d)", re.I)
 _DIVIDE = re.compile(rf"\bdivid(?:e|es|ing) ({_NUMBER}) by ({_NUMBER})", re.I)
+
+
+_BETWEEN = re.compile(r"\b([a-z]+) (?:is|are|moves?|pass(?:es)?|stands?|sits?|comes?|goes|lies|slides?|gets|stays)\b[a-z ]{0,25}?\bbetween (?:the )?([a-z]+) and (?:the )?([a-z]+)")
+_ACROSS = {"right": "left of", "left": "right of", "top": "below", "above": "below", "bottom": "above", "below": "above"}
+
+
+def _as_said(steps: list[dict]) -> list[dict]:
+    """If the text says that the Moon is between the Earth and the Sun, it has to stand there. Planners often write the right
+    words and then name a wrong place, and the checker does not notice."""
+    place: dict[str, str] = {}
+    done = []
+    for step in steps:
+        fresh = {n["name"].lower(): n["at"].lower() for n in step["new"]}
+        place.update(fresh)
+
+        def pick(word: str) -> str | None:
+            word = "earth" if word in ("us", "you") else re.sub(r"s$", "", word)
+            return next((n for n in (*fresh, *place) if re.sub(r"s$", "", n.split()[-1]) == word), None)
+
+        for n in step["new"]:  # the full moon is opposite the Sun, so it stands on the other side of the Earth
+            far = re.match(r"(?:on the )?opposite (?:side )?(?:of |from |to )?(?:the )?([a-z]+)", n["at"].lower())
+            centre = next((c for c, at in place.items() if at in ("center", "centre", "middle") and c != n["name"].lower()), None)
+            if far and centre and (other := pick(far[1])) and (side := next((_ACROSS[w] for w in _ACROSS if w in place[other]), None)):
+                place[n["name"].lower()] = f"{side} {centre}"
+        step = {**step, "new": [{**n, "at": place[n["name"].lower()]} if "opposite" in n["at"].lower() else n for n in step["new"]]}
+        said = _BETWEEN.search(step["say"].lower())
+        who, one, two = map(pick, said.groups()) if said else (None, None, None)
+        if who and one and two and len({who, one, two}) == 3:
+            goal, moved = f"between {one} and {two}", {}
+            if who in fresh:
+                moved[who] = goal
+            else:  # the Earth is there already, so the newcomer goes to the other side of it
+                for late, other in ((one, two), (two, one)):
+                    where = place[other]
+                    if late in fresh and other not in fresh and (who in where or not any(n in where for n in place)):
+                        if side := next((_ACROSS[w] for w in _ACROSS if w in where), None):
+                            moved[late] = f"{side} {who}"
+            place.update(moved)
+            step = {**step, "new": [{**n, "at": moved.get(n["name"].lower(), n["at"])} for n in step["new"]],
+                    "happens": [{**h, "to": goal} if h["does"] == "moves" and h["who"].lower() == who and who not in fresh else h for h in step["happens"]]}
+        done.append(step)
+    return done
+
+
+def _orbits(steps: list[dict]) -> list[dict]:
+    """A line around the Earth is a ring that is larger than the Earth, and not a line across it."""
+    size = {}
+    result = []
+    for step in steps:
+        new = []
+        for n in step["new"]:
+            size[n["name"].lower()] = SIZES.get(n["size"], 2.0) if isinstance(n["size"], str) else n["size"]
+            host = re.match(r"around (?:the )?(.+)", n["at"].lower().strip())
+            if host and host[1] in size and is_shape(n["draw"]) and re.search(r"line|circle|ring|ellipse|oval", n["draw"].lower()):
+                n = {**n, "draw": f"{colour_in(n['draw']) or 'grey'} ring circle", "size": round(2.3 * size[host[1]], 2), "count": 1}
+            new.append(n)
+        result.append({**step, "new": new})
+    return result
+
+
+def _start_elsewhere(steps: list[dict]) -> list[dict]:
+    """Somebody who comes on and moves to where they already stand would not move at all. So they start at the side."""
+    def begin(step: dict) -> dict:
+        goals = {h["who"].lower(): h["to"].lower().strip() for h in step["happens"] if h["does"] == "moves"}
+        taken = " ".join(n["at"].lower() for n in step["new"])
+        side = next((s for s in ("right", "left", "top") if s not in taken), None)
+        return {**step, "new": [{**n, "at": side} if side and goals.get(n["name"].lower()) == n["at"].lower().strip() else n for n in step["new"]]}
+    return [begin(s) for s in steps]
 
 
 def _digits(say: str) -> str:
@@ -298,6 +366,8 @@ def _by_name(steps: list[dict], photos: dict[str, str]) -> list[dict]:
             return {**n, "draw": f"{colour_in(wish) or 'blue'} dot"}
         if wish not in photos and wish.split()[-1:] and wish.split()[-1] in _KINDS and wish.split()[-1] not in n["name"].lower() and named(n):
             return {**n, "draw": named(n)}  # the Earth is not any planet, and a farmer not any person
+        if wish in ("water", "blue water", "liquid") and re.search(r"\b(rain|snow|cloud|steam|ice)", n["name"].lower()) and named(n):
+            return {**n, "draw": named(n)}  # rain is no pool
         plain = is_shape(wish) or "liquid" in wish  # honey is no "golden liquid" if there is a honey pot
         if wish in photos or n["count"] > 1 or len(wish.split()) > 3 or is_known(wish) and not plain:
             return n
@@ -338,7 +408,7 @@ def motion(step: dict) -> str:
 def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
     """Planners sometimes let something act that never came on the stage. Then it comes on by itself, right before.
     The user's own pictures are always there, because people added them on purpose."""
-    board = Storyboard(board.title, _show_calculations(_keep_the_chart(_show_equal_parts(_true_sizes(_by_name(_points_on_paper(board.steps), photos or {}))))), board.facts, board.seconds)
+    board = Storyboard(board.title, _show_calculations(_keep_the_chart(_show_equal_parts(_true_sizes(_by_name(_points_on_paper(_orbits(_start_elsewhere(_as_said(board.steps)))), photos or {}))))), board.facts, board.seconds)
     there: set[str] = set()
     before: dict[str, dict] = {}  # everybody who has been on the stage
     travelling: set[str] = set()  # what flies from one to another

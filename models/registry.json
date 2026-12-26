@@ -2,24 +2,9 @@
   "schema": 1,
   "models": [
     {
-      "id": "januscoder-8b",
-      "name": "JanusCoder 8B",
-      "tier": "balanced",
-      "status": "candidate",
-      "license": "Apache-2.0",
-      "repo": "unsloth/JanusCoder-8B-GGUF",
-      "revision": "eb30b9274471c1d38a636c93a7a4aef42c727952",
-      "file": "JanusCoder-8B-Q4_K_M.gguf",
-      "size": 5027784352,
-      "sha256": "d4941e120e7ad38328b340eefe05d89ee410c38874f4ee02b2fa18bad32ee11f",
-      "min_ram_gb": 16,
-      "context": 12288,
-      "thinking_switch": false,
-      "summary": "Optional. Draws things that have no ready drawing, and writes better videos in Fast mode."
-    },
-    {
       "id": "qwen3.5-4b",
       "name": "Qwen3.5 4B",
+      "role": "main",
       "tier": "fast",
       "status": "candidate",
       "license": "Apache-2.0",
@@ -38,6 +23,40 @@
         "sha256": "cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864"
       },
       "summary": "Plans your videos, sets the stage and checks the pictures. The app needs this one."
+    },
+    {
+      "id": "qwen3.5-9b",
+      "name": "Qwen3.5 9B",
+      "role": "planner",
+      "tier": "balanced",
+      "status": "candidate",
+      "license": "Apache-2.0",
+      "repo": "unsloth/Qwen3.5-9B-GGUF",
+      "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
+      "file": "Qwen3.5-9B-Q4_K_M.gguf",
+      "size": 5680522464,
+      "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+      "min_ram_gb": 16,
+      "context": 12288,
+      "thinking_switch": true,
+      "summary": "Optional. Plans videos in more detail, but needs about twice as long for it. The main AI still checks the pictures."
+    },
+    {
+      "id": "januscoder-8b",
+      "name": "JanusCoder 8B",
+      "role": "artist",
+      "tier": "balanced",
+      "status": "candidate",
+      "license": "Apache-2.0",
+      "repo": "unsloth/JanusCoder-8B-GGUF",
+      "revision": "eb30b9274471c1d38a636c93a7a4aef42c727952",
+      "file": "JanusCoder-8B-Q4_K_M.gguf",
+      "size": 5027784352,
+      "sha256": "d4941e120e7ad38328b340eefe05d89ee410c38874f4ee02b2fa18bad32ee11f",
+      "min_ram_gb": 16,
+      "context": 12288,
+      "thinking_switch": false,
+      "summary": "Optional. Draws things that have no ready drawing, and writes better videos in Fast mode."
     }
   ]
 }

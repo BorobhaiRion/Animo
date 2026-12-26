@@ -16,8 +16,9 @@ Downloaded inside the app, only if you want them:
 
 | Part | Used for | Licence |
 |---|---|---|
-| [JanusCoder 8B](https://huggingface.co/internlm/JanusCoder-8B) | Writing scenes | Apache-2.0 |
-| [Qwen3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) | Writing scenes on smaller PCs | Apache-2.0 |
+| [JanusCoder 8B](https://huggingface.co/internlm/JanusCoder-8B) | Drawing, and writing scenes in Fast | Apache-2.0 |
+| [Qwen3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) | The main AI: planning and checking | Apache-2.0 |
+| [Qwen3.5 9B](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) | Planning in more detail | Apache-2.0 |
 | [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M), converted by the [ONNX community](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) | The voice | Apache-2.0 |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Running the voice | MIT |
 | [eSpeak NG](https://github.com/espeak-ng/espeak-ng) | Pronunciation | GPL-3.0 |

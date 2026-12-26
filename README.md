@@ -31,27 +31,38 @@ gravity". The model only learns the name. The photo stays in your project folder
 
 ## Try the app
 
-**Set it up once.** You need Windows, Python 3.11 or newer, Node.js 20 or newer, 8 GB of memory (16 GB is better) and
-about 6 GB of disk space.
+You need Windows 11 (Windows 10 should work too, but is not tested), 8 GB of memory (16 GB is better) and about 5 GB of
+free disk space. No other program is needed.
+
+1. Click **Code**, then **Download ZIP** at the top of this page. Right-click the file and choose **Extract All**.
+2. Open the new folder and double-click **Manim-Claw**. The first start gets everything that the app needs (about 200 MB)
+   and takes a few minutes. After that, the app opens in its own window.
+3. Click **Download** in the app to get the AI (3.4 GB). You can stop and continue it at any time.
+4. Type an idea.
+
+Windows may warn you on the first start, because the file comes from the internet and is not signed yet.
+
+| AI model | What it does | Download | Memory |
+|---|---|---|---|
+| Qwen3.5 4B, the main AI | Plans videos and checks the pictures. The app needs this one | 3.4 GB | 8 GB |
+| Qwen3.5 9B, optional | Plans in more detail, and takes about twice as long for it. In a small test, 1 of 4 videos was clearly better | 5.7 GB | 16 GB |
+| JanusCoder 8B, optional | Draws things that have no ready drawing | 5.0 GB | 16 GB |
+
+You find the optional ones in the settings, under AI. If there is not enough free memory for the larger planner, the main AI
+plans the video, and the app tells you.
+
+**To remove the app,** delete its folder. The engine and the AI are inside, in `.runtime`. Your videos are not: each project
+is a normal folder, by default in `Documents\Manim-Claw`, with finished videos in `output`.
+
+**To get a newer version,** download the ZIP again and move the folder `.runtime` from the old folder into the new one. Then
+the AI does not have to be downloaded again. Set `CLAW_DATA` to keep models and settings in another place.
+
+## For developers
+
+After the first start, you can make a video without the app:
 
 ```powershell
-python tools/setup_engine.py engine
-cd apps/desktop; npm install; npm run build; cd ../..
-```
-
-**Then double-click `Manim-Claw.cmd`.** The app opens in its own window. Close the window to end it.
-
-The app comes without its AI. On the first start it offers the download (3.4 GB). You can stop and continue it at any
-time. An optional second model (5.0 GB) draws things that have no ready drawing. It needs 16 GB of memory.
-
-The engine and models are stored in `.runtime/`. Delete that folder to remove them. Set `CLAW_DATA` to keep
-models and settings in another folder.
-Each project is a normal folder, by default in `Documents\Manim-Claw`, with finished videos in `output`.
-
-To make one video without the app:
-
-```powershell
-python engine/make.py "Explain the Pythagorean theorem" --shape 16:9 --quality 720p
+.runtime\python\python.exe engine\make.py "Explain the Pythagorean theorem" --shape 16:9 --quality 720p
 ```
 
 | Option | Choices |
@@ -59,7 +70,16 @@ python engine/make.py "Explain the Pythagorean theorem" --shape 16:9 --quality 7
 | `--shape` | `16:9`, `9:16`, `1:1`, `4:5`, or any ratio such as `3:2` |
 | `--quality` | `480p`, `720p`, `1080p`, `1440p`, `4k` |
 | `--fps` | `30`, `60` |
-| `--model` | `januscoder-8b`, or `qwen3.5-4b` for 8 GB PCs |
+| `--method` | `team` (Thorough in the app), `kit` (Fast) |
+| `--model` | `qwen3.5-4b`, or `januscoder-8b` as artist or for `kit` |
+| `--planner` | `qwen3.5-9b` |
+
+The app window is built from `apps/desktop/src` and the result is part of the repository. After a change, run this. It needs
+Node.js 20 or newer:
+
+```powershell
+cd apps/desktop; npm install; npm run build; cd ../..
+```
 
 **Do not run code from people you don't trust with this version.** Code written by the AI is checked before
 it runs, but the Windows sandbox that isolates it arrives in stage 2.

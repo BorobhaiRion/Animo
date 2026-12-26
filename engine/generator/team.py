@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import time
+import traceback
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -12,7 +14,7 @@ from clawkit_words import colour_in, is_known
 
 from . import director, planner, reviewer
 from .director import Scene
-from .models import MAIN
+from .models import MAIN, ModelError
 from .pipeline import Attempt, Result, add_voice, run_worker
 from .planner import Storyboard
 from .process import Cancel
@@ -30,6 +32,17 @@ class Team:
     writer: str
     helper: str = HELPER
     on_load: Callable[[bool], None] = lambda begins: None
+    thinker: str = ""  # a larger model that only plans. Without one, the helper does it
+
+    def planner(self):
+        """Who writes the plan. If the larger planner does not fit into the memory right now, the helper is good enough."""
+        if self.thinker and self.thinker != self.helper:
+            try:
+                return self.room.enter(self.thinker, instructions=planner.START, on_load=self.on_load, careful=True)
+            except (ModelError, OSError, RuntimeError):  # too little memory, a missing file, or it does not start
+                traceback.print_exc()
+                self.thinker = ""
+        return self.director()
 
     def director(self):
         """The helper has two jobs, so it brings its eyes along and does not have to be loaded twice."""
@@ -38,14 +51,24 @@ class Team:
     def artist(self):
         return self.room.enter(self.writer, eyes=self.writer == self.helper, instructions=director.START, on_load=self.on_load)
 
+    def _think(self, *question) -> Storyboard | None:
+        try:
+            return planner.plan(self.planner(), *question)
+        except (OSError, RuntimeError, http.client.HTTPException):
+            if not self.thinker:
+                raise
+            traceback.print_exc()  # the larger planner stopped in the middle, for example because the memory ran out
+            self.thinker = ""
+            return planner.plan(self.director(), *question)
+
     def plan(self, prompt: str, shape: str, seconds: int, seed: int, pictures: list[dict] | None, cancel: Cancel | None = None, extra: str = "") -> Storyboard | None:
         """A plan. If it says a result that does not follow from its own calculation, it is made once more with the right one."""
         extra = _describe(pictures) + extra
-        board = planner.plan(self.director(), prompt, shape, seconds, seed, extra, cancel)
+        board = self._think(prompt, shape, seconds, seed, extra, cancel)
         if board is None or not (right := director.forgotten_result(board)):
             return board
         right = right.replace("\\times", "×").replace("\\div", "÷")
-        again = planner.plan(self.director(), prompt, shape, seconds, seed + 3, f"{extra}\nCalculate carefully: {right}. The last step says this result.", cancel)
+        again = self._think(prompt, shape, seconds, seed + 3, f"{extra}\nCalculate carefully: {right}. The last step says this result.", cancel)
         return again if again and not director.forgotten_result(again) else board
 
 

@@ -54,7 +54,7 @@ _SAME = {word: name for words, name in (
     ("mailbox", "closed-mailbox-with-raised-flag"), ("mailman postman mail-carrier", "delivery-truck"), ("router wifi wi-fi wifi-signal", "wireless"), ("cell-tower radio-tower phone-tower mobile-tower transmitter antenna satellite-dish radio-dish", "satellite-antenna"),
     ("note", "memo"), ("voter", "person-raising-hand"), ("vote voting ballot ballot-box election", "ballot-box-with-ballot"), ("knife", "kitchen-knife"), ("fork cutlery", "fork-and-knife"),
     ("plate dish", "fork-and-knife-with-plate"), ("orange", "tangerine"), ("cake", "birthday-cake"), ("tap faucet", "potable-water"), ("glass glass-of-water water-glass", "tumbler-glass"),
-    ("screw bolt nut", "nut-and-bolt"), ("saw", "carpentry-saw"), ("hat", "top-hat"), ("cap", "billed-cap"), ("shoe shoes", "running-shoe"), ("shirt", "t-shirt"), ("trousers pants", "jeans"), ("sign", "placard"),
+    ("screw bolt nut", "nut-and-bolt"), ("saw", "carpentry-saw"), ("hat", "top-hat"), ("cap", "billed-cap"), ("shoe shoes", "running-shoe"), ("shirt", "t-shirt"), ("trousers pants", "jeans"), ("jacket blazer", "coat"), ("spectrum", "rainbow"), ("sign", "placard"),
     ("corn maize", "ear-of-corn"), ("wheat grain rice", "sheaf-of-rice"), ("airport", "airplane-departure"), ("passport", "passport-control"), ("suitcase", "luggage"),
     ("beaker flask chemical chemicals", "test-tube"), ("lens magnifier magnifying-glass", "magnifying-glass-tilted-left"), ("net", "goal-net"), ("recycling-bin", "litter-in-bin-sign"),
     ("ruler", "straight-ruler"), ("h2o", "water-molecule"), ("co2 carbon", "carbon-dioxide"), ("o2", "oxygen"), ("h2", "hydrogen"), ("tank reservoir", "water-tank"),
@@ -99,15 +99,19 @@ def find(word: str, exact: bool = False) -> str | None:
     return next((found for part in word.split("-") if len(part) > 2 and (found := find(part, exact=True))), None) if "-" in word else None
 
 
+SIZES = {"tiny": 0.55, "small": 1.1, "medium": 2.0, "large": 3.4, "huge": 5.0}  # the longer side, before all is fitted to the screen
+
+
 _SPECIAL = re.compile(r"\b(cuts?|section|cross|inside|through|with|showing|between|diagram|layers?|half|split)\b")
-SHAPES = ("blob", "lump", "pentagon", "hexagon", "octagon", "honeycomb", "hive", "string", "artery", "arteries", "vein", "vessel", "circle", "ball", "dot", "square", "box", "rectangle", "triangle", "ellipse", "oval", "pool", "line", "ring", "pipe", "tube", "hose", "wire", "cable", "rope", "stick", "wall", "arrow")
+SHAPES = ("sphere", "orb", "blob", "lump", "pentagon", "hexagon", "octagon", "honeycomb", "hive", "string", "artery", "arteries", "vein", "vessel", "circle", "ball", "dot", "square", "box", "rectangle", "triangle", "ellipse", "oval", "pool", "line", "ring", "pipe", "tube", "hose", "wire", "cable", "rope", "stick", "wall", "arrow")
 _VAGUE = frozenset("orange light up down right wrong no yes ok done stop time day night why question picture photo text user day-planner find search run walk "
                    "power sound card box paper letter goal finish wood window cell small big large tiny huge simple new old open closed one two three".split())
 
 
 # These only say how much or which part of something there is, or that it is a picture: "a slice of bread", "sun rays", "bank building".
 _PARTS = frozenset("piece pieces slice slices ray rays beam beams surface group pile stack bunch heap pair lot icon picture drawing image symbol logo body tissue muscle drops character figure "
-                   "mascot silhouette cartoon set collection outline graphic illustration building shop station system layer area bit bits cube cubes block blocks glass cup".split())
+                   "mascot silhouette cartoon set collection outline graphic illustration building shop station system layer area bit bits cube cubes block blocks glass cup "
+                   "arc arch band bands color colors colour colours".split())
 
 
 _INSIDE = {"volcano": "volcano-inside", "earth": "earth-inside", "planet": "earth-inside"}

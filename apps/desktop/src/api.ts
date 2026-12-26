@@ -3,6 +3,8 @@
 export type Model = {
   id: string; name: string; size: number; license: string; min_ram_gb: number; summary: string;
   own: boolean; installed: boolean; have: number; fits: boolean; recommended: boolean;
+  /** "main" plans and checks, "planner" only plans, "artist" draws and writes code. */
+  role: "main" | "planner" | "artist";
 };
 export type Job = { project: string; version: string; stage: string; plan: string[]; elapsed: number };
 export type Download = { id: string; done: number; size: number; error: string | null };
@@ -11,7 +13,7 @@ export type Listed = { id: string; title: string; changed: number; missing: bool
 export type Mode = "thorough" | "fast";
 /** What new videos start with, and how the app looks. */
 export type Defaults = { theme: "system" | "light" | "dark"; shape: string; seconds: number; quality: string; style: string; voice: string; check_plan: boolean; mode: Mode };
-export type State = { settings: { model: string; place: string; defaults: Defaults }; models: Model[]; job: Job | null; waiting: string[]; usual: number | null; team: { helper: string; ready: boolean }; download: Download | null; projects: Listed[];
+export type State = { settings: { model: string; planner: string; place: string; defaults: Defaults }; models: Model[]; job: Job | null; waiting: string[]; usual: number | null; team: { helper: string; ready: boolean }; download: Download | null; projects: Listed[];
   voice: { installed: boolean; size: number; voices: { id: string; name: string; language: string }[] } };
 /** A head goes on a stick figure. "data" is a PNG as a data address. */
 export type NewPicture = { name: string; use: "head" | "picture"; data: string };
@@ -52,6 +54,7 @@ export const api = {
   rename: (project: string, title: string) => call(`/api/projects/${project}/rename`, { title }),
   usePlan: (project: string, version: string, plan: string[]) => call(`/api/projects/${project}/plan`, { version, plan }),
   subtitles: (project: string, version: string) => call<{ name: string }>(`/api/projects/${project}/subtitles`, { version }),
+  usePlanner: (id: string) => call("/api/planner", { id }),
   downloadVoice: () => call("/api/voice/download", {}),
   addPicture: (project: string, picture: NewPicture) => call(`/api/projects/${project}/pictures`, picture),
   save: (project: string, version: string, quality: string, fps: number) =>

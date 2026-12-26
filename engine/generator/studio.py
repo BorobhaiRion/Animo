@@ -82,10 +82,13 @@ class Studio:
     def settings(self) -> dict:
         saved = self._saved_settings()
         rows = models.overview()
+        planners = [r["id"] for r in rows if r["installed"] and r["role"] == "planner"]
+        rows = [r for r in rows if r["role"] != "planner"]  # it only plans, so it can never make a video alone
         there = [r["id"] for r in rows if r["installed"]]
         if saved.get("model") not in there:  # never chosen, or removed since: take the largest one that is there
             saved["model"] = max((r for r in rows if r["installed"] and r["fits"]), key=lambda r: r["size"])["id"] if any(
                 r["installed"] and r["fits"] for r in rows) else there[0] if there else models.MAIN
+        saved["planner"] = saved["planner"] if saved.get("planner") in planners else ""
         saved.setdefault("place", str(files.documents_folder() / "Manim-Claw"))
         saved["defaults"] = {**DEFAULTS, **saved.get("defaults", {})}
         return saved
@@ -124,13 +127,14 @@ class Studio:
                 continue
             poster = next((v["id"] for v in reversed(project["versions"]) if self._poster_of(Path(folder), v["id"]).exists()), None)
             rows.append({"id": project_id, "title": project["title"], "changed": project["changed"], "missing": False, "poster": poster})
-            self._times[project_id] = [(v["model"], v.get("mode", "fast"), v["took"]) for v in project["versions"]
+            self._times[project_id] = [((v["model"], v.get("planner") or ""), v.get("mode", "fast"), v["took"]) for v in project["versions"]
                                        if v["status"] == "done" and v["kind"] in ("new", "retry")]
         return sorted(rows, key=lambda r: r["changed"], reverse=True)
 
     def _usual(self, mode: str | None) -> int | None:
         """How long this PC usually needs with the chosen model and way of working, from its own finished videos."""
-        chosen = self.settings()["model"]
+        settings = self.settings()
+        chosen = (settings["model"], settings["planner"] if mode == "thorough" else "")
         times = [took for rows in self._times.values() for model, way, took in rows if model == chosen and way == mode and took]
         return round(statistics.median(times)) if times else None
 
@@ -249,15 +253,27 @@ class Studio:
         model = models.find(model_id)
         if not models.is_installed(model):
             raise UserError("Download this model first.")
+        if models.role(model) == "planner":
+            self.choose_planner(model_id)
+            return
         with self._lock:
             if self._job:
                 raise UserError("Wait for the current video, or stop it, before changing the model.")
             _write(self._settings_file, {**self.settings(), "model": model_id})
             self._unload()
 
+    def choose_planner(self, model_id: str) -> None:
+        """The model that plans in Thorough. With "" the main AI does it. A video that is being made is not disturbed."""
+        if model_id and (models.role(model := models.find(model_id)) != "planner" or not models.is_installed(model)):
+            raise UserError("Download this model first.")
+        with self._lock:
+            _write(self._settings_file, {**self.settings(), "planner": model_id})
+
     def download_model(self, model_id: str) -> None:
         def after() -> None:
-            if not models.is_installed(models.find(self.settings()["model"])):
+            if models.role(models.find(model_id)) == "planner":  # who downloads it wants to use it
+                self.choose_planner(model_id)
+            elif not models.is_installed(models.find(self.settings()["model"])):
                 self.choose_model(model_id)
 
         size = models.full_size(models.find(model_id))
@@ -603,7 +619,8 @@ class Studio:
 
     def _write_with_team(self, project: dict, version: dict, out: Path, cancel: Cancel) -> bool:
         """One model plans, one builds step by step, one looks. False if this did not lead to a video."""
-        crew = team.Team(self._room, self.settings()["model"], on_load=self._loading)
+        chosen = self.settings()
+        crew = team.Team(self._room, chosen["model"], on_load=self._loading, thinker=chosen["planner"])
         given = {"pictures": self._pictures(project), "seconds": project["seconds"], "shape": version["shape"], "seed": len(project["versions"]) * 100, "cancel": cancel}
         board = planner.Storyboard(**version["board"]) if version.get("board") else None
         if version.pop("check_plan", False) or (version.get("checked") and (board is None or board.lines() != version["plan"])):
@@ -623,7 +640,10 @@ class Studio:
             return False
         if not result.video:
             return False
+        version["planner"] = crew.thinker
         self._finish(project, version, result)
+        if chosen["planner"] and not crew.thinker and not version["message"]:
+            version["message"] = "The larger planner needs more free memory, so the main AI planned this video. Close other programs if you want to use it."
         return True
 
     def _change_with_team(self, project: dict, version: dict, base: dict, out: Path, cancel: Cancel) -> bool:

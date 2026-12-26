@@ -86,8 +86,29 @@ for the same nine, which had also been used to improve it. Details are in the [s
 What still goes wrong is mostly knowledge and choice of pictures, not code: the new moon on the wrong side, or an example
 that explains little. The checker is the same small model, so it does not notice wrong facts.
 
+## A larger planner: Qwen3.5 9B
+
+A small test on the 16 GB laptop: the same four questions for both planners, one plan each. The 4B stayed the checker.
+
+| | Qwen3.5 4B | Qwen3.5 9B |
+|---|---|---|
+| Time for a plan | 38 to 58 seconds, 48 on average | 82 to 113 seconds, 96 on average |
+| Lowest free memory | 3.5 GB | 1.9 GB |
+| Solar eclipse | The Moon left the line at the important moment, our layout mistake | Better: shadow on the Earth and a person in it |
+| Phases of the Moon | Vague | Better text with new moon and full moon, but both on the wrong side |
+| Summer and winter | Hard to understand | More detail, still hard to understand |
+| 25 percent off 80 dollars | Right | Right |
+
+- **An extra, not the standard.** It takes twice as long and leaves little memory. Only one of four videos was clearly better.
+  People can download it in the settings. It is only loaded if 1.2 GB of memory stay free, otherwise the 4B plans.
+- **A different model as checker did not help.** The 4B approved the 9B's Moon video and described the new moon as being
+  between the Earth and the Sun, although the picture showed it on the other side.
+- **Rules helped both planners.** If a caption says that something is between two others, it stands there now. Moving
+  "between" two things works, a shadow lies on the Earth and stays dark, and nobody starts where they are about to go.
+
+Four questions are too few for a score. They only show that a larger planner alone does not solve the problem.
+
 ## Needs a decision
 
 - A draft model for more speed (about 0.5 GB download).
-- A larger planner such as Qwen3.5 9B (about 5.5 GB). This is the most promising next step, because the 4B planner still
-  makes factual mistakes, and every rule we add only helps with the drawing.
+- Whether PCs with 32 GB of memory should get the 9B as the standard planner. That needs a larger test on such a PC.

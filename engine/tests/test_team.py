@@ -378,3 +378,93 @@ def test_the_examples_for_the_models_are_flawless(check, tmp_path):
     for message in director.START[2::2]:
         assert check(f"from clawkit import *\n\n{director.read_drawing(message['content'], 'd')}\n\nclass Video(ClawScene):\n    def construct(self):\n"
                      "        self.stage.add('it', d(), size='huge')\n        self.stage.show()\n        self.say('A drawing for the test.')\n")["ok"]
+
+
+def test_who_is_between_two_things_stands_there():
+    """A planner wrote the right words and put the new moon on the wrong side."""
+    board = Storyboard("t", [
+        {"new": [thing("sun", "sun", "top right"), thing("earth", "earth", "center"), thing("moon", "moon", "left of earth")], "chart": None, "say": "The Sun lights up half the Moon.", "happens": [does("sun", "glows")]},
+        {"new": [thing("new moon", "grey moon", "left of earth")], "chart": None, "say": "When the Moon is between us and the Sun, we see nothing.", "happens": [does("new moon", "glows")]},
+        {"new": [thing("full moon", "white moon", "right of earth")], "chart": None, "say": "When Earth is between the Sun and Moon, we see the whole lit side.", "happens": [does("full moon", "glows")]}])
+    steps = director.cast(board).steps
+    assert steps[1]["new"][0]["at"] == "between earth and sun"
+    assert steps[2]["new"][0]["at"] == "left of earth"
+
+
+@pytest.mark.parametrize("say", ["The average is between 4 and 9.", "The choice is between a car and a bus.", "There is a gap between the Sun and the Earth."])
+def test_other_things_between_change_nothing(say):
+    steps = [{"new": [thing("sun", "sun", "left"), thing("earth", "earth", "right"), thing("moon", "moon", "top")], "chart": None, "say": say, "happens": [does("sun", "glows")]}]
+    assert director._as_said(steps) == steps
+
+
+def test_who_moves_to_a_place_does_not_stand_there_before():
+    steps = [{"new": [thing("sun", "sun", "top"), thing("earth", "earth", "bottom"), thing("moon", "moon", "between sun and earth")], "chart": None,
+              "say": "The Moon moves between the Sun and the Earth.", "happens": [does("moon", "moves", "between sun and earth")]}]
+    step = director.cast(Storyboard("t", steps)).steps[0]
+    assert step["new"][2]["at"] == "right" and step["happens"][0]["to"] == "between sun and earth"
+
+
+def _plan(title="A plan"):
+    return json.dumps({"facts": ["A fact."], "title": title, "steps": [{"new": [thing("sun", "sun")], "say": "The Sun shines.", "happens": [does("sun", "glows")]}] * 3})
+
+
+class Room:
+    """A room in which only some models can be used."""
+    def __init__(self, **models):
+        self.models, self.asked = models, []
+
+    def enter(self, model_id, **options):
+        self.asked.append((model_id, options.get("careful", False)))
+        found = self.models[model_id.replace(".", "_").replace("-", "_")]
+        if isinstance(found, Exception):
+            raise found
+        return found
+
+
+def test_the_larger_planner_only_plans():
+    room = Room(qwen3_5_9b=Model(_plan("Large")), qwen3_5_4b=Model())
+    crew = team.Team(room, "qwen3.5-4b", thinker="qwen3.5-9b")
+    assert crew.plan("Why does the Sun shine?", "16:9", 20, 0, None).title == "Large"
+    crew.director()
+    assert room.asked == [("qwen3.5-9b", True), ("qwen3.5-4b", False)] and crew.thinker
+
+
+class Broken:
+    def chat(self, *_, **__):
+        raise ConnectionResetError
+
+
+@pytest.mark.parametrize("large", [team.ModelError("too little memory"), FileNotFoundError("not there"), RuntimeError("does not start"), Broken()])
+def test_the_main_model_plans_if_the_larger_one_cannot(large):
+    crew = team.Team(Room(qwen3_5_9b=large, qwen3_5_4b=Model(_plan("Small"))), "qwen3.5-4b", thinker="qwen3.5-9b")
+    assert crew.plan("Why does the Sun shine?", "16:9", 20, 0, None).title == "Small" and crew.thinker == ""
+
+
+def test_a_broken_main_model_is_no_secret():
+    with pytest.raises(ConnectionResetError):
+        team.Team(Room(qwen3_5_4b=Broken()), "qwen3.5-4b").plan("Why does the Sun shine?", "16:9", 20, 0, None)
+
+
+@pytest.mark.parametrize("name, draw, wanted", [("rain", "water", "rain"), ("water", "water", "water"), ("ice", "blue water", "ice"), ("lake", "water", "water")])
+def test_rain_is_no_pool(name, draw, wanted):
+    steps = [{"new": [thing(name, draw)], "chart": None, "say": "It is wet.", "happens": []}]
+    assert director.cast(Storyboard("t", steps)).steps[0]["new"][0]["draw"] == wanted
+
+
+def test_an_orbit_goes_around_the_earth(check):
+    """It was a line across the Earth first, and then a ring with a diamond."""
+    steps = [{"new": [thing("earth", "earth", "center"), thing("orbit", "dotted line", "around earth")], "chart": None, "say": "The Moon has an orbit.", "happens": []}]
+    orbit = director.cast(Storyboard("t", steps)).steps[0]["new"][1]
+    assert orbit["draw"] == "grey ring circle" and not director.drawing_for(orbit["draw"]) and orbit["size"] > 2.0
+    assert check(director.Scene(director.cast(Storyboard("t", steps))).code())["ok"]
+
+
+@pytest.mark.parametrize("sun, side", [("top left", "right of earth"), ("right", "left of earth"), ("top", "below earth")])
+def test_opposite_means_on_the_other_side(sun, side):
+    steps = [{"new": [thing("sun", "sun", sun), thing("earth", "earth", "center")], "chart": None, "say": "The Sun shines.", "happens": []},
+             {"new": [thing("full moon", "moon", "opposite the sun")], "chart": None, "say": "When it is opposite the Sun, we see all of it.", "happens": []}]
+    assert director.cast(Storyboard("t", steps)).steps[1]["new"][0]["at"] == side
+
+
+def test_a_sphere_is_a_shape():
+    assert all(map(is_known, ("dark grey sphere", "white sphere", "glowing orb")))

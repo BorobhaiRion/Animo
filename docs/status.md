@@ -30,7 +30,13 @@ Last updated on 26 December 2026. The [build plan](plan.md) lists all stages.
   caption jumps to its moment.
 - Nothing typed leaves the PC. Spelling and writing help of the browser is switched off for that reason.
 - Starting without a model. The first screen downloads one, and the download survives a broken connection, a stop and a
-  restart. Tested with a local copy of the model file, not yet over the internet.
+  restart. Tested over the internet: a stopped download continued, and both files passed their checksum.
+- **Nothing to install and nothing to type.** A double-click on `Manim-Claw.cmd` gets everything the app needs. Tested on
+  Windows 11 with the ZIP file as GitHub makes it, in an empty folder with a space in its name, without Python or Node.js
+  in reach. It took 88 seconds.
+- A larger planner (Qwen3.5 9B) as an optional extra. If there is too little free memory, the main AI plans instead.
+  In that fresh copy, one video with the main AI took 2:09 minutes and another one with the larger planner 4:09.
+  Both had wrong or missing pictures. The rules were improved afterwards and the same plans drawn again.
 
 ## Decisions that differ from the plan
 
@@ -124,8 +130,9 @@ The next fair test needs new questions again, more of them, and people who did n
 
 ## Next
 
-1. Try a planner that knows more, for PCs with 16 GB of memory. Then parts for geometry that is cut and moved, and for the
-   Sun, the Earth and the Moon.
+1. Parts for geometry that is cut and moved, and for the Sun, the Earth and the Moon. A larger planner (Qwen3.5 9B) was tried
+   on four questions. It took twice as long and was clearly better only once, so the 4B stays the standard and the 9B is an
+   optional extra. Details are in the [study](research/05-several-models.md).
 2. Windows sandbox for model-written code.
-3. Try the model download over the internet, the folder window and "Open project" in the app.
+3. Try the app on a second PC, on Windows 10 and with 8 GB of memory. Try the folder window and "Open project".
 4. Tauri window and installer. Rust has to be installed first, ask before doing that.

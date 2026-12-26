@@ -16,6 +16,7 @@ __pycache__/
 # Node and Rust
 node_modules/
 dist/
+!apps/desktop/dist/
 target/
 
 # Editors and OS

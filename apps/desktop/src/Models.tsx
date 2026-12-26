@@ -5,7 +5,8 @@ import { Item, Menu } from "./Menu";
 
 export type Run = (action: () => Promise<unknown>) => Promise<boolean>;
 
-export const isReady = (state: State) => state.models.some((m) => m.installed);
+/** A planner alone cannot make a video. */
+export const isReady = (state: State) => state.models.some((m) => m.installed && m.role !== "planner");
 /** Thorough needs the main AI. Without it, videos are made the fast way. */
 export const realMode = (state: State, mode: Mode): Mode => (state.team.ready ? mode : "fast");
 const helperOf = (state: State) => state.models.find((m) => m.id === state.team.helper)!;
@@ -32,16 +33,17 @@ export function ModelList({ state, run }: { state: State; run: Run }) {
       <ul className="models">
         {state.models.map((m) => {
           const loading = download?.id === m.id && !download.error;
-          const writes = state.settings.model === m.id && m.installed, helps = state.team.helper === m.id;
+          const writes = state.settings.model === m.id && m.installed, helps = state.team.helper === m.id, plans = state.settings.planner === m.id;
           return (
-            <li key={m.id} className={(helps && m.installed) || writes ? "active" : ""}>
+            <li key={m.id} className={(helps && m.installed) || writes || plans ? "active" : ""}>
               <div>
-                <h3>{m.name}{helps ? <em>Main AI</em> : writes && <em>Artist</em>}</h3>
+                <h3>{m.name}{helps ? <em>Main AI</em> : plans ? <em>Planner</em> : writes && <em>Artist</em>}</h3>
                 <p>{m.summary}</p>
                 <small>{gigabytes(m.size)}. Needs {m.min_ram_gb} GB of memory{m.fits ? "" : ", more than this PC has"}. Licence: {m.license}.</small>
               </div>
               {loading ? <button type="button" onClick={() => run(api.stopDownload)}>Stop</button>
                 : !m.installed ? <button type="button" className={m.recommended ? "main" : ""} onClick={() => run(() => api.downloadModel(m.id))}>{m.have ? "Continue" : "Download"}</button>
+                : m.role === "planner" ? <button type="button" onClick={() => run(() => api.usePlanner(plans ? "" : m.id))}>{plans ? "Stop using it" : "Use as planner"}</button>
                 : !writes && !helps && <button type="button" onClick={() => run(() => api.chooseModel(m.id))}>Use as artist</button>}
               {loading && (
                 <div className="download">

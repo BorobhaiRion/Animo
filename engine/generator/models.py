@@ -60,6 +60,11 @@ def _files(model: dict) -> list[dict]:
     return [model, *([model["eyes"]] if "eyes" in model else [])]
 
 
+def role(model: dict) -> str:
+    """What a model does in the team: "main" plans and checks, "planner" only plans, "artist" draws and writes code."""
+    return model.get("role", "artist")
+
+
 def full_size(model: dict) -> int:
     return sum(f["size"] for f in _files(model))
 
@@ -80,7 +85,7 @@ def is_installed(model: dict) -> bool:
 def overview() -> list[dict]:
     """The list for the app. Exactly one is recommended: the one that does most of the work."""
     memory = memory_gb() + 0.6  # a "16 GB" PC reports a little less
-    rows = [{**{k: m[k] for k in ("id", "name", "license", "min_ram_gb")}, "size": full_size(m), "summary": m.get("summary", ""),
+    rows = [{**{k: m[k] for k in ("id", "name", "license", "min_ram_gb")}, "size": full_size(m), "summary": m.get("summary", ""), "role": role(m),
              "own": m.get("own", False), "installed": (there := is_installed(m)), "have": 0 if there else _have(m), "fits": m["min_ram_gb"] <= memory} for m in all_models()]
     for row in rows:
         row["recommended"] = row["id"] == MAIN

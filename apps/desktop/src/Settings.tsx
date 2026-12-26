@@ -70,7 +70,7 @@ export function Settings({ state, run, start, onOpen, onClose }: { state: State;
               </Row>
             </>
           )}
-          {tab === "model" && <><p className="intro">The AI runs on this PC, so nothing you type leaves it. The main AI is all you need. The artist is an extra for things that have no ready drawing.</p><ModelList state={state} run={run} /></>}
+          {tab === "model" && <><p className="intro">The AI runs on this PC, so nothing you type leaves it. The main AI is all you need. The others are extras: one plans in more detail, one draws things that have no ready drawing.</p><ModelList state={state} run={run} /></>}
           {tab === "about" && (
             <div className="about">
               <Wave />

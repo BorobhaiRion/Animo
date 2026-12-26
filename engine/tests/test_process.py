@@ -148,3 +148,33 @@ def test_a_full_memory_is_explained_and_not_made_worse(monkeypatch):
     monkeypatch.setattr(room, "memory_gb", lambda **_: 1)
     with pytest.raises(ModelError, match="Close other programs"):
         room._wait_for_memory(5 * 2**30, pause=lambda s: None)
+
+
+def test_a_model_that_is_nice_to_have_leaves_memory_for_the_rest(monkeypatch):
+    """The 9B needs 5.3 GB for its file. It may only come if everything else on the PC still has room."""
+    from generator import room
+    from generator.models import ModelError
+
+    class Model:
+        def __init__(self, model_id, eyes=False, instructions=None):
+            self.eyes, self.info, self.process = eyes, {"size": int(5.3 * 2**30)}, None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+    monkeypatch.setattr(room, "LocalModel", Model)
+    monkeypatch.setattr(room.time, "sleep", lambda s: None)
+    monkeypatch.setattr(room._wait_for_memory, "__defaults__", (lambda s: None, 40, 0.8))
+    steps = []
+    for free, careful, comes in ((8.5, True, True), (7.5, True, False), (7.5, False, True)):
+        monkeypatch.setattr(room, "memory_gb", lambda free=True, now=free: now)
+        steps.clear()
+        try:
+            room.Room(space=6 * 2**30).enter("large", careful=careful, on_load=steps.append)
+            assert comes
+        except ModelError:
+            assert not comes
+        assert steps == [True, False]  # the step before is shown again, also if it did not work

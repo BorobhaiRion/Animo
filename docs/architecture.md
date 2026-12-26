@@ -30,7 +30,8 @@ There are two ways. People choose "Thorough" or "Fast" in the message box.
 | Planner | `generator/planner.py`, `prompts/planner` | A general model. Writes the facts, then 3 to 6 steps: what comes on the stage, where it belongs, what happens, what is said |
 | Artist | `generator/director.py`, `prompts/artist` | The coding model. Draws only what has no ready drawing, one small function per drawing, each tested alone |
 | Checker | `generator/reviewer.py`, `prompts/reviewer` | The general model again, now with eyes. Looks at one picture per caption: what is seen, is the caption true, does the picture fit |
-| Team | `generator/team.py` | Leads the three. A step with a mistake is planned again once, and the better version stays |
+| Larger planner, optional | the same as the planner | Qwen3.5 9B. It only plans. If it does not fit into the free memory or stops, the main AI plans this video, and the app says so |
+| Team | `generator/team.py` | Leads them. A step with a mistake is planned again once, and the better version stays |
 
 The planner never writes coordinates or code. It says "house, right of bank" or "coins flow from bank to house".
 `clawkit/stage.py` works out the rest: it finds the largest scale at which everything fits, keeps things apart, puts
@@ -48,6 +49,8 @@ Before that, `generator/director.py` corrects what small planners often get wron
   "Four equal parts" shows a circle cut into four.
 - If the facts of the plan contain a calculation and the video ends with another result, it is planned again.
 - Lengths are drawn in proportion. "The plant" is one plant, whatever number the plan gave it.
+- If a caption says that the Moon is between the Earth and the Sun, it stands there, whatever place the plan named.
+- "Opposite the Sun" means the other side of the thing in the middle. A line "around" something is drawn as a ring.
 - The same bee mentioned again moves, instead of a second one appearing. Of two towers, "the tower" is the last one.
 - "The Earth turns" means that it spins, not that it becomes something else.
 - Whoever acts without having come on the stage comes on by itself. The stage is never empty.
@@ -62,7 +65,8 @@ the same, the coding model tries to change the scene. If that changes nothing ei
 the same video again.
 
 `generator/room.py` decides which models are in memory. With 16 GB they take turns, with 32 GB they stay side by side.
-Before a model is loaded, the room checks that there is enough free memory.
+Before a model is loaded, the room checks that there is enough free memory. The larger planner is only loaded if 1.2 GB stay
+free for everything else. Each model has one role in `models/registry.json`: `main`, `planner` or `artist`.
 
 ### Fast: one model in one go
 
@@ -90,6 +94,16 @@ A caption leaves together with its picture, so a new picture never stands under 
   per second on the test laptop.
 - The graphics chip reads the instructions. If its memory is full, the app waits, tries again, and only then works
   without it.
+
+## First start
+
+`Manim-Claw.cmd` looks for `.runtime/ready-…`. If it is not there, `tools/first-start.cmd` gets the private Python with the
+tools that Windows brings along, checks its checksum, and `tools/setup_engine.py` does the rest. An interrupted first start
+continues with the next double-click. The built window in `apps/desktop/dist` is part of the repository, so nobody needs
+Node.js. A test fails if it does not belong to the source.
+
+llama.cpp needs three files from Microsoft's Visual C++ runtime that a fresh Windows does not have. In that case the signed
+copies that come with Python and numpy are placed next to it.
 
 ## Folders
 

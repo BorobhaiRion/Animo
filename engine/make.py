@@ -10,15 +10,19 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from generator import team  # noqa: E402
 from generator.llm import ROOT, LocalModel  # noqa: E402
+from generator.models import MAIN  # noqa: E402
 from generator.pipeline import METHODS, make_video  # noqa: E402
+from generator.room import Room  # noqa: E402
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Turn a prompt into a Manim video.")
     parser.add_argument("prompt")
-    parser.add_argument("--model", default="januscoder-8b")
-    parser.add_argument("--method", choices=METHODS, default="kit")
+    parser.add_argument("--model", default=MAIN, help="writes the code, or draws what has no drawing. The main AI always plans and checks")
+    parser.add_argument("--planner", default="", help="a larger model that plans, such as qwen3.5-9b")
+    parser.add_argument("--method", choices=["team", *METHODS], default="team", help="team is Thorough in the app, kit is Fast")
     parser.add_argument("--shape", default="16:9", help="video ratio, for example 16:9, 9:16, 1:1 or 3:2")
     parser.add_argument("--quality", choices=["480p", "720p", "1080p", "1440p", "4k"], default="480p")
     parser.add_argument("--fps", type=int, choices=[30, 60], default=30)
@@ -34,9 +38,16 @@ def main() -> None:
     def step(message: str) -> None:
         print(f"[{time.monotonic() - start:5.0f}s] {message}", flush=True)
 
-    step("Loading the model")
-    with LocalModel(a.model, a.gpu) as model:
-        result = make_video(model, a.prompt, out, a.method, a.shape, a.seconds, a.quality, a.fps, a.seed, on_step=step)
+    if a.method == "team":
+        room = Room()
+        try:
+            result = team.make_video(team.Team(room, a.model, thinker=a.planner), a.prompt, out, a.shape, a.seconds, a.quality, a.fps, a.seed, on_step=step)
+        finally:
+            room.empty()
+    else:
+        step("Loading the model")
+        with LocalModel(a.model, a.gpu) as model:
+            result = make_video(model, a.prompt, out, a.method, a.shape, a.seconds, a.quality, a.fps, a.seed, on_step=step)
     for i, t in enumerate(result.attempts):
         state = "ok" if t.cost == 0 else t.error or "; ".join(x["message"] for x in t.issues)
         print(f"  try {i}: {t.model_seconds:.0f}s, {t.tokens} tokens, {state}")

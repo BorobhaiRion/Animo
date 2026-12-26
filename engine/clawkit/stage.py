@@ -17,19 +17,20 @@ from manim import (
     Text, Triangle, VGroup, Wiggle, interpolate_color, linear, there_and_back,
 )
 
-from clawkit_words import colour_in, drawing_for, is_shape, scenery_for
+from clawkit_words import SIZES, colour_in, drawing_for, is_shape, scenery_for
 
 from . import theme
 from .geometry import contrast
 from .icons import icon
 from .layout import regions, wrapped_text
 
-SIZES = {"tiny": 0.55, "small": 1.1, "medium": 2.0, "large": 3.4, "huge": 5.0}  # the longer side, before all is fitted to the screen
 _CELLS = {"left": (-1, 0), "right": (1, 0), "middle": (0, 0), "center": (0, 0), "top": (0, 1), "bottom": (0, -1), "top left": (-1, 1), "top right": (1, 1),
           "bottom left": (-1, -1), "bottom right": (1, -1)}
 _BESIDE = {"left of": LEFT, "right of": RIGHT, "next to": RIGHT, "above": UP, "over": UP, "below": DOWN, "under": DOWN, "on": UP}
 _WITHIN = ("inside", "in", "in front of", "behind", "around")
-_SHAPES = {"circle": Circle, "ball": Circle, "dot": Circle, "square": Square, "box": Rectangle, "rectangle": Rectangle, "triangle": Triangle, "ellipse": Ellipse, "oval": Ellipse,
+_MARKS = re.compile(r"\b(shadow|spot|patch|stain|mark|crater|hole)s?\b")  # they lie on something, and do not stand on top of it
+_SHADOW = ManimColor("#4B5563")
+_SHAPES = {"circle": Circle, "sphere": Circle, "orb": Circle, "ball": Circle, "dot": Circle, "square": Square, "box": Rectangle, "rectangle": Rectangle, "triangle": Triangle, "ellipse": Ellipse, "oval": Ellipse,
            "pool": Ellipse, "blob": Ellipse, "lump": Ellipse, "line": Line, "ring": Circle, "pipe": Rectangle, "tube": Rectangle, "hose": Rectangle, "stick": Rectangle, "wall": Rectangle, "wire": Line, "cable": Line, "rope": Line, "string": Line, "pentagon": partial(RegularPolygon, 5), "hexagon": partial(RegularPolygon, 6), "octagon": partial(RegularPolygon, 8),
            "honeycomb": partial(RegularPolygon, 6), "hive": partial(RegularPolygon, 6), "arrow": Arrow,
            "artery": Rectangle, "arteries": Rectangle, "vein": Rectangle, "vessel": Rectangle}
@@ -162,6 +163,8 @@ class Stage:
         thing.scale(length / max(thing.width, thing.height, 1e-6))
         group, area = self._with_words(thing, words, length)
         where, of = self._between(name, at) or _split(at, list(self.actors))
+        if where == "on" and _MARKS.search(f"{name} {drawing}".lower()) and not self.actors[of].flat:
+            where = "inside"
         actor = Actor(name, thing, group, length, where, of, area, flat=thing.height / thing.width if thing.__dict__.get("claw_scenery") else 0.0, many=count > 1, look=str(drawing) if isinstance(drawing, str) else "", label=str(words), came=self.step, seen=self.step)
         self.actors[name] = actor
         self._slip_between(actor)
@@ -199,6 +202,9 @@ class Stage:
             actor.group[1].set_color(max((theme.INK, theme.BACKGROUND), key=lambda c: contrast(c, behind)))
         if any(hasattr(m, "claw_icon") for m in actor.thing.get_family()):
             return
+        if "shadow" in f"{actor.name} {actor.look}".lower():  # a red shadow would be something else
+            actor.thing.set_color(_SHADOW)
+            return
         its = [p.get_fill_color().to_rgb() for p in parts if p.width * p.height > 0.2 * parts[0].width * parts[0].height]
         near = lambda colour: min(np.linalg.norm(colour.to_rgb() - i) for i in its)  # noqa: E731
         if near(max(actor.thing.family_members_with_points(), key=lambda p: p.width * p.height).get_fill_color()) < 0.35:
@@ -210,9 +216,9 @@ class Stage:
         found = re.match(r"(?:in )?between (?:the )?(.+?)(?: and (?:the )?(.+))?$", str(at).lower().strip())
         if not found:
             return None
-        one, two = (next((a for a in self.actors.values() if a.name == n), None) for n in found.groups())
+        one, two = (next((a for a in self.actors.values() if a.name == n != name), None) for n in found.groups())
         if two is None:
-            both = [a for a in self.actors.values() if a.name.startswith(re.sub(r"s$", "", found[1]))]
+            both = [a for a in self.actors.values() if a.name != name and a.name.startswith(re.sub(r"s$", "", found[1]))]
             one, two = both if len(both) == 2 else (None, None)
         if one is None or two is None:
             return None
@@ -220,6 +226,9 @@ class Stage:
             if b.of == a.name and b.where in _BESIDE:  # b stood next to a, and now next to the new one
                 b.of = name
                 return b.where, a.name
+        for a, b in ((one, two), (two, one)):  # one of them has the middle for itself, so the place is at its side
+            if a.where == "middle" and not a.of and not b.of and b.where != "middle":
+                return {"top": "above", "bottom": "below"}.get(b.where, "left of" if "left" in b.where else "right of"), a.name
         return "middle", ""
 
     def _slip_between(self, actor: Actor) -> None:
@@ -496,7 +505,7 @@ class Stage:
         for o in self.actors.values():  # what stood on it or hung below it stays where it is
             if o.of == a.name and o.where in ("on", "above", "over", "below", "under"):
                 o.where, o.of = (a.where, a.of) if a.of else (a.where if a.where in _CELLS else "middle", "")
-        a.where, a.of = _split(to, [n for n in self.actors if n != a.name])
+        a.where, a.of = self._between(a.name, to) or _split(to, [n for n in self.actors if n != a.name])
         self._slip_between(a)
         if a.where in ("top", "bottom") and len(self.actors) > 1:
             self._height = 1.9

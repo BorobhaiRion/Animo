@@ -54,7 +54,7 @@ function FirstModel({ state, onMore }: { state: State; onMore: () => void }) {
         <button type="button" className="main" onClick={() => start(best.id)}>
           {best.have ? `Continue the download, ${gigabytes(best.size - best.have)} left` : `Download, ${gigabytes(best.size)}`}
         </button>
-        <button type="button" className="quiet" onClick={onMore}>Other sizes</button>
+        <button type="button" className="quiet" onClick={onMore}>More about the AI</button>
       </div>
       {(problem || download?.error) && <p className="problem" role="alert">{problem || download?.error}</p>}
     </section>

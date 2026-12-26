@@ -27,7 +27,8 @@ from generator import models  # noqa: E402
 from generator.studio import Studio, UserError  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGES = ROOT / "apps/desktop/dist"
+PAGES = ROOT / "apps/desktop/dist"  # built from src, and part of the download, so nobody needs Node.js to use the app
+FILES = ROOT / "apps/desktop/public"  # icons and example videos
 _SOURCE = "https://github.com/BorobhaiRion/Animo"
 LINKS = {"source": _SOURCE, "licences": f"{_SOURCE}/blob/main/docs/third-party.md"}
 
@@ -109,8 +110,8 @@ class Handler(BaseHTTPRequestHandler):
         elif match := re.fullmatch(r"/pictures/(\w+)/(\d+)", path):
             self._send(200, self.studio.picture(match[1], int(match[2])).read_bytes(), "image/png", Cache_Control="no-cache")
         elif not path.startswith("/api/"):
-            page = (PAGES / path.lstrip("/")).resolve()
-            page = page if page.is_file() and PAGES.resolve() in page.parents else PAGES / "index.html"
+            found = ((folder / path.lstrip("/")).resolve() for folder in (PAGES, FILES))
+            page = next((f for f in found if f.is_file() and {PAGES.resolve(), FILES.resolve()} & set(f.parents)), PAGES / "index.html")
             if not page.exists():
                 raise UserError("The app pages are missing. Run: npm run build, in apps/desktop")
             if page.suffix == ".mp4":
@@ -189,6 +190,8 @@ class Handler(BaseHTTPRequestHandler):
             answer = {"id": studio.open_project()}
         elif path == "/api/model":
             studio.choose_model(str(data.get("id")))
+        elif path == "/api/planner":
+            studio.choose_planner(str(data.get("id") or ""))
         elif path == "/api/models/download":
             studio.download_model(str(data.get("id")))
         elif path == "/api/voice/download":
