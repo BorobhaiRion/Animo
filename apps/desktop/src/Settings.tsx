@@ -3,7 +3,7 @@ import { version } from "../package.json";
 import { api, shortPath, type Defaults, type State } from "./api";
 import { Dialog } from "./Dialog";
 import { Icon, Wave, type IconName } from "./icons";
-import { ModelList, type Run } from "./Models";
+import { ModelList, StepList, type Run } from "./Models";
 import { LENGTHS, QUALITIES, RatioTiles, Segments, StyleTiles, Switch, VoiceSelect } from "./Options";
 
 export type Tab = "general" | "videos" | "model" | "about";
@@ -65,12 +65,15 @@ export function Settings({ state, run, start, onOpen, onClose }: { state: State;
                 <Segments label="Way of working" value={now.mode} onChange={(mode) => set({ mode })} options={[{ id: "thorough", name: "Thorough" }, { id: "fast", name: "Fast" }]} />
               </Row>
               <Row title="Voice" text={state.voice.installed ? "Reads the captions aloud." : "Reads the captions aloud, without internet."}><VoiceSelect state={state} value={now.voice} onChange={(voice) => set({ voice })} /></Row>
+              <Row title="Ask when something is unclear" text="Up to three quick questions before the work starts. Otherwise the AI decides.">
+                <Switch label="Ask when something is unclear" on={now.ask} onChange={(ask) => set({ ask })} />
+              </Row>
               <Row title="Show the storyboard first" text="You can change the steps before the video is made.">
                 <Switch label="Show the storyboard first" on={now.check_plan} onChange={(check_plan) => set({ check_plan })} />
               </Row>
             </>
           )}
-          {tab === "model" && <><p className="intro">The AI runs on this PC, so nothing you type leaves it. The main AI is all you need. The others are extras: one plans in more detail, one draws things that have no ready drawing.</p><ModelList state={state} run={run} /></>}
+          {tab === "model" && <><p className="intro">The AI runs on this PC, so nothing you type leaves it. A video is made in steps, and each step can have its own model. One model can do them all, so you never need more than the first one.</p><StepList state={state} run={run} /><ModelList state={state} run={run} /></>}
           {tab === "about" && (
             <div className="about">
               <Wave />

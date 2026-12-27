@@ -21,6 +21,9 @@
   "earth-inside": {
    "body": "<circle cx=\"16\" cy=\"16\" r=\"14\" fill=\"#6D4534\"/><circle cx=\"16\" cy=\"16\" r=\"12.8\" fill=\"#F8312F\"/><circle cx=\"16\" cy=\"16\" r=\"8\" fill=\"#FF822D\"/><circle cx=\"16\" cy=\"16\" r=\"4\" fill=\"#FCD53F\"/>"
   },
+  "firefly": {
+   "body": "<path fill=\"#C9E6F5\" d=\"M15 12C9 6 3 8 3 11C3 14 9 16 15 15Z\"/><path fill=\"#C9E6F5\" d=\"M17 12C23 6 29 8 29 11C29 14 23 16 17 15Z\"/><ellipse cx=\"16\" cy=\"24\" rx=\"6\" ry=\"6.5\" fill=\"#FFF3A3\"/><ellipse cx=\"16\" cy=\"23.5\" rx=\"4.2\" ry=\"5.2\" fill=\"#FCD53F\"/><path fill=\"#6D4534\" d=\"M12 18H20V12C20 9.500 18.500 8.500 16 8.500C13.500 8.500 12 9.500 12 12Z\"/><circle cx=\"16\" cy=\"7\" r=\"3.2\" fill=\"#433B3B\"/><circle cx=\"14.8\" cy=\"6.6\" r=\"0.8\" fill=\"#F4F4F4\"/><circle cx=\"17.2\" cy=\"6.6\" r=\"0.8\" fill=\"#F4F4F4\"/><path fill=\"#433B3B\" d=\"M13.500 4.500L11 1.500L11.700 1L14.300 4Z\"/><path fill=\"#433B3B\" d=\"M18.500 4.500L21 1.500L20.300 1L17.700 4Z\"/>"
+  },
   "greenhouse": {
    "body": "<path fill=\"#D9F3FE\" d=\"M3 13L16 4L29 13V28H3Z\"/><path fill=\"#00B25A\" d=\"M16 27V19C13 19 11.500 17 11.500 14.500C14.500 14.500 16 16 16 18.500C16 16 17.500 13.500 20.500 13.500C20.500 16.500 19 19 17 19V27Z\"/><path fill=\"#9B9B9B\" d=\"M3 13L16 4L29 13V14.500L16 5.600L3 14.500Z M3 26.500H29V28H3Z M8.500 11H9.500V28H8.500Z M22.500 11H23.500V28H22.500Z\"/>"
   },
@@ -35,6 +38,9 @@
   },
   "metal-ball": {
    "body": "<circle cx=\"16\" cy=\"16\" r=\"12\" fill=\"#9B9B9B\"/><circle cx=\"15\" cy=\"15\" r=\"10.5\" fill=\"#B4B4B4\"/><circle cx=\"11.5\" cy=\"11\" r=\"3\" fill=\"#E6E6E6\"/>"
+  },
+  "microwave": {
+   "body": "<rect x=\"1.5\" y=\"6\" width=\"29\" height=\"19\" rx=\"2\" fill=\"#B8C4CC\"/><rect x=\"4\" y=\"25\" width=\"4\" height=\"2\" fill=\"#5F6F7A\"/><rect x=\"24\" y=\"25\" width=\"4\" height=\"2\" fill=\"#5F6F7A\"/><rect x=\"4\" y=\"8.5\" width=\"18\" height=\"14\" rx=\"1\" fill=\"#34424C\"/><rect x=\"5.5\" y=\"10\" width=\"15\" height=\"11\" rx=\"0.6\" fill=\"#F7E3A1\"/><circle cx=\"26\" cy=\"12\" r=\"1.8\" fill=\"#5F6F7A\"/><circle cx=\"26\" cy=\"17.5\" r=\"1.8\" fill=\"#5F6F7A\"/><rect x=\"24.2\" y=\"20.6\" width=\"3.6\" height=\"1.3\" fill=\"#00B26B\"/>"
   },
   "molecule": {
    "body": "<path fill=\"#9B9B9B\" d=\"M8.73 22.53L16.73 11.53L15.27 10.47L7.27 21.47ZM15.36 11.64L24.36 20.64L25.64 19.36L16.64 10.36Z\"/><circle cx=\"8\" cy=\"22\" r=\"0.9\" fill=\"#9B9B9B\"/><circle cx=\"16\" cy=\"11\" r=\"0.9\" fill=\"#9B9B9B\"/><circle cx=\"25\" cy=\"20\" r=\"0.9\" fill=\"#9B9B9B\"/><circle cx=\"8\" cy=\"22\" r=\"4.5\" fill=\"#00A6ED\"/><circle cx=\"16\" cy=\"11\" r=\"5.5\" fill=\"#F8312F\"/><circle cx=\"25\" cy=\"20\" r=\"4.5\" fill=\"#00A6ED\"/>"
@@ -56,6 +62,9 @@
   },
   "prism": {
    "body": "<path fill=\"#8FD9FA\" d=\"M16 5L28 26H4Z\"/><path fill=\"#6FC3F7\" d=\"M16 5L28 26H23Z\"/>"
+  },
+  "puddle": {
+   "body": "<path fill=\"#00A6ED\" d=\"M3 20C2 15.500 8 14.500 11 15.500C13 11.500 21 12 22 15C26 13.500 31 16 30 20C30.500 24 24 25 21 24C18 27 11 26.500 10 24C6 25.500 2.500 23.500 3 20Z\"/><path fill=\"#8FD9FA\" d=\"M6 19C7 17 10 17 12 17.500C10 18.500 8 19 6 19Z\"/><ellipse cx=\"20\" cy=\"18\" rx=\"4\" ry=\"1.1\" fill=\"#8FD9FA\"/><ellipse cx=\"15\" cy=\"22\" rx=\"3\" ry=\"0.8\" fill=\"#5CC4F5\"/>"
   },
   "pulley": {
    "body": "<rect x=\"5\" y=\"1.5\" width=\"22\" height=\"2.5\" rx=\"1\" fill=\"#A56953\"/><rect x=\"15\" y=\"4\" width=\"2\" height=\"5\" fill=\"#9B9B9B\"/><circle cx=\"16\" cy=\"11\" r=\"5.5\" fill=\"#D3D3D3\"/><circle cx=\"16\" cy=\"11\" r=\"2\" fill=\"#636363\"/><rect x=\"10.2\" y=\"11\" width=\"1\" height=\"12\" fill=\"#FCD53F\"/><rect x=\"20.8\" y=\"11\" width=\"1\" height=\"7\" fill=\"#FCD53F\"/><rect x=\"6.7\" y=\"22\" width=\"8\" height=\"8\" rx=\"1\" fill=\"#7D7D7D\"/>"
@@ -107,6 +116,9 @@
   },
   "table": {
    "body": "<rect x=\"2\" y=\"10\" width=\"28\" height=\"3.5\" rx=\"1\" fill=\"#A56953\"/><rect x=\"4\" y=\"13.5\" width=\"3\" height=\"14\" fill=\"#6D4534\"/><rect x=\"25\" y=\"13.5\" width=\"3\" height=\"14\" fill=\"#6D4534\"/><rect x=\"7\" y=\"13.5\" width=\"18\" height=\"2\" fill=\"#8C5543\"/>"
+  },
+  "thermos": {
+   "body": "<rect x=\"11\" y=\"2\" width=\"10\" height=\"6\" rx=\"1.5\" fill=\"#9B9B9B\"/><rect x=\"12\" y=\"7.5\" width=\"8\" height=\"3\" rx=\"0\" fill=\"#D3D3D3\"/><rect x=\"9\" y=\"10\" width=\"14\" height=\"20\" rx=\"2.5\" fill=\"#F8312F\"/><rect x=\"9\" y=\"14\" width=\"14\" height=\"2.2\" rx=\"0\" fill=\"#CA0B4A\"/><rect x=\"9\" y=\"24\" width=\"14\" height=\"2.2\" rx=\"0\" fill=\"#CA0B4A\"/><rect x=\"11\" y=\"17.5\" width=\"2\" height=\"5\" rx=\"1\" fill=\"#FF8687\"/>"
   },
   "traffic-signal": {
    "body": "<rect x=\"10\" y=\"2\" width=\"12\" height=\"25\" rx=\"3\" fill=\"#7D7D7D\"/><rect x=\"14.5\" y=\"27\" width=\"3\" height=\"4\" fill=\"#9B9B9B\"/><circle cx=\"16\" cy=\"7.5\" r=\"3.2\" fill=\"#F8312F\"/><circle cx=\"16\" cy=\"14.5\" r=\"3.2\" fill=\"#FCD53F\"/><circle cx=\"16\" cy=\"21.5\" r=\"3.2\" fill=\"#00D26A\"/>"

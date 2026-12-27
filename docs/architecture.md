@@ -1,6 +1,6 @@
 # How Manim-Claw is built
 
-Last updated in the night of 26 December 2026. The [build plan](plan.md) says why, this page says how.
+Last updated on 27 December 2026. The [build plan](plan.md) says why, this page says how.
 
 ## One window, one private service
 
@@ -25,15 +25,23 @@ There are two ways. People choose "Thorough" or "Fast" in the message box.
 
 ### Thorough: a team of models and a stage
 
-| Role | File | What it does |
+| Step | File | What it does |
 |---|---|---|
-| Planner | `generator/planner.py`, `prompts/planner` | A general model. Writes the facts, then 3 to 6 steps: what comes on the stage, where it belongs, what happens, what is said |
+| Understand | `generator/reader.py`, `prompts/reader` | Turns the request into a strict brief: what is wanted, what must be shown, what to avoid, for whom. The brief itself is only used by the modules below, because the main AI kept fewer details with it. If a word has two meanings or something is missing, the user is asked first, with answers to click. The program adds numbers that the model lost, and recognises requests without a subject |
+| Plan in one go | `generator/planner.py`, `prompts/planner` | **The normal way, with the main AI alone.** The planner gets the request in the user's own words, with the answers to our questions, writes facts, and then the whole plan as stage actions. It also changes finished plans |
+| Plan the scene in modules | `generator/modules.py`, `prompts/scenes` | Only if people choose another model for planning or building. The picture that fits best, in 3 to 6 modules, in plain words. The program compares it with the brief. If something is missing, it is written once more |
+| Build the modules | `generator/modules.py`, `prompts/builder` | The second half of that way. One module after the other: what comes on the stage, where it belongs, what happens. The model is told what is already there. The program checks each module at once, and one with a mistake is built again |
 | Artist | `generator/director.py`, `prompts/artist` | The coding model. Draws only what has no ready drawing, one small function per drawing, each tested alone |
-| Checker | `generator/reviewer.py`, `prompts/reviewer` | The general model again, now with eyes. Looks at one picture per caption: what is seen, is the caption true, does the picture fit |
-| Larger planner, optional | the same as the planner | Qwen3.5 9B. It only plans. If it does not fit into the free memory or stops, the main AI plans this video, and the app says so |
+| Checker | `generator/reviewer.py`, `prompts/reviewer` | A model with eyes. Gets the request and one picture per caption: what is seen, is the caption true, does the picture fit |
 | Team | `generator/team.py` | Leads them. A step with a mistake is planned again once, and the better version stays |
 
-The planner never writes coordinates or code. It says "house, right of bank" or "coins flow from bank to house".
+`prompts/planner/library.json` has model plans for 13 kinds of questions. The two closest ones go to the planner with every request,
+because small models learn more from a good example than from a rule. The builder sees the same plans as stage actions.
+
+Each step can have its own model. People choose them in the settings, and "" means the main AI. If a chosen model does not fit into the
+free memory or stops, the main AI does the step. How they were compared: [study](research/06-a-model-for-each-step.md).
+
+No model ever writes coordinates or code. It says "house, right of bank" or "coins flow from bank to house".
 `clawkit/stage.py` works out the rest: it finds the largest scale at which everything fits, keeps things apart, puts
 labels where there is room, and lets the others move aside when something new comes. In tall videos, things that belong
 next to each other may stand above each other.
@@ -53,6 +61,16 @@ Before that, `generator/director.py` corrects what small planners often get wron
 - "Opposite the Sun" means the other side of the thing in the middle. A line "around" something is drawn as a ring.
 - The same bee mentioned again moves, instead of a second one appearing. Of two towers, "the tower" is the last one.
 - "The Earth turns" means that it spins, not that it becomes something else.
+- Dated dots beside a line become a timeline that grows. A label with a calculation becomes a formula.
+- If a caption says that things fall and they only glow in the air, they fall, and the ground is below them.
+- The same for balloons that float up. If "the water vapour rises", the water stays.
+- Things drawn as "bar" with numbers become one bar chart. If a caption says who has the most, that bar stands out and the chart stays.
+- A thing from the left and one from the right that drive towards each other meet once in the middle. A road below them is as wide as both.
+- A "sad boy" gets a sad face. A sheet called "sky" in the background is left out. "Empty space" is no rocket.
+- Ten dots called "0.2 days" are one dot. A crowd needs a reason: a number that somebody says, a plural, or particles.
+- A wire between two things reaches both. Two things that go to the same side go at the same time.
+- "Turns blue" paints it. "The lever turns down" does not look for a drawing of "down".
+- Two things with the same name in one module are told apart by their labels.
 - Whoever acts without having come on the stage comes on by itself. The stage is never empty.
 
 `tests/test_team.py` makes sure that these rules leave good plans alone.
@@ -66,7 +84,8 @@ the same video again.
 
 `generator/room.py` decides which models are in memory. With 16 GB they take turns, with 32 GB they stay side by side.
 Before a model is loaded, the room checks that there is enough free memory. The larger planner is only loaded if 1.2 GB stay
-free for everything else. Each model has one role in `models/registry.json`: `main`, `planner` or `artist`.
+free for everything else. `models/registry.json` says for each model which steps it can do (`jobs`), how much of a PC it needs (`level`), and whether we have made
+videos with it (`tested`).
 
 ### Fast: one model in one go
 
@@ -93,8 +112,9 @@ A caption leaves together with its picture, so a new picture never stands under 
 
 ## Speed
 
-- What a model works out while reading its instructions is saved in `memory/`. After a start it reads about 30 new words
-  instead of thousands.
+- What a model works out while reading its instructions is saved in `memory/`, for each of its steps. After a start it reads about
+  30 new words instead of thousands.
+- Answers may not contain line breaks. Some models set them out in many lines, which took three times as long.
 - A repaired step is mostly the same text, so llama.cpp guesses it from the conversation: about 24 instead of 4 words
   per second on the test laptop.
 - The graphics chip reads the instructions. If its memory is full, the app waits, tries again, and only then works

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, gigabytes, type Mode, type State } from "./api";
+import { api, gigabytes, type Level, type Mode, type Model, type State, type Step } from "./api";
 import { Icon } from "./icons";
 import { Item, Menu } from "./Menu";
 
@@ -25,26 +25,69 @@ export function ModeMenu({ state, mode, onChange, onMore }: { state: State; mode
   );
 }
 
+/** What happens between an idea and a video, in the order in which it happens. */
+const STEPS: { id: Step; name: string; text: string }[] = [
+  { id: "read", name: "Understand", text: "Reads your idea closely and asks if something is unclear" },
+  { id: "plan", name: "Plan the scene", text: "Finds the best picture for it and divides it into parts" },
+  { id: "build", name: "Build", text: "Puts every part on the stage" },
+  { id: "check", name: "Check", text: "Looks at the finished pictures" },
+  { id: "draw", name: "Draw", text: "Draws what has no ready drawing, and makes the videos in Fast" },
+];
+const LEVELS: { id: Level; name: string; text: string }[] = [
+  { id: "light", name: "Any PC", text: "From 8 GB of memory" }, { id: "standard", name: "Good PC", text: "16 GB of memory" },
+  { id: "strong", name: "Strong PC", text: "32 GB of memory, better with a large graphics card" }, { id: "workstation", name: "Workstation", text: "64 GB of memory or more" },
+];
+
+/** Who does which step. Only models that are here and can do it are offered. */
+export function StepList({ state, run }: { state: State; run: Run }) {
+  const main = state.models.find((m) => m.role === "main")!;
+  if (!main.installed) return null;
+  return (
+    <ol className="jobs" aria-label="Steps from an idea to a video">
+      {STEPS.map((s) => {
+        const able = state.models.filter((m) => m.installed && m.id !== main.id && m.jobs.includes(s.id));
+        return (
+          <li key={s.id}>
+            <label htmlFor={`step-${s.id}`}><strong>{s.name}</strong><small>{s.text}</small></label>
+            {able.length ? (
+              <select id={`step-${s.id}`} value={state.settings.steps[s.id]} onChange={(e) => void run(() => api.useFor(s.id, e.target.value))}>
+                <option value="">{main.name}</option>
+                {able.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </select>
+            ) : <span className="only">{main.name}</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+const can = (m: Model) => (m.jobs.length === STEPS.length ? "Can do every step" : `For: ${STEPS.filter((s) => m.jobs.includes(s.id)).map((s) => s.name.toLowerCase()).join(", ")}`);
+
 export function ModelList({ state, run }: { state: State; run: Run }) {
   const [link, setLink] = useState("");
   const { download } = state;
   return (
     <>
+      {LEVELS.filter((l) => state.models.some((m) => m.level === l.id)).map((l) => (
+      <section key={l.id} className="level" aria-label={l.name}>
+      <h3 className="level-name">{l.name}<small>{l.text}{state.models.some((m) => m.level === l.id && m.fits) ? "" : ". More than this PC has"}</small></h3>
       <ul className="models">
-        {state.models.map((m) => {
+        {state.models.filter((m) => m.level === l.id).map((m) => {
           const loading = download?.id === m.id && !download.error;
-          const writes = state.settings.model === m.id && m.installed, helps = state.team.helper === m.id, plans = state.settings.planner === m.id;
+          const helps = m.role === "main", used = STEPS.filter((s) => state.settings.steps[s.id] === m.id), rest = m.jobs.filter((j) => state.settings.steps[j] !== m.id);
           return (
-            <li key={m.id} className={(helps && m.installed) || writes || plans ? "active" : ""}>
+            <li key={m.id} className={m.installed && (helps || used.length) ? "active" : ""}>
               <div>
-                <h3>{m.name}{helps ? <em>Main AI</em> : plans ? <em>Planner</em> : writes && <em>Artist</em>}</h3>
-                <p>{m.summary}</p>
-                <small>{gigabytes(m.size)}. Needs {m.min_ram_gb} GB of memory{m.fits ? "" : ", more than this PC has"}. Licence: {m.license}.</small>
+                <h3>{m.name}{helps ? <em>Main AI</em> : used.length > 0 ? <em>In use</em> : m.recommended && <em>Recommended</em>}</h3>
+                <p>{m.summary} {can(m)}.</p>
+                <small>{gigabytes(m.size)}. Needs {m.min_ram_gb} GB of memory{m.fits ? "" : ", more than this PC has"}. Licence: {m.license}.{m.tested || m.own ? "" : " We have not made videos with it yet."}</small>
               </div>
               {loading ? <button type="button" onClick={() => run(api.stopDownload)}>Stop</button>
-                : !m.installed ? <button type="button" className={m.recommended ? "main" : ""} onClick={() => run(() => api.downloadModel(m.id))}>{m.have ? "Continue" : "Download"}</button>
-                : m.role === "planner" ? <button type="button" onClick={() => run(() => api.usePlanner(plans ? "" : m.id))}>{plans ? "Stop using it" : "Use as planner"}</button>
-                : !writes && !helps && <button type="button" onClick={() => run(() => api.chooseModel(m.id))}>Use as artist</button>}
+                : !m.installed ? <button type="button" className={m.recommended ? "main" : ""} disabled={!m.fits && !m.have} title={m.fits ? undefined : "This PC has too little memory for it"} onClick={() => run(() => api.downloadModel(m.id))}>{m.have ? "Continue" : "Download"}</button>
+                : !helps && (rest.length > 0
+                  ? <button type="button" onClick={() => run(async () => { for (const j of rest) await api.useFor(j, m.id); })}>{m.jobs.length > 1 ? "Use for all its steps" : "Use it"}</button>
+                  : <button type="button" onClick={() => run(async () => { for (const j of m.jobs) await api.useFor(j, ""); })}>Stop using it</button>)}
               {loading && (
                 <div className="download">
                   <progress max={download.size} value={download.done} aria-label={`Downloading ${m.name}`} />
@@ -56,6 +99,8 @@ export function ModelList({ state, run }: { state: State; run: Run }) {
           );
         })}
       </ul>
+      </section>
+      ))}
       <form className="link" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api.addModel(link))) setLink(""); }}>
         <label htmlFor="link"><strong>Add another AI</strong><small>For experts: the link to a .gguf file on huggingface.co. Only the ones above are tested with this app.</small></label>
         <div><input id="link" type="url" required value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://huggingface.co/…/model.gguf" /><button type="submit">Add</button></div>

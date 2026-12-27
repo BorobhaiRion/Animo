@@ -14,6 +14,7 @@ The app only remembers where these folders are. It never deletes them.
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import re
 import secrets
@@ -28,7 +29,7 @@ from pathlib import Path
 
 from clawkit_shapes import check_shape
 
-from . import director, files, models, planner, team, voice
+from . import director, files, models, planner, reader, team, voice
 from .llm import DATA, LocalModel
 from .pipeline import add_voice, make_video, run_worker, write_plan
 from .process import Cancel, Cancelled
@@ -42,7 +43,7 @@ MOST_PICTURES = 6
 LOOK = {"ratio": "shape", "style": "style", "voice": "voice"}  # kind of version: what it changes. "look" can change all three
 REDRAWN = ("words", "look", *LOOK)  # new versions that do not need the model
 STYLES = ("night", "paper", "chalkboard", "blueprint")
-DEFAULTS = {"theme": "system", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "mode": "thorough"}
+DEFAULTS = {"theme": "system", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "mode": "thorough"}
 MODES = ("thorough", "fast")  # a team of models step by step, or one model in one go
 
 
@@ -82,13 +83,16 @@ class Studio:
     def settings(self) -> dict:
         saved = self._saved_settings()
         rows = models.overview()
-        planners = [r["id"] for r in rows if r["installed"] and r["role"] == "planner"]
+        planners = [r["id"] for r in rows if r["installed"] and "plan" in r["jobs"] and r["role"] != "main"]
         rows = [r for r in rows if r["role"] != "planner"]  # it only plans, so it can never make a video alone
         there = [r["id"] for r in rows if r["installed"]]
         if saved.get("model") not in there:  # never chosen, or removed since: take the largest one that is there
             saved["model"] = max((r for r in rows if r["installed"] and r["fits"]), key=lambda r: r["size"])["id"] if any(
                 r["installed"] and r["fits"] for r in rows) else there[0] if there else models.MAIN
         saved["planner"] = saved["planner"] if saved.get("planner") in planners else ""
+        can = {m["id"]: models.jobs(m) for m in models.all_models() if m["id"] in {*planners, *there}}
+        chosen = {**saved.get("steps", {}), "plan": saved["planner"], "draw": saved["model"]}
+        saved["steps"] = {job: chosen.get(job, "") if job in can.get(chosen.get(job, ""), ()) and chosen[job] != models.MAIN else "" for job in models.JOBS}  # "" is the main AI
         saved.setdefault("place", str(files.documents_folder() / "Manim-Claw"))
         saved["defaults"] = {**DEFAULTS, **saved.get("defaults", {})}
         return saved
@@ -97,7 +101,7 @@ class Studio:
         """What new videos start with, and how the app looks."""
         wanted = {**self.settings()["defaults"], **{k: v for k, v in changes.items() if k in DEFAULTS}}
         wanted["shape"] = check_shape(str(wanted["shape"]))
-        wanted["check_plan"] = bool(wanted["check_plan"])
+        wanted["check_plan"], wanted["ask"] = bool(wanted["check_plan"]), bool(wanted["ask"])
         if wanted["mode"] not in MODES or wanted["seconds"] not in LENGTHS or wanted["quality"] not in QUALITIES or wanted["theme"] not in ("system", "light", "dark"):
             raise UserError("Choose one of the options in the list.")
         self._check_look(wanted["style"], wanted["voice"])
@@ -264,15 +268,32 @@ class Studio:
 
     def choose_planner(self, model_id: str) -> None:
         """The model that plans in Thorough. With "" the main AI does it. A video that is being made is not disturbed."""
-        if model_id and (models.role(model := models.find(model_id)) != "planner" or not models.is_installed(model)):
+        if model_id and ("plan" not in models.jobs(model := models.find(model_id)) or model_id == models.MAIN or not models.is_installed(model)):
             raise UserError("Download this model first.")
         with self._lock:
             _write(self._settings_file, {**self.settings(), "planner": model_id})
 
+    def choose_step(self, job: str, model_id: str) -> None:
+        """Which model does one step of the pipeline. "" is the main AI."""
+        if job not in models.JOBS:
+            raise UserError("Choose a step from the list.")
+        if model_id and (job not in models.jobs(model := models.find(model_id)) or not models.is_installed(model)):
+            raise UserError("Download this model first.")
+        if job == "draw":
+            self.choose_model(model_id or models.MAIN)
+        elif job == "plan":
+            self.choose_planner("" if model_id == models.MAIN else model_id)
+        else:
+            with self._lock:
+                now = self.settings()
+                _write(self._settings_file, {**now, "steps": {**now["steps"], job: model_id}})
+
     def download_model(self, model_id: str) -> None:
         def after() -> None:
-            if models.role(models.find(model_id)) == "planner":  # who downloads it wants to use it
-                self.choose_planner(model_id)
+            if model_id != models.MAIN:  # who downloads it wants to use it
+                for job in models.jobs(models.find(model_id)):
+                    with contextlib.suppress(UserError):  # a video is being made. It can be chosen later
+                        self.choose_step(job, model_id)
             elif not models.is_installed(models.find(self.settings()["model"])):
                 self.choose_model(model_id)
 
@@ -319,6 +340,11 @@ class Studio:
     @staticmethod
     def _has_helper() -> bool:
         return models.is_installed(models.find(team.HELPER))
+
+    def _crew(self) -> team.Team:
+        """Who does which step."""
+        steps = self.settings()["steps"]
+        return team.Team(self._room, self.settings()["model"], steps["check"] or team.HELPER, on_load=self._loading, thinker=steps["plan"], reader=steps["read"], builder=steps["build"])
 
     def _ready_model(self) -> LocalModel:
         return self._room.enter(self.settings()["model"], on_load=self._loading)
@@ -375,6 +401,19 @@ class Studio:
         self._need_model()
         project["versions"].remove(version)
         self._start(project, {**{k: version[k] for k in ("kind", "request", "shape", "base")}, "plan": lines, "checked": True, "board": version.get("board")}, number=version_id)
+
+    def answer(self, project_id: str, version_id: str, answers: list) -> None:
+        """Go on after the user has answered the questions about the idea. An empty answer lets the AI decide."""
+        project = self._load(project_id)
+        version = next((v for v in project["versions"] if v["id"] == version_id and v["status"] == "questions"), None)
+        if version is None:
+            raise UserError("These questions are answered already.")
+        self._need_model()
+        given = [{"question": q["question"], "answer": text} for q, a in zip(version["questions"], answers) if (text := " ".join(str(a).split())[:300])]
+        project["versions"].remove(version)
+        project["answers"] = given  # they also count for later versions
+        self._start(project, {**{k: version[k] for k in ("kind", "request", "shape", "base")}, "check_plan": version.get("check_plan", False), "answers": given, "asked": True,
+                              "brief": None if given else version["brief"]}, number=version_id)
 
     def add_version(self, project_id: str, kind: str, base: str | None = None, **options) -> None:
         project = self._load(project_id)
@@ -605,12 +644,12 @@ class Studio:
         cancel.check()
         if version.pop("check_plan", False):
             self._stage("Planning the video")
-            lines = write_plan(model, project["prompt"], version["shape"], project["seconds"], pictures=self._pictures(project), cancel=cancel, on_plan=self._plan)
+            lines = write_plan(model, team.with_answers(project["prompt"], project.get("answers")), version["shape"], project["seconds"], pictures=self._pictures(project), cancel=cancel, on_plan=self._plan)
             version.update(status="plan" if lines else "failed", plan=lines, model=model.id,
                            message=None if lines else "The storyboard didn't work this time. Try again.")
             return
         result = make_video(
-            model, project["prompt"], out, shape=version["shape"], seconds=project["seconds"], seed=len(project["versions"]) * 100,
+            model, team.with_answers(project["prompt"], project.get("answers")), out, shape=version["shape"], seconds=project["seconds"], seed=len(project["versions"]) * 100,
             quality=version["quality"], previous=base["code"] if base else None, change=version["request"] if base else None,
             pictures=self._pictures(project), style=version["style"], voice=version["voice"], plan=version["plan"] if version.get("checked") else None,
             cancel=cancel, on_step=self._stage, on_plan=self._plan,
@@ -619,14 +658,17 @@ class Studio:
 
     def _write_with_team(self, project: dict, version: dict, out: Path, cancel: Cancel) -> bool:
         """One model plans, one builds step by step, one looks. False if this did not lead to a video."""
-        chosen = self.settings()
-        crew = team.Team(self._room, chosen["model"], on_load=self._loading, thinker=chosen["planner"])
+        chosen, crew = self.settings(), self._crew()
+        brief = self._read_idea(project, version, crew, cancel)
+        if version["status"] == "questions":
+            return True
+        idea = team.with_answers(project["prompt"], project.get("answers"))
         given = {"pictures": self._pictures(project), "seconds": project["seconds"], "shape": version["shape"], "seed": len(project["versions"]) * 100, "cancel": cancel}
         board = planner.Storyboard(**version["board"]) if version.get("board") else None
         if version.pop("check_plan", False) or (version.get("checked") and (board is None or board.lines() != version["plan"])):
             wish = ("\nUse exactly these steps, in this order:\n" + "\n".join(f"{i}. {line}" for i, line in enumerate(version["plan"], 1))) if version.get("checked") else ""
             self._stage("Planning the video")
-            board = crew.plan(project["prompt"], extra=wish, **given)
+            board = crew.plan(idea, extra=wish, brief=brief, on_step=self._stage, **given)
             if board is None:
                 return False
             version["board"] = asdict(board)
@@ -634,7 +676,7 @@ class Studio:
                 version.update(status="plan", plan=board.lines(), model=self.settings()["model"], message=None)
                 return True
         try:
-            result = team.make_video(crew, project["prompt"], out, quality=version["quality"], style=version["style"], voice=version["voice"], board=board,
+            result = team.make_video(crew, idea, out, quality=version["quality"], style=version["style"], voice=version["voice"], board=board, brief=brief,
                                      on_step=self._stage, on_plan=self._whole_plan, **given)
         except ValueError:  # no plan, or no scene that works
             return False
@@ -646,13 +688,38 @@ class Studio:
             version["message"] = "The larger planner needs more free memory, so the main AI planned this video. Close other programs if you want to use it."
         return True
 
+    def _read_idea(self, project: dict, version: dict, crew: team.Team, cancel: Cancel) -> reader.Brief | None:
+        """The idea as a strict brief. If something is unclear, the version stops here with questions for the user."""
+        saved = version.get("brief") or project.get("brief")
+        if saved:
+            return reader.Brief(**{**saved, "questions": []})
+        asks = not version.get("asked") and project.get("answers") is None and self.settings()["defaults"]["ask"]
+        if not asks and not crew.thinker and not crew.builder:  # one model alone plans from the user's own words
+            return None
+        self._stage("Reading your idea")
+        try:
+            brief = crew.read(project["prompt"], project.get("answers"), self._pictures(project), cancel)
+        except Cancelled:
+            raise
+        except Exception:  # noqa: BLE001 - the video can also be planned from the idea itself
+            traceback.print_exc()
+            brief = None
+        if brief is None:
+            return None
+        if brief.questions and asks:
+            version.update(status="questions", questions=brief.questions, brief=brief.to_json(), model=self.settings()["model"], message=None)
+            return brief
+        brief.questions = []
+        project["brief"] = brief.to_json()
+        return brief
+
     def _change_with_team(self, project: dict, version: dict, base: dict, out: Path, cancel: Cancel) -> bool:
         """The planner changes its own plan. That is quicker and safer than changing the code. False if it cannot do it."""
-        crew = team.Team(self._room, self.settings()["model"], on_load=self._loading)
+        crew = self._crew()
         old = planner.Storyboard(**base["made"])
         self._stage("Changing the plan")
         try:
-            board = planner.change(crew.director(), old, version["request"], project["prompt"], version["shape"], len(project["versions"]) * 100, cancel)
+            board = planner.change(crew.director(planner.START), old, version["request"], project["prompt"], version["shape"], len(project["versions"]) * 100, cancel)
             if board is None or director.cast(board).steps == director.cast(old).steps and board.title == old.title:
                 return False
             result = team.make_video(crew, project["prompt"], out, quality=version["quality"], style=version["style"], voice=version["voice"], board=board, review=False,

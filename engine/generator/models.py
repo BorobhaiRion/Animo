@@ -22,7 +22,9 @@ HOST = os.environ.get("CLAW_MODEL_HOST") or "https://huggingface.co"  # tests us
 _AGENT = {"User-Agent": "manim-claw"}
 
 
-MAIN = "qwen3.5-4b"  # plans the videos, sets the stage and checks the pictures. The app needs at least this one
+MAIN = "qwen3.5-4b"  # can do every step. The app needs at least this one
+JOBS = ("read", "plan", "build", "check", "draw")  # the steps from an idea to a video. Each can have its own model
+LEVELS = ("light", "standard", "strong", "workstation")  # how much of a PC a model needs
 
 
 class ModelError(ValueError):
@@ -56,13 +58,22 @@ def memory_gb(free: bool = False) -> float:
 
 
 def _files(model: dict) -> list[dict]:
-    """A model that can see has a second file for that."""
-    return [model, *([model["eyes"]] if "eyes" in model else [])]
+    """A model that can see has a second file for that. Very large ones come in parts."""
+    return [model, *model.get("more", []), *([model["eyes"]] if "eyes" in model else [])]
+
+
+def jobs(model: dict) -> list[str]:
+    """The steps that a model can do. An own model is not known, so it may try everything except looking at pictures."""
+    return model.get("jobs") or [j for j in JOBS if j != "check"]
+
+
+def level(model: dict) -> str:
+    return model.get("level") or next((name for name, most in zip(LEVELS, (12, 16, 48)) if model["min_ram_gb"] <= most), LEVELS[-1])
 
 
 def role(model: dict) -> str:
-    """What a model does in the team: "main" plans and checks, "planner" only plans, "artist" draws and writes code."""
-    return model.get("role", "artist")
+    """What a model can do alone: "main" does every step, "artist" also writes code, "planner" cannot make a video without another one."""
+    return model.get("role") or ("artist" if "draw" in jobs(model) else "planner")
 
 
 def full_size(model: dict) -> int:
@@ -83,12 +94,14 @@ def is_installed(model: dict) -> bool:
 
 
 def overview() -> list[dict]:
-    """The list for the app. Exactly one is recommended: the one that does most of the work."""
+    """The list for the app. At most one is recommended: the one to download next. First the main AI, then the best addition that fits this PC."""
     memory = memory_gb() + 0.6  # a "16 GB" PC reports a little less
-    rows = [{**{k: m[k] for k in ("id", "name", "license", "min_ram_gb")}, "size": full_size(m), "summary": m.get("summary", ""), "role": role(m),
+    rows = [{**{k: m[k] for k in ("id", "name", "license", "min_ram_gb")}, "size": full_size(m), "summary": m.get("summary", ""), "role": role(m), "level": level(m), "jobs": jobs(m), "tested": m.get("tested", False),
              "own": m.get("own", False), "installed": (there := is_installed(m)), "have": 0 if there else _have(m), "fits": m["min_ram_gb"] <= memory} for m in all_models()]
+    good = {MAIN, *(m["id"] for m in all_models() if m.get("recommended"))}
+    following = next((r["id"] for r in rows if r["id"] in good and r["fits"] and not r["installed"]), "")
     for row in rows:
-        row["recommended"] = row["id"] == MAIN
+        row["recommended"] = row["id"] == following
     return rows
 
 

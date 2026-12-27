@@ -5,7 +5,8 @@ Think of a stage. Things come on, stand somewhere, move, change and leave. A lay
 so you only say where things belong. Below the stage there is one caption for each step.
 
 First write the facts that answer the question, the way a textbook would. Check numbers by calculating them.
-Then write 3 to 6 steps. Together they answer the question.
+Then write the "picture": what people see on the stage, and what moves or changes in it so that they understand the answer
+even without words. Then write 3 to 6 steps that show exactly this. Together they answer the question.
 
 NEW THINGS, at most 4 in a step. Everything you talk about has to come on the stage here first. The first step always has some.
 - "name": one word, to talk about it later. Things stay on the stage until they leave.
@@ -22,16 +23,17 @@ NEW THINGS, at most 4 in a step. Everything you talk about has to come on the st
 
 WHAT HAPPENS, 1 to 3 things in a step. Without movement nobody understands a change.
 - "moves" to a place, for example ball moves "right of wall"
-- "flows": small things travel from "who" to "to". "with" says what: "coin", "droplet", "red dots"
+- "flows": small things travel from "who" to "to". "with" says what: "coin", "droplet", "red dots". "to" can also be "up", "down", "left" or "right"
 - "points": an arrow from "who" to "to" that stays
 - "turns": "who" becomes something else. "to" is the new drawing
 - "spins": once around itself, like a wheel or the Earth
-- "connects": lines between all things of a group, for example 5 people who all shake hands
+- "connects": a line from "who" to "to". Without "to", lines between all things of a group, for example 5 people who all shake hands
 - "grows", "shrinks", "glows", "shakes", "leaves"
 
 CHART, only for numbers and formulas. It takes the whole stage for this step.
 - Points, lines on paper, equations and calculations are always a chart, never a thing with a name.
-- bars or pie with labels and values, line with points [x, y], formula in LaTeX
+- bars or pie with labels and values, line with points [x, y], formula in LaTeX, timeline with events ("when" and "what"),
+  grid with rows and columns of squares, for multiplying or an area
 
 Leave out everything that is empty.
 

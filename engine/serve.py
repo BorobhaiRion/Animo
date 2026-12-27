@@ -161,7 +161,7 @@ class Handler(BaseHTTPRequestHandler):
                                           str(data.get("voice") or ""), bool(data.get("check_plan")), str(data.get("mode") or "thorough"))}
         elif match := re.fullmatch(r"/api/projects/(\w+)/pictures", path):
             studio.add_picture(match[1], data)
-        elif match := re.fullmatch(r"/api/projects/(\w+)/(versions|save|forget|show|plan|subtitles|code|rename)", path):
+        elif match := re.fullmatch(r"/api/projects/(\w+)/(versions|save|forget|show|plan|answers|subtitles|code|rename)", path):
             project = match[1]
             if match[2] == "versions":
                 studio.add_version(project, str(data.get("kind")), data.get("base"), text=data.get("text", ""),
@@ -170,6 +170,8 @@ class Handler(BaseHTTPRequestHandler):
                 studio.rename(project, str(data.get("title", "")))
             elif match[2] == "plan":
                 studio.continue_plan(project, str(data.get("version")), list(data.get("plan") or []))
+            elif match[2] == "answers":
+                studio.answer(project, str(data.get("version")), list(data.get("answers") or []))
             elif match[2] == "subtitles":
                 answer = studio.subtitles(project, str(data.get("version")))
             elif match[2] == "code":
@@ -192,8 +194,8 @@ class Handler(BaseHTTPRequestHandler):
             answer = {"id": studio.open_project()}
         elif path == "/api/model":
             studio.choose_model(str(data.get("id")))
-        elif path == "/api/planner":
-            studio.choose_planner(str(data.get("id") or ""))
+        elif path == "/api/step":
+            studio.choose_step(str(data.get("step")), str(data.get("id") or ""))
         elif path == "/api/models/download":
             studio.download_model(str(data.get("id")))
         elif path == "/api/voice/download":

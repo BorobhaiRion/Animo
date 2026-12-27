@@ -10,6 +10,7 @@ Where they disagree with the plan, the plan wins.
 | [03](03-desktop-app.md) | An install-and-go desktop app |
 | [04](04-finds-to-build.md) | Libraries, similar apps, and which finds were built |
 | [05](05-several-models.md) | Several models that take turns, speed, waiting times |
+| [06](06-a-model-for-each-step.md) | Which model reads, plans and builds best, and what stronger PCs can use |
 
 ## What changed afterwards
 

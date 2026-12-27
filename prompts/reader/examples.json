@@ -1,0 +1,134 @@
+[
+ {
+  "request": "How does a kettle boil water?",
+  "answer": {
+   "wants": "Explain how a kettle heats water until it boils.",
+   "kind": "how it works",
+   "must_show": [
+    "kettle",
+    "water that boils"
+   ],
+   "avoid": [],
+   "for_whom": "everybody",
+   "other_meanings": [],
+   "missing": [],
+   "questions": []
+  }
+ },
+ {
+  "request": "explain why they do it",
+  "answer": {
+   "wants": "Explain why somebody or something does something.",
+   "kind": "why",
+   "must_show": [
+    "why they do it"
+   ],
+   "avoid": [],
+   "for_whom": "everybody",
+   "other_meanings": [],
+   "missing": [
+    "who \"they\" are and what they do"
+   ],
+   "questions": [
+    {
+     "question": "Who or what do you mean, and what do they do? For example: why birds fly south",
+     "answers": [
+      "An animal",
+      "People",
+      "A machine"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "request": "Make something about mercury",
+  "answer": {
+   "wants": "Show something about mercury.",
+   "kind": "what it is",
+   "must_show": [
+    "mercury"
+   ],
+   "avoid": [],
+   "for_whom": "everybody",
+   "other_meanings": [
+    "the planet Mercury",
+    "mercury, the liquid metal"
+   ],
+   "missing": [],
+   "questions": [
+    {
+     "question": "Which Mercury do you mean?",
+     "answers": [
+      "The planet",
+      "The liquid metal"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "request": "A green frog jumps over 3 stones into a pond, then the word Splash! appears. For my 4 year old, no scary things",
+  "answer": {
+   "wants": "Show a green frog that jumps over 3 stones and lands in a pond, and then show the word Splash!",
+   "kind": "story",
+   "must_show": [
+    "green frog",
+    "3 stones",
+    "the frog jumps over the stones",
+    "pond",
+    "the frog lands in the pond",
+    "at the end the word \"Splash!\""
+   ],
+   "avoid": [
+    "scary things"
+   ],
+   "for_whom": "children",
+   "other_meanings": [],
+   "missing": [],
+   "questions": []
+  }
+ },
+ {
+  "request": "Show how my savings grew this year as a chart",
+  "answer": {
+   "wants": "Show a chart of how the user's savings grew this year.",
+   "kind": "data",
+   "must_show": [
+    "the user's savings this year",
+    "a chart"
+   ],
+   "avoid": [],
+   "for_whom": "everybody",
+   "other_meanings": [],
+   "missing": [
+    "the amounts of the savings"
+   ],
+   "questions": [
+    {
+     "question": "How much did you have saved? Write the amounts, for example: January 100, June 400, December 900",
+     "answers": [
+      "Use made-up numbers as an example"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "request": "why is 0.1 + 0.2 not 0.3 in python",
+  "answer": {
+   "wants": "Explain why 0.1 + 0.2 does not give exactly 0.3 in the programming language Python.",
+   "kind": "why",
+   "must_show": [
+    "0.1 + 0.2",
+    "the result is not exactly 0.3",
+    "Python"
+   ],
+   "avoid": [],
+   "for_whom": "everybody",
+   "other_meanings": [],
+   "missing": [],
+   "questions": []
+  }
+ }
+]

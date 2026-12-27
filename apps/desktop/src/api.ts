@@ -3,24 +3,30 @@
 export type Model = {
   id: string; name: string; size: number; license: string; min_ram_gb: number; summary: string;
   own: boolean; installed: boolean; have: number; fits: boolean; recommended: boolean;
-  /** "main" plans and checks, "planner" only plans, "artist" draws and writes code. */
+  /** "main" does every step, "artist" also writes code, "planner" cannot make a video without another one. */
   role: "main" | "planner" | "artist";
+  /** How much of a PC it needs, which steps it can do, and whether we have made videos with it. */
+  level: Level; jobs: Step[]; tested: boolean;
 };
+export type Level = "light" | "standard" | "strong" | "workstation";
+/** The steps from an idea to a video. */
+export type Step = "read" | "plan" | "build" | "check" | "draw";
 export type Job = { project: string; version: string; stage: string; plan: string[]; elapsed: number };
 export type Download = { id: string; done: number; size: number; error: string | null };
 export type Listed = { id: string; title: string; changed: number; missing: boolean; poster: string | null };
 /** Several models step by step, or one model in one go. */
 export type Mode = "thorough" | "fast";
 /** What new videos start with, and how the app looks. */
-export type Defaults = { theme: "system" | "light" | "dark"; shape: string; seconds: number; quality: string; style: string; voice: string; check_plan: boolean; mode: Mode };
-export type State = { settings: { model: string; planner: string; place: string; defaults: Defaults }; models: Model[]; job: Job | null; waiting: string[]; usual: number | null; team: { helper: string; ready: boolean }; download: Download | null; projects: Listed[];
+export type Defaults = { theme: "system" | "light" | "dark"; shape: string; seconds: number; quality: string; style: string; voice: string; check_plan: boolean; ask: boolean; mode: Mode };
+export type State = { settings: { model: string; planner: string; steps: Record<Step, string>; place: string; defaults: Defaults }; models: Model[]; job: Job | null; waiting: string[]; usual: number | null; team: { helper: string; ready: boolean }; download: Download | null; projects: Listed[];
   voice: { installed: boolean; size: number; voices: { id: string; name: string; language: string }[] } };
 /** A head goes on a stick figure. "data" is a PNG as a data address. */
 export type NewPicture = { name: string; use: "head" | "picture"; data: string };
 export type NewVideo = { prompt: string; shape: string; seconds: number; quality: string; name: string; pictures: NewPicture[]; style: string; voice: string; check_plan: boolean; mode: Mode };
 export type Words = { id: number; kind: string; text: string };
 export type Version = {
-  id: string; kind: string; request: string; shape: string; quality: string; status: "waiting" | "working" | "plan" | "done" | "failed" | "stopped"; style?: string; voice?: string;
+  id: string; kind: string; request: string; shape: string; quality: string; status: "waiting" | "working" | "questions" | "plan" | "done" | "failed" | "stopped"; style?: string; voice?: string;
+  questions?: { question: string; answers: string[] }[]; answers?: { question: string; answer: string }[];
   plan: string[]; video: string | null; message: string | null; details: string | null; took: number | null;
   duration?: number; poster: boolean; texts: Words[]; said?: { kind: string; text: string; start?: number }[];
 };
@@ -55,7 +61,8 @@ export const api = {
   usePlan: (project: string, version: string, plan: string[]) => call(`/api/projects/${project}/plan`, { version, plan }),
   code: (project: string, version: string) => call<{ name: string }>(`/api/projects/${project}/code`, { version }),
   subtitles: (project: string, version: string) => call<{ name: string }>(`/api/projects/${project}/subtitles`, { version }),
-  usePlanner: (id: string) => call("/api/planner", { id }),
+  answer: (project: string, version: string, answers: string[]) => call(`/api/projects/${project}/answers`, { version, answers }),
+  useFor: (step: Step, id: string) => call("/api/step", { step, id }),
   downloadVoice: () => call("/api/voice/download", {}),
   addPicture: (project: string, picture: NewPicture) => call(`/api/projects/${project}/pictures`, picture),
   save: (project: string, version: string, quality: string, fps: number) =>
@@ -66,7 +73,6 @@ export const api = {
   openProject: () => call<{ id: string | null }>("/api/open", {}),
   forget: (project: string) => call(`/api/projects/${project}/forget`, {}),
   stop: (project?: string) => call("/api/stop", { project }),
-  chooseModel: (id: string) => call("/api/model", { id }),
   downloadModel: (id: string) => call("/api/models/download", { id }),
   stopDownload: () => call("/api/models/stop", {}),
   addModel: (link: string) => call<{ id: string }>("/api/models/add", { link }),

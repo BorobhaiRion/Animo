@@ -17,8 +17,14 @@ Downloaded inside the app, only if you want them:
 | Part | Used for | Licence |
 |---|---|---|
 | [JanusCoder 8B](https://huggingface.co/internlm/JanusCoder-8B) | Drawing, and writing scenes in Fast | Apache-2.0 |
-| [Qwen3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) | The main AI: planning and checking | Apache-2.0 |
+| [Qwen3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) | The main AI: reading, planning and checking | Apache-2.0 |
 | [Qwen3.5 9B](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) | Planning in more detail | Apache-2.0 |
+| [Gemma 4 E4B](https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF) | Reading, planning and building, optional | Apache-2.0 |
+| [Gemma 4 12B](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF) | Reading, planning and building, optional | Apache-2.0 |
+| [JanusCoder 14B](https://huggingface.co/unsloth/JanusCoder-14B-GGUF) | Drawing, optional | Apache-2.0 |
+| [Gemma 4 26B](https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF) | Reading, planning and building, optional | Apache-2.0 |
+| [Qwen3.8 27B](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF) | Reading, planning and building, optional | Apache-2.0 |
+| [Qwen4 35B](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) | Reading, planning and building, optional | Apache-2.0 |
 | [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M), converted by the [ONNX community](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) | The voice | Apache-2.0 |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Running the voice | MIT |
 | [eSpeak NG](https://github.com/espeak-ng/espeak-ng) | Pronunciation | GPL-3.0 |

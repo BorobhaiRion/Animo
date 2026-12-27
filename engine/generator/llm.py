@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = Path(os.environ.get("CLAW_RUNTIME") or ROOT / ".runtime")  # comes with the app: Python, Manim, llama.cpp
 DATA = Path(os.environ.get("CLAW_DATA") or RUNTIME)  # belongs to the user: models, settings, logs. An update never touches it
 REGISTRY = ROOT / "models/registry.json"
+_JOBS = 4  # a model can have several jobs in the pipeline, each with its own instructions
 _MEMORY = DATA / "memory"  # what the models remember of their instructions. Can be deleted at any time
 
 
@@ -119,6 +120,13 @@ class LocalModel:
         with urllib.request.urlopen(request, timeout=300) as r:
             return json.loads(r.read())
 
+    def use(self, instructions: list[dict] | None) -> None:
+        """Take on another job of the pipeline. What the model remembers of that job's instructions is loaded, which takes a moment instead of a minute."""
+        if instructions and instructions is not self.instructions:
+            self.instructions = instructions
+            with contextlib.suppress(OSError, ValueError, KeyError):
+                self._recall()
+
     def _recall(self) -> None:
         """Load what the model remembers of its instructions, or read them once and keep that."""
         mark = "\u241e"
@@ -131,9 +139,10 @@ class LocalModel:
         if (_MEMORY / name).exists():
             with contextlib.suppress(urllib.error.HTTPError):
                 self._post("/slots/0?action=restore", {"filename": name})
+                os.utime(_MEMORY / name)
                 return
         self._post("/completion", {"prompt": start, "n_predict": 0, "cache_prompt": True, "id_slot": 0})
-        for old in _MEMORY.glob(f"{self.id}-*.bin"):
+        for old in sorted(_MEMORY.glob(f"{self.id}-*.bin"), key=lambda f: f.stat().st_mtime)[:1 - _JOBS]:  # from older versions
             old.unlink(missing_ok=True)
         self._post("/slots/0?action=save", {"filename": name})
 
@@ -155,6 +164,8 @@ class LocalModel:
             body["chat_template_kwargs"] = {"enable_thinking": False}
         if schema:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": "plan", "schema": schema}}
+            # Some models set their answer out in many lines. Nobody sees that, and it takes three times as long to write.
+            body["logit_bias"] = [["\n", False], ["\n\n", False]]
         started = time.monotonic()
         connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=timeout)
         text, usage, reason = "", {}, None

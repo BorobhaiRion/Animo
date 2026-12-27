@@ -1,6 +1,7 @@
 [
 {"question": "How does a letter reach my friend? (16:9 video, about 20 seconds)",
  "answer": {"facts": ["A letter goes from a post box to a sorting centre.", "Machines there read the address and choose the right truck.", "A letter carrier brings it to the door."],
+ "picture": "A chain from left to right: you, post box, sorting centre, truck, friend. One envelope travels along it.",
  "title": "The journey of a letter",
  "steps": [
   {"new": [{"name": "you", "draw": "person", "at": "left", "size": "medium", "words": "You"}, {"name": "box", "draw": "postbox", "at": "right of you", "size": "medium", "words": "Post box"}], "say": "You drop your letter into a post box.", "happens": [{"who": "you", "does": "flows", "to": "box", "with": "envelope"}]},
@@ -10,6 +11,7 @@
  ]}},
 {"question": "Why does a hot-air balloon rise? (16:9 video, about 20 seconds)",
  "answer": {"facts": ["Hot air is lighter than cold air of the same size.", "The burner heats the air inside the balloon.", "The light hot air is pushed up by the heavier cold air around it."],
+ "picture": "One big balloon on the ground. Fire goes into it from below, cold air pushes from the side, and it rises.",
  "title": "Why a balloon rises",
  "steps": [
   {"new": [{"name": "ground", "draw": "ground", "at": "bottom", "size": "large"}, {"name": "balloon", "draw": "balloon", "at": "on ground", "size": "large"}], "say": "The balloon is full of cold air and stays on the ground.", "happens": [{"who": "balloon", "does": "shakes"}]},
@@ -19,6 +21,7 @@
  ]}},
 {"question": "Is it cheaper to buy 3 apples for 2 euros or 5 apples for 3 euros? (16:9 video, about 20 seconds)",
  "answer": {"facts": ["2 divided by 3 is about 0.67 euros for one apple.", "3 divided by 5 is 0.60 euros for one apple.", "0.60 is less than 0.67, so 5 apples are cheaper."],
+ "picture": "The two bags of apples side by side, then the two prices for one apple.",
  "title": "Which apples are cheaper?",
  "steps": [
   {"new": [{"name": "small bag", "draw": "red apple", "at": "left", "size": "medium", "words": "2 euros", "count": 3}, {"name": "big bag", "draw": "red apple", "at": "right", "size": "medium", "words": "3 euros", "count": 5}], "say": "Three apples cost 2 euros, and five cost 3 euros.", "happens": [{"who": "small bag", "does": "glows"}, {"who": "big bag", "does": "glows"}]},

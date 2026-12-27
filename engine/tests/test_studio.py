@@ -23,6 +23,7 @@ def studio(tmp_path, monkeypatch):
     monkeypatch.setattr(studio_module.models, "is_installed", lambda m: True)
     monkeypatch.setattr(Studio, "_ready_model", lambda self: type("M", (), {"id": "fake"})())
     monkeypatch.setattr(Studio, "_has_helper", lambda self: False)  # the team has its own tests below
+    monkeypatch.setattr(studio_module.team.Team, "read", lambda self, *_: None)
 
     def worker(job, work, limit, cancel=None):
         work.mkdir(parents=True, exist_ok=True)
@@ -476,7 +477,7 @@ def test_the_planner_changes_its_own_plan(studio, monkeypatch):
 
     asked, plans = [], [board("red virus"), board("red virus"), None]
     monkeypatch.setattr(Studio, "_has_helper", lambda self: True)
-    monkeypatch.setattr(team.Team, "director", lambda self: "model")
+    monkeypatch.setattr(team.Team, "director", lambda self, start=None: "model")
     monkeypatch.setattr(planner, "change", lambda model, old, wish, *_: asked.append((old, wish)) or plans.pop(0))
 
     def fake_team(crew, prompt, out, board=None, **options):
@@ -518,3 +519,50 @@ def test_the_code_of_a_video_can_be_saved_and_a_changed_file_is_kept(studio):
     assert (folder / name).read_text("utf-8").endswith("# mine")
     with pytest.raises(UserError):
         studio.code(project, "v99")
+
+
+def test_unclear_ideas_are_asked_about_first(studio, web, monkeypatch):
+    from generator import planner, reader, team
+
+    question = {"question": "Which bank?", "answers": ["The river", "The money"]}
+    told, briefs, ideas = [], [], []
+
+    def read(self, prompt, answers=None, pictures=None, cancel=None):
+        told.append(answers)
+        return reader.Brief("Explain the river bank" if answers else "Explain banks", questions=[] if answers or "clear" in prompt else [question])
+
+    def fake_team(crew, prompt, out, brief=None, on_plan=None, **options):
+        briefs.append(brief)
+        ideas.append(prompt)
+        on_plan(["A river"])
+        return Result("team", "fake", [Attempt(CODE, ok=True, duration=9)], 0, studio_module.run_worker({"code": CODE}, out / "render", 1)["video"], 1, 1)
+
+    monkeypatch.setattr(Studio, "_has_helper", lambda self: True)
+    monkeypatch.setattr(team.Team, "read", read)
+    monkeypatch.setattr(team, "make_video", fake_team)
+    version = finish(studio, project := studio.create("Explain banks"))
+    assert version["status"] == "questions" and version["questions"] == [question] and briefs == []
+    assert web("POST", f"/api/projects/{project}/answers", {"version": "v1", "answers": ["The river"]})[0] == 200
+    version = finish(studio, project)
+    assert version["status"] == "done" and told == [None]  # the answer goes to the planner in the user's own words
+    assert ideas[-1] == "Explain banks\nThe user was asked, and answered:\n- Which bank? The river"
+    assert version["answers"][0]["answer"] == "The river" and len(studio.project(project)["versions"]) == 1
+    with pytest.raises(UserError, match="answered already"):
+        studio.answer(project, "v1", ["The money"])
+    studio.add_version(project, "retry")  # the answer stays, so nothing is asked twice
+    assert finish(studio, project)["status"] == "done" and ideas[-1].endswith("The river")
+    # "Decide for me" goes on with the first understanding
+    finish(studio, project := studio.create("Explain banks"))
+    studio.answer(project, "v1", [])
+    assert finish(studio, project)["status"] == "done" and briefs[-1].wants == "Explain banks" and briefs[-1].questions == []
+    # nothing is asked if it is clear, or if the user does not want questions
+    assert finish(studio, studio.create("Explain clear banks"))["status"] == "done"
+    studio.set_defaults({"ask": False})
+    count = len(told)
+    assert finish(studio, studio.create("Explain banks"))["status"] == "done" and len(told) == count
+    # another model for a step needs the strict brief, with the answers in it
+    monkeypatch.setattr(Studio, "_crew", lambda self: team.Team(None, "x", builder="y"))
+    studio.set_defaults({"ask": True})
+    finish(studio, project := studio.create("Explain banks"))
+    studio.answer(project, "v1", ["The river"])
+    assert finish(studio, project)["status"] == "done" and briefs[-1].wants == "Explain the river bank" and told[-1][0]["answer"] == "The river"

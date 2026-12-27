@@ -37,6 +37,31 @@ function Working({ job, version, usual }: { job: Job; version: Version; usual: n
   );
 }
 
+/** The AI is not sure what is meant. One click on an answer is enough, and own words are always possible. */
+function Questions({ project, version, busy, run }: { project: Project; version: Version; busy: boolean; run: Run }) {
+  const asked = version.questions ?? [];
+  const [answers, setAnswers] = useState<string[]>(asked.map(() => ""));
+  const set = (i: number, text: string) => setAnswers(answers.map((old, j) => (j === i ? text : old)));
+  return (
+    <form className="ask" onSubmit={(e) => { e.preventDefault(); void run(() => api.answer(project.id, version.id, answers)); }}>
+      <p>{asked.length > 1 ? "Before I start, I want to be sure that I understand you." : "Before I start, one question."}</p>
+      {asked.map((q, i) => (
+        <fieldset key={i}>
+          <legend>{q.question}</legend>
+          <div className="line">
+            {q.answers.map((a) => <button key={a} type="button" aria-pressed={answers[i] === a} onClick={() => set(i, answers[i] === a ? "" : a)}>{a}</button>)}
+          </div>
+          <input {...PRIVATE} aria-label={`Your own answer: ${q.question}`} placeholder="Or write it in your own words" maxLength={300} value={q.answers.includes(answers[i]!) ? "" : answers[i]} onChange={(e) => set(i, e.target.value)} />
+        </fieldset>
+      ))}
+      <div className="line">
+        <button type="submit" className="main" disabled={busy || answers.some((a) => !a.trim())}>Make the video</button>
+        <button type="button" className="quiet" disabled={busy} onClick={() => void run(() => api.answer(project.id, version.id, []))}>Decide for me</button>
+      </div>
+    </form>
+  );
+}
+
 /** The plan the model suggests. Nothing is drawn until the person is happy with it. */
 function PlanEditor({ project, version, busy, run }: { project: Project; version: Version; busy: boolean; run: Run }) {
   const [lines, setLines] = useState(version.plan);
@@ -122,12 +147,13 @@ export function Thread({ project, state, run }: { project: Project; state: State
           const latest = v === last;
           return (
             <li key={v.id} ref={latest ? end : undefined}>
-              <p className="request">{v.request}</p>
+              <p className="request">{v.request}{v.answers?.map((a) => <span key={a.question} className="told">{a.answer}</span>)}</p>
               <div className="answer">
                 <Wave moving={mine && v.status === "working"} />
                 <div>
                   {v.status === "working" && mine ? <Working job={job} version={v} usual={v.kind === "new" || v.kind === "retry" ? state.usual : null} />
                     : v.status === "waiting" ? <p role="status">{place > 0 ? `${place + 1} videos are before this one.` : "This video is next."} It starts by itself, and you can write more ideas meanwhile.</p>
+                    : v.status === "questions" ? <Questions project={project} version={v} busy={busy} run={run} />
                     : v.status === "plan" ? <PlanEditor project={project} version={v} busy={busy} run={run} />
                     : v.video ? <Finished project={project} version={v} latest={latest} fresh={latest && seen.current.has(v.id)} busy={busy} state={state} run={run} onBase={() => setBase(v.id)} />
                     : <>
@@ -144,7 +170,7 @@ export function Thread({ project, state, run }: { project: Project; state: State
       </ol>
       <div className="dock"><div className="column">
         <Composer value={text} onChange={setText} label="Ask for a change" most={400} onPhoto={setDropped}
-          placeholder={mine ? "Making your video" : place >= 0 ? "Waiting for its turn" : last.status === "plan" ? "Check the steps above first" : done.length ? "Ask for a change, for example: make the circle red" : "Try again, or start a new video"}
+          placeholder={mine ? "Making your video" : place >= 0 ? "Waiting for its turn" : last.status === "questions" ? "Answer the question above first" : last.status === "plan" ? "Check the steps above first" : done.length ? "Ask for a change, for example: make the circle red" : "Try again, or start a new video"}
           ready={!busy && !!target && text.trim().length > 2} onSend={() => void send()} onStop={busy ? () => void api.stop(project.id) : undefined}
           above={<>
             {base && target && <p className="base">Changing the version “{target.request.length > 50 ? `${target.request.slice(0, 50)}…` : target.request}”<button type="button" className="bare" aria-label="Change the newest version instead" onClick={() => setBase(null)}><Icon name="close" /></button></p>}

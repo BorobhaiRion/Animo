@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
-from clawkit_words import SIZES, colour_in, drawing_for, find, is_known, is_shape
+from clawkit_words import _STATES, COLOURS, SIZES, colour_in, drawing_for, find, is_known, is_shape, scenery_for
 
 from .llm import ROOT
 from .planner import Storyboard
@@ -33,7 +33,7 @@ def _example() -> list[dict]:
 START = _example()
 _NUMBER = r"\d+(?:\.\d+)?"
 _DIRECTIONS = {"", "left", "right", "around", "round", "itself", "on its axis", "around itself", "clockwise", "counterclockwise", "around its axis", "to the right", "to the left"}  # the Earth turns, but into nothing
-_PLACES = {"left", "right", "middle", "center", "top", "bottom", "top left", "top right", "bottom left", "bottom right", "outside", "away", "up", "down", "screen", "stage"}
+_PLACES = {"air", "everywhere", "all directions", "the right", "the left", "upwards", "downwards", "left", "right", "middle", "center", "top", "bottom", "top left", "top right", "bottom left", "bottom right", "outside", "away", "up", "down", "screen", "stage"}
 
 
 @dataclass
@@ -55,6 +55,8 @@ class Scene:
     def code(self) -> str:
         functions = "\n\n\n".join(d.source for d in self.drawings.values())
         body = [f"self.title({self.board.title!r})", "s = self.stage"]
+        if any(h["does"] == "moves" and h["to"].lower().strip() in ("top", "bottom", "up", "down") for s in self.board.steps for h in s["happens"]):
+            body.append("s.free_fall = True")
         chart = False
         for number, step in enumerate(self.board.steps, 1):
             body += ["", f"# {number}. {' '.join(step['say'].split())}", *(["self.next_step()"] if number > 1 else []), *self._step(step)]
@@ -66,10 +68,21 @@ class Scene:
 
     def _step(self, step: dict) -> list[str]:
         lines = []
+        if step["chart"]:  # the formula is the chart, and not one more thing beside it
+            step = {**step, "new": [n for n in step["new"] if not _is_text(n)]}
+        step = {**step, "happens": [h for h in step["happens"] if h["does"] != "leaves" or not h["to"].strip()]}  # bees that leave the flower are still there
+        step = {**step, "happens": [h for h in step["happens"] if h["does"] != "turns" or h["to"] not in self.cards]}  # a door does not turn into the word "open"
         before = [h for h in step["happens"] if h["does"] in ("leaves", "turns")]  # they make the new picture
         after = [h for h in step["happens"] if h not in before]
+        names = {n["name"].lower() for s in self.board.steps for n in s["new"] if n["draw"] not in self.cards}
+        if len(step["new"]) > 1 or step is not self.board.steps[0] and names:  # a card that says "Grid" or "Gap" explains nothing
+            step = {**step, "new": [n for n in step["new"] if n["draw"] not in self.cards or not _NOTHING.fullmatch(re.sub(r"[\W\d_]+", "", n["words"] or n["name"]).lower())]}
+        within = re.compile(r"(?:inside|in|within|on|in front of|front of|on top of) (?:the )?(.+)")
         lines += [self._act(h) for h in before if h["does"] == "leaves"]
         for new in step["new"]:
+            if new["draw"] in self.cards and (host := within.fullmatch(new["at"].lower().strip())) and host[1] in names:  # words inside a small thing cannot be read
+                new = {**new, "at": f"right of {host[1]}"}
+                after.insert(0, {"who": new["name"], "does": "points", "to": host[1], "with": ""})
             unclear = new["draw"] in self.chosen or is_shape(new["draw"]) and not _is_plain(new["name"])
             if unclear and not new["words"].strip():  # it only comes close, or it is only a dot, so people have to be told what it is
                 new = {**new, "words": new["name"][:1].upper() + new["name"][1:]}
@@ -77,15 +90,34 @@ class Scene:
             if part := _FRACTION.fullmatch(new["words"].strip()):
                 lines.append(f"s.add({new['name']!r}, equal_parts({part[2]}, filled={part[1]}), at={new['at']!r}, size='large', words={words!r})")
                 continue
+            if _is_text(new) and 0 < len(new["words"].strip()) <= 40:
+                size = "small" if new["size"] in ("tiny", "small") or len(new["words"].strip()) > 5 else "medium"
+                lines.append(f"s.add({new['name']!r}, s.number({new['words'].strip()!r}), at={new['at']!r}, size={size!r})")
+                continue
             options = "".join(f", {key}={value!r}" for key, value in (("at", new["at"]), ("size", new["size"]), ("words", words)) if value)
-            lines.append(f"s.add({new['name']!r}, {self._picture(new['draw'], new['words'] or new['name'])}{options}{f', count={new["count"]}' if new['count'] > 1 else ''})")
+            lines.append(f"s.add({new['name']!r}, {self._picture(new['draw'], new['words'] or new['name'])}{options}{f', count={new["count"]}' if new['count'] > 1 and new['draw'] not in self.cards else ''})")
         if step["new"]:
             lines.append("s.show()")
         lines += [self._act(h) for h in before if h["does"] == "turns"]
         if step["chart"]:
             lines.append(self._chart(step["chart"]))
         lines.append(f"self.say({step['say']!r})")
-        return [*lines, *(self._act(h) for h in after)]
+        return [*lines, *self._acts(after)]
+
+    def _acts(self, acts: list[dict]) -> list[str]:
+        """What happens after each other. Several things that go to the same side go at the same time: two balls fall together."""
+        lines, waiting = [], []
+        for h in [*acts, None]:
+            if h and h["does"] == "moves" and (not waiting or waiting[0]["to"] == h["to"]):
+                waiting.append(h)
+                continue
+            if waiting:
+                who = [w["who"] for w in waiting]
+                lines.append(f"s.move({who if len(who) > 1 else who[0]!r}, {waiting[0]['to']!r})")
+            waiting = [h] if h and h["does"] == "moves" else []
+            if h and h["does"] != "moves":
+                lines.append(self._act(h))
+        return lines
 
     def _picture(self, wish: str, name: str = "") -> str:
         if own := self.photos.get(wish.lower()):
@@ -97,8 +129,8 @@ class Scene:
     def _act(self, h: dict) -> str:
         who, to, thing = repr(h["who"]), repr(h["to"]), h["with"].strip()
         return {"moves": f"s.move({who}, {to})", "flows": f"s.flow({who}, {to}{f', {thing!r}' if thing else ''})", "points": f"s.connect({who}, {to})",
-                "turns": f"s.turn({who}, {self._picture(h['to'])})", "connects": f"s.connect_all({who})", "grows": f"s.grow({who})", "shrinks": f"s.shrink({who})",
-                "glows": f"s.glow({who})", "shakes": f"s.shake({who})", "spins": f"s.spin({who})", "leaves": f"s.leave({who})"}[h["does"]]
+                "turns": f"s.paint({who}, {to})" if h["to"].lower().strip() in COLOURS else f"s.turn({who}, {self._picture(h['to'])})", "connects": f"s.connect({who}, {to})" if h["to"].strip() else f"s.connect_all({who})", "grows": f"s.grow({who})", "shrinks": f"s.shrink({who})",
+                "glows": f"s.glow({who})", "shakes": f"s.shake({who})", "spins": f"s.spin({who})", "leaves": f"s.leave({who})", "lights": f"s.light_up({who})"}[h["does"]]
 
     @staticmethod
     def _chart(c: dict) -> str:
@@ -107,6 +139,10 @@ class Scene:
             return f"s.board({c['kind']}({data!r}))"
         if c["kind"] == "line":
             return f"s.board(points({[tuple(p) for p in c['points']]!r}, {c['x']!r}, {c['y']!r}))"
+        if c["kind"] == "timeline":
+            return f"s.board(timeline({[(e['when'], e['what']) for e in c['events']]!r}))"
+        if c["kind"] == "grid":
+            return f"s.board(grid({c['rows']}, {c['columns']}))"
         if c["kind"] == "parts":
             return f"s.board(equal_parts({c['count']}{f', label={c["label"]!r}' if c['label'] else ''}))"
         return f"s.board(formula({c['latex']!r}))"
@@ -116,6 +152,15 @@ _COORDINATES = re.compile(r"\(\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)\s*
 
 
 _FRACTION = re.compile(r"(1?\d) ?/ ?([2-9]|1[0-6])")  # "3/4" is a circle with 3 of its 4 parts in colour
+
+
+_NOTHING = re.compile(r"(simple)?(grid|gap|background|area|darkarea|marker|chart|diagram|symbol|div|space|scene|half|side|part|screen)s?")
+
+
+def _is_text(new: dict) -> bool:
+    """Words or a number that people should read, and no drawing."""
+    draw = new["draw"].lower().strip()
+    return bool(re.search(r"\b(numbers?|digits?|text|letters?|words?|title|sentence|caption|formula|equation|calculation|label)\b", draw)) or bool(re.fullmatch(r"[\W\d_]*\d[\W\d_]*", draw)) or draw.strip("'\" ") == new["words"].lower().strip() != "" and not is_known(draw) and " " in draw
 
 
 def _is_plain(name: str) -> bool:
@@ -198,6 +243,8 @@ def _orbits(steps: list[dict]) -> list[dict]:
             host = re.match(r"around (?:the )?(.+)", n["at"].lower().strip())
             if host and host[1] in size and is_shape(n["draw"]) and re.search(r"line|circle|ring|ellipse|oval", n["draw"].lower()):
                 n = {**n, "draw": f"{colour_in(n['draw']) or 'grey'} ring circle", "size": round(2.3 * size[host[1]], 2), "count": 1}
+            elif host and host[1] in size and n["count"] == 1:  # the Earth on its way around the Sun does not stand in the Sun
+                n = {**n, "at": f"right of {host[1]}"}
             new.append(n)
         result.append({**step, "new": new})
     return result
@@ -255,11 +302,66 @@ def calculation(say: str) -> tuple[str, str] | None:
     return f"{left} {equal} {short}", signs[-1]
 
 
+_HIGHLIGHT = re.compile(r"\b(highlight\w*|glow|marker|spotlight)\b", re.I)
+_MOST = re.compile(r"\b(highlight\w*|most|highest|longest|largest|biggest|tallest|best|winner|wins|least|lowest|smallest|shortest)\b", re.I)
+_BAR = re.compile(r"\b(bars?|columns?)\b", re.I)
+
+
+def _real_bars(steps: list[dict]) -> list[dict]:
+    """Three things drawn as "bar" and called Monday, Tuesday and Wednesday are one bar chart, if the numbers are known.
+    A picture of some other chart before it only confuses, and "Bar tue" is Tuesday."""
+    spoken = re.findall(r"[A-Za-z]+", " ".join(s["say"] for s in steps))
+    result, gone = [], set()
+
+    def label(name: str) -> str:
+        name = " ".join(_BAR.sub(" ", name).replace("_", " ").split()) or name
+        name = next((w for w in spoken if len(name) == 3 and len(w) > 3 and w.lower().startswith(name.lower())), name)
+        return f"{name[:1].upper()}{name[1:]}"
+
+    def amount(n: dict, say: str) -> float | None:
+        after = re.search(rf"\b{re.escape(label(n['words'] or n['name']))}\b\D{{0,12}}?({_NUMBER})", say, re.I)
+        found = re.search(_NUMBER, n["words"]) or after and re.search(_NUMBER, after[1])
+        return float(found[0]) if found else None
+
+    for step in steps:
+        bars = [n for n in step["new"] if _BAR.fullmatch(n["draw"].split()[-1] if n["draw"].split() else "")]
+        values = [amount(n, step["say"]) for n in bars]
+        if None in values and any(n["count"] > 1 for n in bars):  # "count" was the only place left for the number
+            values = [float(n["count"]) for n in bars]
+        if len(bars) >= 2 and len(bars) == len(step["new"]) and None not in values and not step["chart"]:
+            names = [label(re.sub(rf"\W*{_NUMBER}.*$", "", n["words"]) or n["name"]) for n in bars]
+            gone |= {n["name"].lower() for n in bars}
+            step = {**step, "chart": {"kind": "bars", "labels": names, "values": [int(v) if v == int(v) else v for v in values]}, "new": []}
+        elif step["chart"] and step["chart"]["kind"] == "bars":
+            step = {**step, "chart": {**step["chart"], "labels": [label(n) for n in step["chart"]["labels"]]}}
+        result.append({**step, "happens": [h for h in step["happens"] if not {h["who"].lower(), h["to"].lower()} & gone]})
+    for i, step in enumerate(result[1:], 1):
+        before = result[i - 1]
+        if step["chart"] and step["chart"]["kind"] == "bars" and before and not before["chart"] and before["new"] and all(drawing_for(n["draw"]) == "bar-chart" for n in before["new"]):
+            result[i - 1] = None  # it only showed that a chart will come
+    return [s for s in result if s]
+
+
+def _light_up(steps: list[dict]) -> list[dict]:
+    """ "Tuesday has the most hours" makes the bar of Tuesday stand out, while the chart stays."""
+    result, labels = [], []
+    for step in steps:
+        if step["chart"]:
+            labels = step["chart"]["labels"] if step["chart"]["kind"] == "bars" else []
+        elif step["new"]:
+            labels = []
+        meant = [name for name in labels if re.search(rf"\b{re.escape(name)}\b", step["say"], re.I)]
+        if len(meant) == 1 and _MOST.search(step["say"]):
+            step = {**step, "happens": [*step["happens"], {"who": meant[0], "does": "lights", "to": "", "with": ""}]}
+        result.append(step)
+    return result
+
+
 def _keep_the_chart(steps: list[dict]) -> list[dict]:
     """An arrow or a line that should only point at the chart would take its place, so it is left out and the chart stays."""
     result, chart, dropped = [], False, set()
     for step in steps:
-        if chart and step["new"] and not step["chart"] and all(is_shape(n["draw"]) for n in step["new"]):
+        if chart and step["new"] and not step["chart"] and all(is_shape(n["draw"]) or _HIGHLIGHT.search(f'{n["name"]} {n["draw"]}') for n in step["new"]):
             dropped |= {n["name"].lower() for n in step["new"]}
             step = {**step, "new": []}
         if dropped:
@@ -310,6 +412,26 @@ def _show_equal_parts(steps: list[dict]) -> list[dict]:
     return result
 
 
+_GROUPS = (re.compile(rf"\b({_NUMBER}) (?:\w+ )?(?:groups?|rows?)\b.{{0,40}}?\b(?:of|has|have|with|containing|contains) ({_NUMBER})\b", re.I),
+           re.compile(rf"\b({_NUMBER}) (?:\w+ )?(?:long|wide|high)\b.{{0,20}}?\b({_NUMBER}) (?:\w+ )?(?:long|wide|high)\b", re.I))
+
+
+def _show_rows(steps: list[dict]) -> list[dict]:
+    """ "7 groups of 8" and "4 rows with 6 squares each" are rows and columns of squares. Dots on a heap cannot be counted."""
+    said = [_digits(s["say"]) for s in steps]
+    pairs = [next(((int(float(m[1])), int(float(m[2]))) for p in _GROUPS if (m := p.search(text))), None) for text in said]
+    sides = {frozenset(pair) for pair in pairs if pair}
+    product = {a * b for a, b in filter(None, pairs)}
+    if len(sides) != 1 or not all(2 <= n <= 14 for n in next(iter(sides))) or not any(re.search(rf"(?<![\d.]){p}(?!\.?\d)", text) for p in product for text in said):
+        return steps  # only if the video really multiplies them
+    rows, columns = next(pair for pair in pairs if pair)
+    if re.search(r"long|wide", " ".join(said)) and rows > columns:
+        rows, columns = columns, rows  # the long side lies down
+    chart = {"kind": "grid", "rows": rows, "columns": columns}
+    first = next(i for i, pair in enumerate(pairs) if pair)
+    return [s if i < first or s["chart"] or calculation(s["say"]) else {**s, "chart": chart, "new": [], "happens": []} for i, s in enumerate(steps)]
+
+
 def _true_sizes(steps: list[dict]) -> list[dict]:
     """A plant of 14 cm is drawn almost three times as high as one of 5 cm. And "the plant" is one plant, whatever number the planner gave it."""
     said = " ".join(s["say"].lower() for s in steps)
@@ -356,6 +478,10 @@ def _by_name(steps: list[dict], photos: dict[str, str]) -> list[dict]:
 
     def better(n: dict) -> dict:
         wish = n["draw"].lower()
+        if wish not in photos and (face := _feeling(n)):
+            return {**n, "draw": face}
+        if re.search(r"\bwav[ey]", wish) and is_shape(wish):  # waves of light or sound have nothing to do with surfing
+            return n
         if wish in known:
             return {**n, "draw": known[wish]}
         label = n["words"].lower().strip()
@@ -369,14 +495,270 @@ def _by_name(steps: list[dict], photos: dict[str, str]) -> list[dict]:
         if wish in ("water", "blue water", "liquid") and re.search(r"\b(rain|snow|cloud|steam|ice)", n["name"].lower()) and named(n):
             return {**n, "draw": named(n)}  # rain is no pool
         plain = is_shape(wish) or "liquid" in wish  # honey is no "golden liquid" if there is a honey pot
-        if wish in photos or n["count"] > 1 or len(wish.split()) > 3 or is_known(wish) and not plain:
+        few = n["count"] <= 5 and re.search(r"\b(circle|oval|ellipse|sphere)s?\b", wish)  # three red circles called "balloon" are balloons
+        if wish in photos or n["count"] > 1 and not few or len(wish.split()) > 3 or is_known(wish) and not plain:
             return n
         return {**n, "draw": named(n) or n["draw"]}
     inside = {m[1] for s in steps for n in s["new"] if (m := re.match(r"(?:inside|in|within) (?:the )?(.+)", n["at"].lower().strip()))}
     body = {n["name"] for s in steps for n in s["new"] if n["name"].lower() in inside and n["draw"].lower() not in photos
             and drawing_for(n["draw"]) in ("person", "man", "woman", "child", "boy", "girl")}  # these are faces, and cells are not in a face
     steps = [{**s, "new": [{**n, "draw": "human body"} if n["name"] in body else n for n in s["new"]]} for s in steps]
+    steps = _one_body(steps, photos)
     return [{**s, "new": [better(n) for n in s["new"]]} for s in steps]
+
+
+_FACES = ("person", "man", "woman", "child", "boy", "girl")
+
+
+def _one_body(steps: list[dict], photos: dict[str, str]) -> list[dict]:
+    """ "You" and then "body" are the same person. A face on top of a second, small person would be strange, so the first one is shown with a body."""
+    everybody = [n for s in steps for n in s["new"]]
+    body = next((n for n in everybody if drawing_for(n["draw"]) == "person-standing" and n["name"].lower() in ("body", "human body", "your body", "human")), None)
+    faces = [n for n in everybody if n is not body and n["draw"].lower() not in photos and (drawing_for(n["draw"]) in _FACES or drawing_for(n["draw"]) == "person-standing" and n["name"].lower() in ("you", "person", "me"))]
+    if body is None or len(faces) != 1 or next(n for n in everybody if n is body or n is faces[0]) is body:
+        return steps
+    you, old = faces[0]["name"], re.compile(rf"\b{re.escape(body['name'])}$", re.I)
+    call = lambda place: old.sub(you, place)  # noqa: E731
+    return [{**s, "new": [{**n, "at": call(n["at"]), **({"draw": "human body", "size": "huge"} if n is faces[0] else {})} for n in s["new"] if n is not body],
+             "happens": [{**h, "who": call(h["who"]), "to": call(h["to"])} for h in s["happens"]]} for s in steps]
+
+
+def _likely_counts(steps: list[dict], prompt: str = "") -> list[dict]:
+    """Twelve clocks for "2 hours" are wrong. Several of one thing need a reason: a number somebody says, a name in the plural, or dots."""
+    said = _digits(" ".join([prompt, *(s["say"] for s in steps)]).lower())
+
+    def likely(n: dict) -> bool:
+        if _is_text(n):
+            return n["count"] < 2
+        plural = any(re.search(r"[^s]s$", w) for w in (n["name"].lower(), n["draw"].lower().split()[-1]))
+        dots = re.search(r"\b(dot|drop|droplet|molecule|particle|atom|electron|cell|bubble)\b", n["draw"].lower()) and not re.search(r"\d", n["words"])  # ten dots called "0.2 days" would be a riddle
+        few = n["count"] < 6 and re.search(r"\b(circle|ball|sphere|orb)\b", n["draw"].lower()) and not re.search(r"\d", n["words"])
+        return n["count"] < 2 or plural or bool(dots) or bool(few) or bool(re.search(rf"\b{n['count']}\b", said))
+    return [{**s, "new": [n if likely(n) else {**n, "count": 1} for n in s["new"]]} for s in steps]
+
+
+_AMOUNT = re.compile(rf"^({_NUMBER}) ?([^\d\s].{{0,14}})?$|^([$€£])({_NUMBER})$")
+
+
+def _compare_amounts(steps: list[dict]) -> list[dict]:
+    """ "100 euros" on one arrow and "110 euros" on another one are two bars, because then people see which is more."""
+    result, gone = [], set()
+    for step in steps:
+        found = {n["name"].lower(): m for n in step["new"] if (m := _AMOUNT.match(n["words"].strip())) and (is_shape(n["draw"]) or not is_known(n["draw"])) and "circle" not in n["draw"]}
+        units = {m[2] or m[3] for m in found.values()}
+        if len(found) >= 2 and len(found) == len(step["new"]) and units != {None} and len(units) == 1 and not step["chart"]:
+            values = [float(m[1] or m[4]) for m in found.values()]
+            step = {**step, "chart": {"kind": "bars", "labels": [f"{n[:1].upper()}{n[1:]}" for n in found], "values": [int(v) if v == int(v) else v for v in values]}, "new": [], "happens": []}
+            gone |= set(found)
+        if gone:
+            step = {**step, "happens": [h for h in step["happens"] if not {h["who"].lower(), h["to"].lower()} & gone]}
+        result.append(step)
+    return result
+
+
+def _wires(steps: list[dict]) -> list[dict]:
+    """A wire between a battery and a bulb is a line that reaches both, and not a short line in the middle."""
+    result, gone, starts = [], set(), {}  # a wire that begins somewhere, and will end at something that comes later
+    first: dict[str, str] = {}
+    for step in steps:
+        new, acts = [], []
+        for n in step["new"]:
+            line = re.search(r"\b(wires?|cables?)\b", n["draw"].lower())
+            begin = re.search(r"([\w ]+)$", re.sub(r"^(connect\w* to|attached to|from|at|on|next to|right of|left of|near|to|at end of|end of) (the )?", "", n["at"].lower().strip()))
+            if line and begin and begin[1] in first and "between" not in n["at"].lower():
+                starts[n["name"].lower()] = begin[1]
+                continue
+            if wire := next((w for w in starts if re.search(rf"\b{re.escape(w)}\b", n["at"].lower())), None):
+                n = {**n, "at": "right" if first[starts[wire]].startswith("left") else f"right of {starts[wire]}"}
+                acts.append({"who": starts[wire], "does": "points", "to": n["name"], "with": ""})
+            first[n["name"].lower()] = n["at"].lower()
+            ends = re.match(r"(?:in )?between (?:the )?(.+?) and (?:the )?(.+)$", n["at"].lower().strip())
+            if ends and re.search(r"\b(wires?|cables?|lines?|strings?|ropes?)\b", n["draw"].lower()):
+                gone.add(n["name"].lower())
+                acts.append({"who": ends[1], "does": "points", "to": ends[2], "with": ""})
+            else:
+                new.append(n)
+        step = {**step, "happens": [{**h, "to": "right"} if h["does"] == "flows" and h["to"].lower() in starts else {**h, "who": starts[h["who"].lower()]} if h["does"] == "flows" and h["who"].lower() in starts else h
+                                    for h in step["happens"] if not (h["who"].lower() in starts and h["does"] != "flows") and not (h["to"].lower() in starts and h["does"] != "flows")]}
+        result.append({**step, "new": new, "happens": [*acts, *(h for h in step["happens"] if not {h["who"].lower(), h["to"].lower()} & gone)]})
+    return result
+
+
+def _come_from_afar(steps: list[dict]) -> list[dict]:
+    """A plane that will land on a runway must not start right above it, or nobody sees it land."""
+    lands = {(h["who"].lower(), re.sub(r"^(on|onto|to|the|down to|next to) ", "", h["to"].lower().strip())) for s in steps for h in s["happens"] if h["does"] == "moves"}
+    far = lambda n: (m := re.match(r"(?:above|over|on|near|next to) (?:the )?(.+)", n["at"].lower().strip())) and (n["name"].lower(), m[1]) in lands  # noqa: E731
+    return [{**s, "new": [{**n, "at": "top left"} if far(n) else n for n in s["new"]]} for s in steps]
+
+
+def _never_still(steps: list[dict]) -> list[dict]:
+    """A step in which nothing happens at all shows once more what flowed before. The caption usually talks about that."""
+    result, flows = [], []
+    for step in steps:
+        there_no_more = {h["who"].lower() for h in step["happens"] if h["does"] in ("leaves", "turns")}
+        flows = [] if step["chart"] else [h for h in flows if not {h["who"].lower(), h["to"].lower()} & there_no_more]
+        if not step["happens"] and not step["new"] and not step["chart"] and flows:
+            step = {**step, "happens": flows[:3]}
+        flows = [h for h in step["happens"] if h["does"] == "flows"] or flows
+        result.append(step)
+    return result
+
+
+_FALLS = re.compile(r"\b(falls?|falling|drops? (?:down|to)|hits? the (?:ground|floor))\b", re.I)
+_GROUND = re.compile(r"(the )?(ground|floor|earth's surface)", re.I)
+
+
+def _really_fall(steps: list[dict]) -> list[dict]:
+    """ "They fall and hit the ground" while two balls only glow in the air is wrong, so they fall. The ground is below them then."""
+    at, falling, result = {}, set(), []
+    for step in steps:
+        if step["chart"]:
+            at = {}
+        at.update({n["name"].lower(): n["at"].lower() for n in step["new"]})
+        moving = {h["who"].lower() for h in step["happens"] if h["does"] == "moves"}
+        high = [h["who"] for h in step["happens"] if h["does"] in ("glows", "shakes", "flows") and re.match(r"(top|above|over)\b", at.get(h["who"].lower(), ""))]
+        if _FALLS.search(step["say"]) and high and not moving and not step["chart"]:
+            goal = next((f"on {name}" for name in at if _GROUND.fullmatch(name)), "bottom")
+            step = {**step, "happens": [*({"who": who, "does": "moves", "to": goal, "with": ""} for who in dict.fromkeys(high)), *(h for h in step["happens"] if h["who"] not in high)]}
+            falling.add(goal)
+            at.update(dict.fromkeys(map(str.lower, high), goal))
+        result.append(step)
+    return [{**s, "new": [{**n, "at": "bottom"} if f"on {n['name'].lower()}" in falling else n for n in s["new"]]} for s in result]
+
+
+def _really_rise(steps: list[dict]) -> list[dict]:
+    """ "The balloons float up" while only dots leave them is wrong, so the balloons go up. If water vapour rises, the water stays."""
+    high, result = set(), []
+    for step in steps:
+        goes_up = lambda who: re.search(rf"\b{re.escape(re.sub(r'[ 0-9]+$', '', who.lower()))}(s|es)? (\w+ly |then |now |all |slowly )?(floats?|flies|fly|rises?|drifts?|goes|go|moves?)\b( (up|away|into the (sky|air)))?", step["say"], re.I)  # noqa: B023, E731
+        if not any(h["does"] == "moves" for h in step["happens"]) and not step["chart"]:
+            up = [h["who"] for h in step["happens"] if h["does"] == "flows" and re.search(r"\b(top|up|sky|above|away)\b", h["to"], re.I) and (h["who"].lower() in high or goes_up(h["who"]))]
+            step = {**step, "happens": [*({"who": who, "does": "moves", "to": "top", "with": ""} for who in dict.fromkeys(up) if who.lower() not in high), *(h for h in step["happens"] if h["who"] not in up)]}
+            high |= {who.lower() for who in up}
+        result.append(step)
+    return result
+
+
+_MEET = re.compile(r"\b(towards? each other|(meet|stop|collide|crash)\w*\b.{0,30}\b(middle|cent(er|re)))\b", re.I)
+
+
+def _meet(steps: list[dict], facts: list[str]) -> list[dict]:
+    """A car from the left and a truck from the right that drive towards each other meet once. Without this, they drive past each other or stand in a row."""
+    side: dict[str, str] = {}
+    for step in steps:
+        for n in step["new"]:
+            if m := re.match(r"(left|right)\b(?: of (?:the )?(.+))?$", n["at"].lower().strip()):
+                if not m[2] or any(k["name"].lower() == m[2] and scenery_for(k["draw"]) for s in steps for k in s["new"]):
+                    side[n["name"].lower()] = m[1]
+    movers = [name for name in side if any(h["does"] == "moves" and h["who"].lower() == name for s in steps for h in s["happens"])]
+    when = next((i for i, s in enumerate(steps) if _MEET.search(s["say"]) and all(any(n["name"].lower() == m for t in steps[:i + 1] for n in t["new"]) for m in movers)), None)
+    if when is None or len(movers) != 2 or [side[m] for m in movers] != ["left", "right"] or not any(re.search(r"\beach other\b|\bmeet", text, re.I) for text in (*facts, *(s["say"] for s in steps))):
+        return steps
+    result = []
+    for i, step in enumerate(steps):
+        acts = [h for h in step["happens"] if h["who"].lower() not in movers]
+        if i == when:
+            acts = [{"who": name, "does": "moves", "to": "middle", "with": ""} for name in movers] + acts
+        elif i < when:
+            acts += [{"who": n["name"], "does": "glows", "to": "", "with": ""} for n in step["new"] if n["name"].lower() in movers]
+        result.append({**step, "new": [{**n, "at": side[n["name"].lower()]} if n["name"].lower() in movers else n for n in step["new"]], "happens": acts})
+    return result
+
+
+def _no_backdrop(steps: list[dict]) -> list[dict]:
+    """The stage has its own background. A blue sheet called "sky" would stand among the things."""
+    gone = {n["name"].lower() for s in steps for n in s["new"] if re.search(r"\bback(ground|drop)\b", n["at"].lower()) and (scenery_for(n["draw"]) or is_shape(n["draw"]))}
+    kept = [{**s, "new": [n for n in s["new"] if n["name"].lower() not in gone], "happens": [h for h in s["happens"] if h["who"].lower() not in gone]} for s in steps]
+    return kept if any(s["new"] for s in kept) else steps
+
+
+_FEELINGS = (("sad unhappy crying upset lonely", "crying face"), ("angry furious mad", "angry face"), ("scared afraid frightened", "fearful face"), ("surprised amazed", "astonished face"), ("tired sleepy", "yawning face"),
+             ("sleeping asleep", "sleeping face"), ("sick ill", "face with thermometer"))
+
+
+def _feeling(n: dict) -> str | None:
+    """A sad boy must not smile. The people in the box of drawings all do, so he gets a face that feels something."""
+    said = set(re.findall(r"[a-z]+", f'{n["name"]} {n["words"]} {n["draw"]}'.lower()))
+    return next((face for words, face in _FEELINGS if said & set(words.split())), None) if drawing_for(n["draw"]) in _FACES else None
+
+
+_DATE = re.compile(r"^((?:1\d|20|21)\d\d|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*)\b[:,\- ]*(.*)$", re.I)
+
+
+def _timeline(steps: list[dict], title: str = "") -> list[dict]:
+    """Loose dots called "2019 Idea" and "2021 First shop" beside a line are meant to be a timeline, so it is drawn as one that grows."""
+    if "timeline" not in title.lower() and not any("timeline" in f'{n["name"]} {n["draw"]}'.lower() for s in steps for n in s["new"]):
+        return steps
+    dated = [[(n["name"].lower(), m[1], m[2]) for n in s["new"] if (m := _DATE.match(n["words"].strip()))] for s in steps]
+    if len({when for found in dated for _, when, _ in found}) < 2:
+        return steps
+    called = {name: when for found in dated for name, when, _ in found}
+    what: dict[str, str] = {}
+    told = set(called)  # things that belong to a year
+    for step, found in zip(steps, dated):
+        for _, when, words in found:
+            what[when] = what.get(when) or words
+        for n in step["new"]:  # a flag above 1990 with the word "opened" says what happened in 1990
+            when = next((w for name, w in called.items() if re.search(rf"\b({re.escape(name)}|{re.escape(w)})\b", n["at"].lower())), None)
+            if when and n["name"].lower() not in called:
+                what[when] = what.get(when) or n["words"] or n["name"]
+                told.add(n["name"].lower())
+    for when in set(called.values()):
+        for step in steps:
+            if not what.get(when) and re.search(rf"\b{when}\b", step["say"]) and "timeline" not in step["say"].lower():
+                rest = " ".join(re.sub(rf"\b((in|by|since|around|from) )?{when}\b,?", " ", step["say"], flags=re.I).strip(" .").split())
+                what[when] = f"{rest[:1].upper()}{rest[1:]}"[:40]
+    result, shown = [], []
+    for step, found in zip(steps, dated):
+        new = [when for _, when, _ in found if when not in shown]
+        shown += new
+        if new:
+            step = {**step, "chart": {"kind": "timeline", "events": [{"when": w, "what": what.get(w, "")} for w in shown[-6:]]}, "new": [], "happens": []}
+        else:
+            step = {**step, "new": [n for n in step["new"] if n["name"].lower() not in told and not re.search(r"\b(time)?line\b", f'{n["name"]} {n["draw"]}'.lower())]}
+        result.append(step)
+    while not result[0]["new"] and not result[0]["chart"]:  # it only said that a timeline will come
+        steps, result = steps[1:], result[1:]
+    names = {n["name"].lower() for s, r in zip(steps, result) for n in s["new"] if n not in r["new"]}
+    return [{**s, "happens": [h for h in s["happens"] if not {h["who"].lower(), h["to"].lower()} & names]} for s in result]
+
+
+_LATEX = {r"\div": "÷", r"\times": "×", r"\cdot": "·", r"\approx": "≈", "$": "", r"\(": "", r"\)": ""}
+
+
+def _readable(steps: list[dict]) -> list[dict]:
+    """Labels for people: no LaTeX, no underscores. A calculation among the things becomes a real formula. "Person 1" is one person."""
+    def words(text: str) -> str:
+        for sign, plain in _LATEX.items():
+            text = text.replace(sign, plain)
+        return " ".join(text.replace("_", " ").split())
+
+    def one(n: dict) -> dict:
+        single = n["count"] == 1 and re.search(r"\b(person|man|woman|child)(\d|\b)", f'{n["name"]} {n["words"]}', re.I) and re.search(r"\b(people|persons|figures?|user|users)\b", n["draw"], re.I)
+        return {**n, "name": "waves" if n["name"].lower() == "microwaves" and "wav" in n["draw"].lower().replace("microwave", "") else n["name"].replace("_", " "), "words": words(n["words"]), **({"draw": "person"} if single else {})}
+
+    result, twins, waves = [], {}, False
+    for step in steps:
+        twice = {n["name"].lower() for n in step["new"] if sum(m["name"].lower() == n["name"].lower() for m in step["new"]) > 1 and n["words"].strip()}
+        for name in twice:  # two things called "people" with the words "Person 1" and "Person 2"
+            twins[name] = [n["words"].lower() for n in step["new"] if n["name"].lower() == name and n["words"].strip()]
+        step = {**step, "new": [{**n, "name": n["words"].lower()} if n["name"].lower() in twice and n["words"].strip() else n for n in step["new"]],
+                "happens": [{**h, "who": who} for h in step["happens"] for who in twins.get(h["who"].lower(), [h["who"]])]}
+        step = {**step, "happens": [h for h in step["happens"] if h["does"] != "turns" or h["to"].lower().strip() not in _STATES]}  # a lever that turns down does not become something else
+        step = {**step, "new": [one(n) for n in step["new"]], "happens": [{**h, "who": h["who"].replace("_", " "), "to": h["to"].replace("_", " ")} for h in step["happens"]]}
+        waves |= any(n["name"] == "waves" for n in step["new"])
+        if waves:  # the waves in an oven are not a second oven
+            step = {**step, "happens": [{**h, **{k: "waves" for k in ("who", "to") if h[k].lower() == "microwaves"}} for h in step["happens"]]}
+        silent = {n["name"].lower() for n in step["new"] if re.fullmatch(r"(large |big )?(text|words?|number|label)", n["draw"].lower().strip()) and not n["words"].strip()}  # a text without words
+        if silent:
+            step = {**step, "new": [n for n in step["new"] if n["name"].lower() not in silent], "happens": [h for h in step["happens"] if not {h["who"].lower(), h["to"].lower()} & silent]}
+        sums = [n for n in step["new"] if _is_text(n) and "=" in n["words"] and re.search(r"\d", n["words"])]
+        if sums and not step["chart"]:
+            latex = sums[-1]["words"].replace("÷", r"\div ").replace("×", r"\times ")
+            unit = re.sub(r"([A-Za-z][A-Za-z/ ]*)", lambda m: r"\text{ " + m[1].strip() + "}" if m[1].strip() not in ("div", "times") else m[1], latex)
+            step = {**step, "chart": {"kind": "formula", "latex": unit}, "new": [], "happens": []}
+        result.append(step)
+    return result
 
 
 def _each_of_them(step: dict, there: set[str]) -> dict:
@@ -409,10 +791,20 @@ def motion(step: dict) -> str:
     return "; ".join(said[h["does"]].format(**{**h, "with": h["with"] or "dots"}) for h in step["happens"] if h["does"] in said)
 
 
+def _same(one: dict, other: dict) -> bool:
+    """The brain and then once more the brain is one brain, but a cup with "Hot" and a cup with "Cold" are two."""
+    alike = one["draw"].lower() == other["draw"].lower() or drawing_for(one["draw"]) == drawing_for(other["draw"]) is not None
+    return alike and one["count"] == other["count"] and (one["words"] == other["words"] or not one["words"] or not other["words"])
+
+
 def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
     """Planners sometimes let something act that never came on the stage. Then it comes on by itself, right before.
     The user's own pictures are always there, because people added them on purpose."""
-    board = Storyboard(board.title, _show_calculations(_keep_the_chart(_show_equal_parts(_true_sizes(_by_name(_points_on_paper(_orbits(_start_elsewhere(_as_said(board.steps)))), photos or {}))))), board.facts, board.seconds)
+    steps = [{**s, "happens": [h for h in s["happens"] if h["does"] != "lights"]} for s in board.steps]  # from an earlier time; it is worked out again below
+    steps = _compare_amounts(_real_bars(_timeline(_readable(steps), board.title)))
+    steps = _points_on_paper(_orbits(_start_elsewhere(_come_from_afar(_wires(_as_said(_meet(_no_backdrop(steps), board.facts)))))))
+    steps = _true_sizes(_likely_counts(_by_name(steps, photos or {}), " ".join(board.facts)))
+    board = Storyboard(board.title, _show_calculations(_keep_the_chart(_show_rows(_show_equal_parts(steps)))), board.facts, board.seconds)
     there: set[str] = set()
     before: dict[str, dict] = {}  # everybody who has been on the stage
     travelling: set[str] = set()  # what flies from one to another
@@ -425,9 +817,14 @@ def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
         board = Storyboard(board.title, [{**first, "new": [n for n in first["new"] if n["name"].lower() not in left_out] + extra}, *board.steps[1:]], board.facts, board.seconds)
     for step in board.steps:
         new, back = [], []
+        step = {**step, "happens": [{**h, "does": "moves", "with": ""} if h["does"] == "flows" and h["to"].strip() and h["with"].lower().strip() == h["who"].lower().strip() else h for h in step["happens"]]}  # a bee does not send bees, it flies
+        spoken = {h["who"].lower(): h["with"].strip() for h in step["happens"] if _is_text({"draw": h["who"], "words": ""}) and h["who"].lower() not in there}  # "text" acts, but nobody wrote it
+        if spoken := {who: words for who, words in spoken.items() if who not in {n["name"].lower() for n in step["new"]}}:
+            step = {**step, "new": [*step["new"], *({"name": who, "draw": "text", "at": "middle", "size": "large", "words": words, "count": 1} for who, words in spoken.items() if words)],
+                    "happens": [h for h in step["happens"] if h["who"].lower() not in spoken]}
         for n in step["new"]:
             name, number = n["name"].lower(), 2
-            if name in there & before.keys() and name not in {m["name"] for m in new} and all(before[name][k] == n[k] for k in ("draw", "words", "count")):
+            if name in there & before.keys() and name not in {m["name"] for m in new} and _same(before[name], n):
                 back.append({"who": name, "does": "moves", "to": n["at"], "with": ""})  # the same bee again, now at the hive
                 continue
             while name in there:  # molecules in the water and molecules in the ice are two things
@@ -445,7 +842,7 @@ def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
         for h in step["happens"]:
             if h["does"] == "leaves":  # nobody comes only to go
                 continue
-            asked = [h["who"], *([h["to"]] if h["does"] in ("flows", "points") else [])]
+            asked = [h["who"], *([h["to"]] if h["does"] in ("flows", "points", "connects") and h["to"].strip() else [])]
             for name in (re.sub(r"^(above|below|under|over|on|inside|in|next to|left of|right of|to|the|top of) ", "", x.lower().strip()) for x in asked):
                 if name and name not in _PLACES and not any(name in t or t in name for t in there) and len(new) < 5:
                     again = next((n for t, n in before.items() if name in t or t in name), None)  # they left for a chart, for example
@@ -464,7 +861,7 @@ def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
         if step["chart"]:  # it takes the whole stage
             there.clear()
         steps.append({**step, "new": new, "happens": acts})
-    return Storyboard(board.title, steps, board.facts, board.seconds)
+    return Storyboard(board.title, _light_up(_never_still(_really_fall(_really_rise(steps)))), board.facts, board.seconds)
 
 
 def reworded(board: dict, words: dict[str, str]) -> dict:
@@ -478,7 +875,7 @@ def reworded(board: dict, words: dict[str, str]) -> dict:
 
 def wishes(board: Storyboard, is_known: Callable[[str], bool]) -> list[str]:
     """What an artist has to draw, because there is no ready drawing for it."""
-    asked = [n["draw"] for s in board.steps for n in s["new"]] + [h["to"] for s in board.steps for h in s["happens"] if h["does"] == "turns"]
+    asked = [n["draw"] for s in board.steps for n in s["new"] if not _is_text(n)] + [h["to"] for s in board.steps for h in s["happens"] if h["does"] == "turns" and h["to"].lower().strip() not in COLOURS]
     return [w for w in dict.fromkeys(asked) if w.strip() and not is_known(w)]
 
 

@@ -7,7 +7,7 @@ import math
 import numpy as np
 from manim import (
     DOWN, LEFT, ORIGIN, PI, RIGHT, TAU, UP, Animation, Arrow, Axes, Circle, CurvedArrow, DashedLine, Dot, Line, MathTex,
-    ManimColor, Mobject, Polygon, Rectangle, RoundedRectangle, Sector, Text, VGroup, interpolate_color, linear,
+    ManimColor, Mobject, Polygon, Rectangle, RoundedRectangle, Sector, Square, Text, VGroup, interpolate_color, linear,
 )
 
 from . import theme
@@ -349,6 +349,16 @@ def equal_parts(count, filled=1, label="") -> VGroup:
         piece = Sector(radius=radius, start_angle=middle - sweep / 2, angle=sweep, color=_accent(0) if i < int(filled) else theme.PANEL, fill_opacity=1, stroke_color=theme.MUTED, stroke_width=3)
         pieces.add(VGroup(piece, *([Text(str(label), font_size=theme.BODY, color=theme.BACKGROUND if i < int(filled) else theme.INK, font=theme.FONT).move_to(side * radius * 0.62)] if str(label) else [])).shift(side * 0.06))
     return pieces
+
+
+def grid(rows, columns) -> VGroup:
+    """Rows and columns of squares with their numbers at two sides, for multiplying and for the area of a rectangle."""
+    rows, columns = (int(min(max(int(n), 1), 14)) for n in (rows, columns))
+    area = building_area()
+    side = min(area.width * 0.85 / columns, area.height * 0.82 / rows, 0.9)
+    squares = VGroup(*(Square(side * 0.94, stroke_width=0).set_fill(_accent(0), 0.95 if (r + c) % 2 else 0.75).move_to([c * side, -r * side, 0]) for r in range(rows) for c in range(columns)))
+    down, across = (Text(str(n), font_size=theme.BODY, color=theme.INK, font=theme.FONT) for n in (rows, columns))
+    return VGroup(squares, down.next_to(squares, LEFT, buff=0.3), across.next_to(squares, DOWN, buff=0.25))
 
 
 class Graph(VGroup):

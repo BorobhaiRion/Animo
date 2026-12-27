@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 
 from clawkit_words import all_names
@@ -14,6 +15,7 @@ _FOLDER = ROOT / "prompts/planner"
 EXAMPLES = json.loads((_FOLDER / "examples.json").read_text("utf-8"))
 START = [{"role": "system", "content": (_FOLDER / "system.md").read_text("utf-8").strip()}, *(message for e in EXAMPLES for message in (
     {"role": "user", "content": e["question"]}, {"role": "assistant", "content": json.dumps(e["answer"], ensure_ascii=False)}))]
+LIBRARY = json.loads((_FOLDER / "library.json").read_text("utf-8"))  # good plans for many kinds of questions
 DOES = ("moves", "flows", "points", "turns", "connects", "spins", "grows", "shrinks", "glows", "shakes", "leaves")
 SIZES = ("tiny", "small", "medium", "large", "huge")
 
@@ -36,6 +38,8 @@ _CHART = {"anyOf": [
     _object(kind={"enum": ["bars", "pie"]}, labels=_list(_text(22, 1), 2, 8), values=_list(_NUMBER, 2, 8)),
     _object(kind={"const": "line"}, points=_list(_list(_NUMBER, 2, 2), 2, 8), x=_text(20), y=_text(20)),
     _object(kind={"const": "formula"}, latex=_text(90, 1)),
+    _object(kind={"const": "timeline"}, events=_list(_object(when=_text(14, 1), what=_text(40, 1)), 1, 6)),
+    _object(kind={"const": "grid"}, rows={"type": "integer", "minimum": 1, "maximum": 14}, columns={"type": "integer", "minimum": 1, "maximum": 14}),
 ]}
 STEP = _object(
     ("chart", "happens"),
@@ -43,6 +47,9 @@ STEP = _object(
     chart=_CHART, say=_text(120, 4),
     happens=_list(_object(("to", "with"), who=_text(18, 1), does={"enum": list(DOES)}, to=_text(40, 1), **{"with": _text(20, 1)}), 1, 3))
 SCHEMA = _object(facts=_list(_text(170, 3), 1, 4), title=_text(50, 3), steps=_list(STEP, 3, 6))
+_FIRST = _object(facts=_list(_text(170, 3), 1, 4), picture=_text(220, 20), title=_text(50, 3), steps=_list(STEP, 3, 6))  # what one sees is decided before the steps
+_COMMON = frozenset("a an the and or of to in on at is are do does did how what why when who which i my me you your we it its they this that with for from by as be can could would should happens happen work works make makes "
+                    "video about seconds explain show simply simple please".split())
 
 
 def _complete(step: dict) -> dict:
@@ -69,10 +76,27 @@ def _short(step: dict) -> dict:
                               "happens": [{f: x for f, x in h.items() if x} for h in step["happens"]]}.items() if v or k == "new"}
 
 
+def _stems(text: str) -> set[str]:
+    return {re.sub(r"(ing|ed|es|s)$", "", w) if len(w) > 4 else re.sub(r"s$", "", w) if len(w) > 3 else w for w in re.findall(r"[a-z]+|\d", text.lower())} - _COMMON
+
+
+def closest(prompt: str, most: int = 2) -> list[dict]:
+    """The plans for similar questions. Small models learn more from a good example than from any rule."""
+    said = _stems(prompt)
+    marks = []
+    for number, entry in enumerate(LIBRARY):
+        about = _stems(entry["question"].split(" (")[0])
+        marks.append((len(said & _stems(entry["like"])) + 1.5 * len(said & about), -number))
+    best = sorted(marks, reverse=True)[:most]
+    return [LIBRARY[-number] for mark, number in best if mark > 0] or [LIBRARY[0], LIBRARY[2]]  # one why and one how
+
+
 def plan(model, prompt: str, shape: str = "16:9", seconds: int = 20, seed: int = 0, extra: str = "", cancel: Cancel | None = None) -> Storyboard | None:
     """None if the answer is unusable. The video is then made without a planner."""
-    messages = [*START, {"role": "user", "content": f"{prompt} ({shape} video, about {seconds} seconds){extra}"}]
-    reply = model.chat(messages, seed=seed, temperature=0.3, max_tokens=1500, schema=SCHEMA, cancel=cancel)
+    similar = [message for e in reversed(closest(prompt)) for message in (  # the closest one last, right before the question
+        {"role": "user", "content": e["question"]}, {"role": "assistant", "content": json.dumps(e["answer"], ensure_ascii=False)})]
+    messages = [*START, *similar, {"role": "user", "content": f"{prompt} ({shape} video, about {seconds} seconds){extra}"}]
+    reply = model.chat(messages, seed=seed, temperature=0.3, max_tokens=1600, schema=_FIRST, cancel=cancel)
     try:
         data = json.loads(reply.text)
     except json.JSONDecodeError:  # cut off in the middle

@@ -21,7 +21,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Turn a prompt into a Manim video.")
     parser.add_argument("prompt")
     parser.add_argument("--model", default=MAIN, help="writes the code, or draws what has no drawing. The main AI always plans and checks")
-    parser.add_argument("--planner", default="", help="a larger model that plans, such as qwen3.5-9b")
+    for job, what in (("reader", "reads the idea"), ("planner", "plans the scene"), ("builder", "builds its parts")):
+        parser.add_argument(f"--{job}", default="", help=f"another model that {what}, such as qwen3.5-9b")
     parser.add_argument("--method", choices=["team", *METHODS], default="team", help="team is Thorough in the app, kit is Fast")
     parser.add_argument("--shape", default="16:9", help="video ratio, for example 16:9, 9:16, 1:1 or 3:2")
     parser.add_argument("--quality", choices=["480p", "720p", "1080p", "1440p", "4k"], default="480p")
@@ -42,7 +43,15 @@ def main() -> None:
     if a.method == "team":
         room = Room()
         try:
-            result = team.make_video(team.Team(room, a.model, thinker=a.planner), a.prompt, out, a.shape, a.seconds, a.quality, a.fps, a.seed, on_step=step)
+            crew = team.Team(room, a.model, thinker=a.planner, reader=a.reader, builder=a.builder)
+            step("Reading the idea")
+            brief = crew.read(a.prompt)
+            if brief:
+                step(f"Understood: {brief.wants}")
+                for question in brief.questions:
+                    step(f"Unclear, better say it in the prompt: {question['question']} {' / '.join(question['answers'])}")
+                brief.questions = []
+            result = team.make_video(crew, a.prompt, out, a.shape, a.seconds, a.quality, a.fps, a.seed, brief=brief, on_step=step)
         finally:
             room.empty()
     else:

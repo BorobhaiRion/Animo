@@ -32,6 +32,7 @@ class Room:
         model = self._inside.pop(key, None)
         if model and model.process and model.process.poll() is None:
             self._inside[key] = model
+            model.use(instructions)
             return model
         new = LocalModel(model_id, eyes=eyes, instructions=instructions)
         while self._inside and sum(map(_size, self._inside.values())) + _size(new) > self.space:

@@ -1,5 +1,16 @@
 # Changes
 
+## Not released yet
+
+- The app asks before it starts if an idea is unclear, with answers to click. This can be switched off in the settings.
+- Each step can have its own AI model: reading, planning, building and drawing. The settings list models by how strong a PC they need.
+- Charts light up the bar that the text talks about. Years become a real timeline. Things that rise or fall really do, two cars that
+  drive towards each other meet, and a sad boy no longer smiles.
+- New drawings: puddle, firefly and thermos.
+- "Why is the sky blue?" no longer stops with an error.
+- A new test with 14 ideas that nobody had tried before: about one video in three was good. The older "9 of 15" below had mostly
+  ideas that were also used to improve the app.
+
 ## 0.1.0, beta
 
 The first version for everyone.

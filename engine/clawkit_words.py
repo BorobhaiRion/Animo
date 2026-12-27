@@ -17,7 +17,7 @@ _TONE = re.compile(r"-(light|medium-light|medium|medium-dark|dark)(-|$)")
 # Everyday word to the name in the collection.
 _SAME = {word: name for words, name in (
     ("car auto cars vehicle traffic", "automobile"), ("moon", "full-moon"), ("earth globe world", "globe-showing-europe-africa"), ("planet saturn", "ringed-planet"),
-    ("rain raining precipitation shower", "cloud-with-rain"), ("snow snowing ice-crystal frost", "snowflake"), ("water liquid drop raindrop", "droplet"), ("steam vapor vapour water-vapor water-vapour puff", "dashing-away"),
+    ("rain raining precipitation shower", "cloud-with-rain"), ("snow snowing ice-crystal frost", "snowflake"), ("water liquid drop raindrop tear tears teardrop sweat sweat-drop", "droplet"), ("steam vapor vapour water-vapor water-vapour puff gas", "dashing-away"),
     ("sea ocean waves river lake flood tsunami", "water-wave"), ("tree trees", "deciduous-tree"), ("log timber firewood", "wood"), ("forest pine", "evergreen-tree"),
     ("plant plants sprout grow growth", "seedling"), ("grain-of-corn kernel bean", "seed"), ("leaf leaves", "leaf-fluttering-in-wind"), ("flower flowers", "blossom"), ("fruit apple", "red-apple"),
     ("milk", "glass-of-milk"), ("cheese", "cheese-wedge"), ("meat beef steak", "cut-of-meat"), ("insect caterpillar larva worm", "bug"), ("bee bees", "honeybee"),
@@ -35,9 +35,9 @@ _SAME = {word: name for words, name in (
     ("user profile somebody customer", "bust-in-silhouette"), ("family parents", "people-hugging"), ("friend friends agreement deal", "handshake"), ("worker builder", "construction-worker"),
     ("king queen", "crown"), ("ball football", "soccer-ball"), ("music song", "musical-notes"), ("game gaming", "video-game"), ("dice", "game-die"), ("medal", "sports-medal"), ("chess", "chess-pawn"), ("puzzle", "puzzle-piece"), ("piano", "musical-keyboard"),
     ("flag goal finish", "chequered-flag"), ("map", "world-map"), ("bath", "bathtub"), ("clean wash", "sponge"), ("trash rubbish bin garbage waste", "wastebasket"),
-    ("recycle recycling", "recycling-symbol"), ("smoke pollution", "fog"), ("oil petrol", "oil-drum"), ("gas fuel petrol-station", "fuel-pump"), ("solar sunlight sunshine", "sun"),
+    ("recycle recycling", "recycling-symbol"), ("smoke pollution", "fog"), ("oil petrol", "oil-drum"), ("fuel petrol-station", "fuel-pump"), ("solar sunlight sunshine", "sun"),
     ("sound volume noise speaker", "speaker-high-volume"), ("night", "night-with-stars"), ("day morning", "sunrise"), ("sleep sleeping rest", "sleeping-face"), ("dream", "thought-balloon"),
-    ("happy smile joy", "grinning-face-with-smiling-eyes"), ("sad", "crying-face"), ("angry", "angry-face"), ("question why", "red-question-mark"), ("stop", "stop-sign"),
+    ("happy smile joy", "grinning-face-with-smiling-eyes"), ("sad", "crying-face"), ("price-tag price-label sale-tag", "label"), ("lightning-bug glow-worm fireflies", "firefly"), ("thermos-flask vacuum-flask insulated-bottle", "thermos"), ("angry", "angry-face"), ("question why", "red-question-mark"), ("stop", "stop-sign"),
     ("yes correct right ok done", "check-mark-button"), ("no wrong false", "cross-mark"), ("up increase", "chart-increasing"), ("down decrease", "chart-decreasing"),
     ("chart statistics data", "bar-chart"), ("bus", "bus"), ("train", "locomotive"), ("rocket space", "rocket"), ("sick ill illness", "face-with-medical-mask"), ("muscle strong strength", "flexed-biceps"), ("body human", "person-standing"),
     ("shield protection protect defence", "shield"), ("teapot", "teapot"), ("tea cup coffee", "hot-beverage"), ("kettle", "teapot"), ("boil boiling cooking stove", "cooking"),
@@ -58,7 +58,7 @@ _SAME = {word: name for words, name in (
     ("corn maize", "ear-of-corn"), ("wheat grain rice", "sheaf-of-rice"), ("airport", "airplane-departure"), ("passport", "passport-control"), ("suitcase", "luggage"),
     ("beaker flask chemical chemicals", "test-tube"), ("lens magnifier magnifying-glass", "magnifying-glass-tilted-left"), ("net", "goal-net"), ("recycling-bin", "litter-in-bin-sign"),
     ("ruler", "straight-ruler"), ("h2o", "water-molecule"), ("co2 carbon", "carbon-dioxide"), ("o2", "oxygen"), ("h2", "hydrogen"), ("tank reservoir", "water-tank"),
-    ("windmill turbine wind-farm", "wind-turbine"), ("solar-cell", "solar-panel"), ("lever", "seesaw"), ("slope inclined-plane", "ramp"), ("fridge freezer", "refrigerator"), ("spade", "shovel"), ("desk", "table"),
+    ("windmill turbine wind-farm", "wind-turbine"), ("solar-cell", "solar-panel"), ("lever", "seesaw"), ("microwave microwave-oven", "microwave"), ("slope inclined-plane", "ramp"), ("fridge freezer fridge-door", "refrigerator"), ("spade", "shovel"), ("desk", "table"),
     ("coil", "spring"), ("wave sound-wave light-wave radio-wave vibration", "sine-wave"), ("ocean-wave sea-wave", "water-wave"), ("metal-ball heavy-ball steel-ball iron-ball bowling-ball cannonball", "metal-ball"),
     ("root plant-roots tree-roots", "roots"), ("wing airplane-wing plane-wing aircraft-wing aerofoil", "airfoil"), ("bird-wing", "wing"), ("light-ray white-light white-beam beam-of-light ray-of-light beam ray sunbeam laser laser-beam", "light-beam"), ("stem stalk shoot sapling", "seedling"), ("branch twig", "herb"), ("tectonic-plate crust rock-layer slab", "rock-slab"), ("sugar-cube glucose", "sugar"), ("solar-energy solar-power", "sun"), ("piggy-bank savings", "money-bag"),
     ("children kids kid", "child"), ("swimmer", "person-swimming"), ("skater", "ice-skate"), ("baker chef", "cook"), ("soldier", "guard"), ("loaf", "bread"), ("teeth", "tooth"), ("chick", "baby-chick"), ("honey", "honey-pot"),
@@ -103,7 +103,7 @@ SIZES = {"tiny": 0.55, "small": 1.1, "medium": 2.0, "large": 3.4, "huge": 5.0}  
 
 
 _SPECIAL = re.compile(r"\b(cuts?|section|cross|inside|through|with|showing|between|diagram|layers?|half|split)\b")
-SHAPES = ("sphere", "orb", "blob", "lump", "pentagon", "hexagon", "octagon", "honeycomb", "hive", "string", "artery", "arteries", "vein", "vessel", "circle", "ball", "dot", "square", "box", "rectangle", "triangle", "ellipse", "oval", "pool", "line", "ring", "pipe", "tube", "hose", "wire", "cable", "rope", "stick", "wall", "arrow")
+SHAPES = ("sphere", "orb", "blob", "lump", "pentagon", "hexagon", "octagon", "honeycomb", "hive", "string", "artery", "arteries", "vein", "vessel", "circle", "ball", "dot", "square", "box", "rectangle", "triangle", "ellipse", "oval", "pool", "line", "ring", "pipe", "tube", "hose", "wire", "cable", "rope", "stick", "wall", "arrow", "block", "cube", "sheet", "layer", "skin", "sensor", "metal", "iron", "steel", "surface", "panel")
 _VAGUE = frozenset("orange light up down right wrong no yes ok done stop time day night why question picture photo text user day-planner find search run walk "
                    "power sound card box paper letter goal finish wood window cell small big large tiny huge simple new old open closed one two three".split())
 
@@ -111,7 +111,8 @@ _VAGUE = frozenset("orange light up down right wrong no yes ok done stop time da
 # These only say how much or which part of something there is, or that it is a picture: "a slice of bread", "sun rays", "bank building".
 _PARTS = frozenset("piece pieces slice slices ray rays beam beams surface group pile stack bunch heap pair lot icon picture drawing image symbol logo body tissue muscle drops character figure "
                    "mascot silhouette cartoon set collection outline graphic illustration building shop station system layer area bit bits cube cubes block blocks glass cup "
-                   "arc arch band bands color colors colour colours".split())
+                   "arc arch band bands color colors colour colours shape shapes model".split())
+_STATES = frozenset("open opened closed shut up down on off empty full".split())  # "lever down" is a lever
 
 
 _INSIDE = {"volcano": "volcano-inside", "earth": "earth-inside", "planet": "earth-inside"}
@@ -123,6 +124,14 @@ def drawing_for(wish: str) -> str | None:
     words = [w for w in re.findall(r"[a-z]+\d?", said) if w not in ("a", "an", "the", "with", "some")]
     if _SPECIAL.search(said) and len(words) < 8 and (inside := next((_INSIDE[w] for w in words if w in _INSIDE), None)):
         return inside
+    if words and re.fullmatch(r"arrows?", words[-1]):  # the collection only has arrows on blue signs
+        return None
+    while len(words) > 1 and words[-1] in _STATES:
+        words = words[:-1]
+    if words[-1:] == ["space"] and words[:1] and words[0] in ("empty", "free", "blank", "grey", "gray", "white", "black"):  # nothing at all, and no rocket
+        return None
+    if len(words) == 2 and words[1] in ("ball", "balls") and words[0] in COLOURS:  # a red ball is no football
+        return None
     if not words or len(words) > 5 or _SPECIAL.search(said):
         return None
     if re.search(r"\w{2,}ing (the|a|an|up|out|down|into|on|from|its|his|her)\b", said):
@@ -151,7 +160,8 @@ _USUAL = {"globe-showing-europe-africa": "blue green", "full-moon": "white yello
           "leaf-fluttering-in-wind": "green", "droplet": "blue", "water-wave": "blue", "cloud": "white grey gray", "snowflake": "white blue", "ice": "white blue", "fire": "red orange yellow", "rock": "grey gray brown",
           "mountain": "grey gray brown", "honey-pot": "yellow orange brown", "seed": "brown", "roots": "brown white", "light-beam": "yellow", "gear": "grey gray", "metal-ball": "grey gray", "factory": "grey gray", "banana": "yellow",
           "carrot": "orange", "tangerine": "orange", "bread": "brown", "wood": "brown", "table": "brown", "coin": "yellow", "light-bulb": "yellow", "anatomical-heart": "red", "lungs": "pink", "brain": "pink", "bone": "white"}
-_NATURAL = {"honeycomb": "yellow", "hive": "yellow", "lava": "red", "magma": "red", "artery": "red", "arteries": "red", "vessel": "red", "vessels": "red", "vein": "blue", "veins": "blue"}
+_NATURAL = {"honeycomb": "yellow", "hive": "yellow", "lava": "red", "magma": "red", "artery": "red", "arteries": "red", "vessel": "red", "vessels": "red", "vein": "blue", "veins": "blue",
+            "metal": "grey", "iron": "grey", "steel": "grey", "aluminium": "grey", "copper": "orange", "wooden": "brown", "skin": "pink", "sensor": "green"}
 COLOURS = ("red", "blue", "green", "yellow", "orange", "purple", "pink", "brown", "grey", "gray", "white", "black")
 
 
@@ -171,7 +181,7 @@ def is_shape(wish: str) -> bool:
     return len(words) <= 3 and any(re.sub(r"s$", "", w) in SHAPES for w in words)
 
 
-_SCENERY = {"water": "water sea ocean lake river liquid lava magma", "ground": "ground soil earth-ground land field grass meadow", "sky": "sky", "road": "road street"}
+_SCENERY = {"water": "water sea ocean lake river liquid lava magma", "ground": "ground soil earth-ground land field grass meadow", "sky": "sky", "road": "road street runway track lane"}
 
 
 def scenery_for(wish: str) -> str | None:

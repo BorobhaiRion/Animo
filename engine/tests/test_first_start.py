@@ -59,9 +59,16 @@ def test_microsoft_files_are_added_only_if_windows_has_none(tmp_path):
     assert add(llama, python, windows) == []
 
 
-def test_every_model_has_one_job_and_the_main_one_comes_first():
+def test_the_list_of_models_is_complete_and_the_main_one_comes_first():
     rows = models._read(models.REGISTRY)
-    assert [m["role"] for m in rows] == ["main", "planner", "artist"] and rows[0]["id"] == models.MAIN and "eyes" in rows[0]
+    assert rows[0]["id"] == models.MAIN and models.role(rows[0]) == "main" and set(models.jobs(rows[0])) == set(models.JOBS)
+    levels = [models.LEVELS.index(models.level(m)) for m in rows]
+    assert levels == sorted(levels) and set(levels) == {0, 1, 2, 3}  # from small to large
+    for m in rows:
+        assert set(models.jobs(m)) <= set(models.JOBS) and ("check" not in models.jobs(m) or "eyes" in m), m["id"]  # who checks pictures needs eyes
+        assert m["min_ram_gb"] * 2**30 > 1.25 * models.full_size(m) and m["summary"], m["id"]
+    files = [f["file"] for m in rows for f in models._files(m)]
+    assert len(files) == len(set(files))
     assert all(re.fullmatch(r"[0-9a-f]{64}", f["sha256"]) and re.fullmatch(r"[0-9a-f]{40}", m["revision"]) for m in rows for f in models._files(m))
 
 
@@ -104,6 +111,24 @@ def test_models_get_their_jobs_when_they_arrive(studio):
     assert (studio.settings()["model"], studio.settings()["planner"]) == (models.MAIN, "qwen3.5-9b")
     studio.there.discard("qwen3.5-9b")  # somebody deleted the file
     assert studio.settings()["planner"] == ""
+
+
+def test_every_step_can_have_its_own_model(studio):
+    studio.there |= {models.MAIN, "qwen3.5-9b", "januscoder-8b"}
+    studio.choose_step("draw", "")
+    assert set(studio.settings()["steps"].values()) == {""}
+    for step, model in (("read", "qwen3.5-9b"), ("build", "qwen3.5-9b"), ("plan", "qwen3.5-9b"), ("draw", "januscoder-8b")):
+        studio.choose_step(step, model)
+    assert studio.settings()["steps"] == {"read": "qwen3.5-9b", "plan": "qwen3.5-9b", "build": "qwen3.5-9b", "check": "", "draw": "januscoder-8b"}
+    crew = studio._crew()
+    assert (crew.reader, crew.thinker, crew.builder, crew.helper, crew.writer) == ("qwen3.5-9b", "qwen3.5-9b", "qwen3.5-9b", models.MAIN, "januscoder-8b")
+    for step, model in (("check", "qwen3.5-9b"), ("read", "januscoder-8b"), ("build", "gemma-4-12b"), ("sing", models.MAIN)):  # cannot do it, or is not here
+        with pytest.raises(UserError):
+            studio.choose_step(step, model)
+    studio.there.discard("qwen3.5-9b")
+    assert studio.settings()["steps"]["read"] == ""
+    studio.choose_step("draw", "")
+    assert studio.settings()["model"] == models.MAIN
 
 
 def test_only_a_planner_can_plan(studio):

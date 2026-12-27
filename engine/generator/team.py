@@ -12,7 +12,7 @@ from pathlib import Path
 
 from clawkit_words import colour_in, is_known
 
-from . import director, planner, reviewer
+from . import director, modules, planner, reader, reviewer
 from .director import Scene
 from .models import MAIN, ModelError
 from .pipeline import Attempt, Result, add_voice, run_worker
@@ -32,21 +32,38 @@ class Team:
     writer: str
     helper: str = HELPER
     on_load: Callable[[bool], None] = lambda begins: None
-    thinker: str = ""  # a larger model that only plans. Without one, the helper does it
+    thinker: str = ""  # who plans. Without one, the helper does it
+    reader: str = ""  # who reads the idea
+    builder: str = ""  # who builds the modules of the scene
 
-    def planner(self):
-        """Who writes the plan. If the larger planner does not fit into the memory right now, the helper is good enough."""
-        if self.thinker and self.thinker != self.helper:
+    def _who(self, job: str, start: list[dict]):
+        """The model for a step. If it does not fit into the memory right now, the helper is good enough."""
+        chosen = getattr(self, job)
+        if chosen and chosen != self.helper:
             try:
-                return self.room.enter(self.thinker, instructions=planner.START, on_load=self.on_load, careful=True)
+                return self.room.enter(chosen, instructions=start, on_load=self.on_load, careful=True)
             except (ModelError, OSError, RuntimeError):  # too little memory, a missing file, or it does not start
                 traceback.print_exc()
-                self.thinker = ""
-        return self.director()
+                setattr(self, job, "")
+        return self.director(start)
 
-    def director(self):
-        """The helper has two jobs, so it brings its eyes along and does not have to be loaded twice."""
-        return self.room.enter(self.helper, eyes=True, instructions=planner.START, on_load=self.on_load)
+    def planner(self):
+        return self._who("thinker", planner.START)
+
+    def read(self, prompt: str, answers: list[dict] | None = None, pictures: list[dict] | None = None, cancel: Cancel | None = None) -> reader.Brief | None:
+        """The first step: what exactly is wanted, and what is unclear."""
+        return reader.read(self._who("reader", reader.START), prompt, answers, _describe(pictures), cancel)
+
+    def _in_modules(self, prompt: str, brief: reader.Brief, shape: str, seconds: int, seed: int, extra: str, cancel: Cancel | None, on_step: Callable[[str], None]) -> Storyboard | None:
+        """One model writes the scene in modules, another one builds them."""
+        scene = modules.plan(self._who("thinker", modules.PLAN_START), brief, prompt, shape, seconds, seed, extra, cancel)
+        if scene is None:
+            return None
+        return modules.build(self._who("builder", modules.BUILD_START), scene, seed, cancel, lambda number, all_: on_step(f"Building part {number} of {all_}"))
+
+    def director(self, start: list[dict] | None = None):
+        """The helper has several jobs, so it brings its eyes along and does not have to be loaded twice. Without ``start`` it needs no long instructions."""
+        return self.room.enter(self.helper, eyes=True, instructions=start, on_load=self.on_load)
 
     def artist(self):
         return self.room.enter(self.writer, eyes=self.writer == self.helper, instructions=director.START, on_load=self.on_load)
@@ -59,17 +76,29 @@ class Team:
                 raise
             traceback.print_exc()  # the larger planner stopped in the middle, for example because the memory ran out
             self.thinker = ""
-            return planner.plan(self.director(), *question)
+            return planner.plan(self.director(planner.START), *question)
 
-    def plan(self, prompt: str, shape: str, seconds: int, seed: int, pictures: list[dict] | None, cancel: Cancel | None = None, extra: str = "") -> Storyboard | None:
+    def plan(self, prompt: str, shape: str, seconds: int, seed: int, pictures: list[dict] | None, cancel: Cancel | None = None, extra: str = "",
+             brief: reader.Brief | None = None, on_step: Callable[[str], None] = lambda text: None) -> Storyboard | None:
         """A plan. If it says a result that does not follow from its own calculation, it is made once more with the right one."""
         extra = _describe(pictures) + extra
-        board = self._think(prompt, shape, seconds, seed, extra, cancel)
+
+        def think(seed: int, extra: str) -> Storyboard | None:
+            # In our tests, the main AI alone made 5 of 15 good videos in one go and none in modules. So modules are for a team of models.
+            # The brief did not help it either: it kept 19 of 28 exact details with it, and 24 with only the user's own words.
+            made = self._in_modules(prompt, brief, shape, seconds, seed, extra, cancel, on_step) if brief and (self.thinker or self.builder) else None
+            return made or self._think(prompt, shape, seconds, seed, extra, cancel)
+        board = think(seed, extra)
         if board is None or not (right := director.forgotten_result(board)):
             return board
         right = right.replace("\\times", "×").replace("\\div", "÷")
-        again = self._think(prompt, shape, seconds, seed + 3, f"{extra}\nCalculate carefully: {right}. The last step says this result.", cancel)
+        again = think(seed + 3, f"{extra}\nCalculate carefully: {right}. The last step says this result.")
         return again if again and not director.forgotten_result(again) else board
+
+
+def with_answers(prompt: str, answers: list[dict] | None) -> str:
+    """The idea in the user's own words, together with what the user answered to our questions."""
+    return prompt if not answers else prompt + "\nThe user was asked, and answered:\n" + "\n".join(f'- {a["question"]} {a["answer"]}' for a in answers)
 
 
 def _describe(pictures: list[dict] | None) -> str:
@@ -79,7 +108,7 @@ def _describe(pictures: list[dict] | None) -> str:
 
 
 def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds: int = 20, quality: str = "480p", fps: int = 30, seed: int = 0,
-               style: str = "night", voice: str = "", pictures: list[dict] | None = None, board: Storyboard | None = None, review: bool = True,
+               style: str = "night", voice: str = "", pictures: list[dict] | None = None, board: Storyboard | None = None, review: bool = True, brief: reader.Brief | None = None,
                render: bool = True, cancel: Cancel | None = None, on_step: Callable[[str], None] = lambda text: None,
                on_plan: Callable[[list[str]], None] = lambda lines: None) -> Result:
     """Plan, draw, look, correct once, and make the video. Raises ValueError if there is no scene that works."""
@@ -144,18 +173,18 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
             if wrong is None or wrong >= len(scene.board.steps):
                 return None
             on_step(f"Improving step {wrong + 1}")
-            step = timed("improve", lambda: planner.correct(team.director(), scene.board, wrong + 1, verdict["pictures"][wrong]["see"],
+            step = timed("improve", lambda: planner.correct(team.director(planner.START), scene.board, wrong + 1, verdict["pictures"][wrong]["see"],
                                                             verdict["problem"] or "The picture does not show what the caption says.", prompt, shape, seed, cancel))
             return Storyboard(scene.board.title, [step if i == wrong else s for i, s in enumerate(scene.board.steps)], scene.board.facts) if step else None
         on_step("Planning it in another way")
         mistake = verdict["problem"] or verdict["pictures"][wrong or 0]["see"]
-        return timed("plan", lambda: team.plan(prompt, shape, seconds, seed + 7, pictures, cancel, extra=f"\nAn earlier plan was not understood. A viewer said: {mistake}"))
+        return timed("plan", lambda: team.plan(prompt, shape, seconds, seed + 7, pictures, cancel, extra=f"\nAn earlier plan was not understood. A viewer said: {mistake}", brief=brief, on_step=on_step))
 
     verdicts: list[dict | None] = []
     own_board = board is not None  # the user has checked it, so it is never thrown away
     if board is None:
         on_step("Planning the video")
-        board = timed("plan", lambda: team.plan(prompt, shape, seconds, seed, pictures, cancel))
+        board = timed("plan", lambda: team.plan(prompt, shape, seconds, seed, pictures, cancel, brief=brief, on_step=on_step))
         if board is None:
             raise ValueError("no plan")
     on_plan(board.lines())

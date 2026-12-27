@@ -1,12 +1,10 @@
 {
-  "schema": 1,
+  "schema": 2,
   "models": [
     {
       "id": "qwen3.5-4b",
       "name": "Qwen3.5 4B",
       "role": "main",
-      "tier": "fast",
-      "status": "candidate",
       "license": "Apache-2.0",
       "repo": "unsloth/Qwen3.5-4B-GGUF",
       "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
@@ -22,14 +20,42 @@
         "size": 672423616,
         "sha256": "cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864"
       },
-      "summary": "Plans your videos, sets the stage and checks the pictures. The app needs this one."
+      "summary": "Understands your ideas and checks the pictures, and can do everything else too. The app needs this one.",
+      "level": "light",
+      "jobs": [
+        "read",
+        "plan",
+        "build",
+        "check",
+        "draw"
+      ],
+      "tested": true
+    },
+    {
+      "id": "gemma-4-e4b",
+      "name": "Gemma 4 E4B",
+      "level": "light",
+      "jobs": [
+        "read",
+        "plan",
+        "build"
+      ],
+      "tested": true,
+      "license": "Apache-2.0",
+      "repo": "unsloth/gemma-4-E4B-it-GGUF",
+      "revision": "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
+      "file": "gemma-4-E4B-it-Q4_K_M.gguf",
+      "size": 4977171584,
+      "sha256": "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
+      "min_ram_gb": 12,
+      "context": 12288,
+      "thinking_switch": true,
+      "summary": "Can read, plan and build in place of the main AI. In our test its videos were about as good, and took twice as long."
     },
     {
       "id": "qwen3.5-9b",
       "name": "Qwen3.5 9B",
       "role": "planner",
-      "tier": "balanced",
-      "status": "candidate",
       "license": "Apache-2.0",
       "repo": "unsloth/Qwen3.5-9B-GGUF",
       "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
@@ -39,14 +65,47 @@
       "min_ram_gb": 16,
       "context": 12288,
       "thinking_switch": true,
-      "summary": "Optional. Plans videos in more detail, but needs about twice as long for it. The main AI still checks the pictures."
+      "summary": "Knows more than the small ones, but takes longer. Its plans were often more than the app can show.",
+      "level": "standard",
+      "jobs": [
+        "read",
+        "plan",
+        "build"
+      ],
+      "tested": true
+    },
+    {
+      "id": "gemma-4-12b",
+      "name": "Gemma 4 12B",
+      "level": "standard",
+      "jobs": [
+        "read",
+        "plan",
+        "build",
+        "check"
+      ],
+      "tested": false,
+      "license": "Apache-2.0",
+      "repo": "unsloth/gemma-4-12b-it-GGUF",
+      "revision": "fc034cfff751157913579611efad8462ac1be606",
+      "file": "gemma-4-12b-it-Q4_K_M.gguf",
+      "size": 7121861440,
+      "sha256": "0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42",
+      "min_ram_gb": 16,
+      "context": 12288,
+      "thinking_switch": true,
+      "eyes": {
+        "path": "mmproj-F16.gguf",
+        "file": "gemma-4-12b-it-mmproj-F16.gguf",
+        "size": 175115840,
+        "sha256": "91f086971e56d7a7d8d39e271873fccdb49541bd259d6e02c401a4f1cb7a219e"
+      },
+      "summary": "Knows more than the small ones. Comfortable with a graphics card, slow without one."
     },
     {
       "id": "januscoder-8b",
       "name": "JanusCoder 8B",
       "role": "artist",
-      "tier": "balanced",
-      "status": "candidate",
       "license": "Apache-2.0",
       "repo": "unsloth/JanusCoder-8B-GGUF",
       "revision": "eb30b9274471c1d38a636c93a7a4aef42c727952",
@@ -56,7 +115,126 @@
       "min_ram_gb": 16,
       "context": 12288,
       "thinking_switch": false,
-      "summary": "Optional. Draws things that have no ready drawing, and writes better videos in Fast mode."
+      "summary": "Draws things that have no ready drawing. It managed about one in three in our test.",
+      "level": "standard",
+      "jobs": [
+        "draw"
+      ],
+      "tested": true
+    },
+    {
+      "id": "januscoder-14b",
+      "name": "JanusCoder 14B",
+      "level": "strong",
+      "jobs": [
+        "draw"
+      ],
+      "tested": false,
+      "license": "Apache-2.0",
+      "repo": "unsloth/JanusCoder-14B-GGUF",
+      "revision": "a19c7ca353bf398c99d5de106f7d20bd4857c79d",
+      "file": "JanusCoder-14B-Q4_K_M.gguf",
+      "size": 9001753792,
+      "sha256": "e96170d42caa55439bcadaa6fc25aad6c3d97fa7c222861c9dde460860b5d438",
+      "min_ram_gb": 24,
+      "context": 12288,
+      "thinking_switch": false,
+      "summary": "Draws things that have no ready drawing. The larger version of JanusCoder 8B."
+    },
+    {
+      "id": "gemma-4-26b",
+      "name": "Gemma 4 26B",
+      "level": "strong",
+      "jobs": [
+        "read",
+        "plan",
+        "build",
+        "check"
+      ],
+      "tested": false,
+      "license": "Apache-2.0",
+      "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+      "revision": "c099eb48e663fd284577b04978a94ffccb261841",
+      "file": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+      "size": 16947541728,
+      "sha256": "f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f",
+      "min_ram_gb": 32,
+      "context": 12288,
+      "thinking_switch": true,
+      "eyes": {
+        "path": "mmproj-F16.gguf",
+        "file": "gemma-4-26B-A4B-it-mmproj-F16.gguf",
+        "size": 1193058784,
+        "sha256": "418a6d8723067cd712235facbbc5cba6c8fbbd413fc1292d2aace5a027d5a42f"
+      },
+      "summary": "Knows a lot and is quick for its size, because only a part of it works at a time."
+    },
+    {
+      "id": "qwen3.8-27b",
+      "name": "Qwen3.8 27B",
+      "level": "strong",
+      "jobs": [
+        "read",
+        "plan",
+        "build",
+        "check",
+        "draw"
+      ],
+      "tested": false,
+      "license": "Apache-2.0",
+      "repo": "unsloth/Qwen3.8-27B-GGUF",
+      "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+      "file": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+      "size": 16564259744,
+      "sha256": "1bce504dfecd84153666928a41d8a66706f0158d3a317bc5196b72819d7dc529",
+      "min_ram_gb": 32,
+      "context": 12288,
+      "thinking_switch": true,
+      "eyes": {
+        "path": "mmproj-F16.gguf",
+        "file": "Qwen3.8-27B-mmproj-F16.gguf",
+        "size": 927607488,
+        "sha256": "cbb841a9ee0636b2ec172f5bb8df2ea8dfeb01e90fe7c6126581d662a0b4e43e"
+      },
+      "summary": "One of the best open models of its size. Needs a graphics card with 24 GB to be quick."
+    },
+    {
+      "id": "qwen4-35b",
+      "name": "Qwen4 35B",
+      "level": "workstation",
+      "jobs": [
+        "read",
+        "plan",
+        "build",
+        "check",
+        "draw"
+      ],
+      "tested": false,
+      "license": "Apache-2.0",
+      "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+      "file": "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+      "path": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+      "size": 23664328800,
+      "sha256": "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433",
+      "min_ram_gb": 64,
+      "context": 12288,
+      "thinking_switch": true,
+      "more": [
+        {
+          "path": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+          "file": "Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+          "size": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      ],
+      "eyes": {
+        "path": "mmproj-F16.gguf",
+        "file": "Qwen4-35B-A3B-mmproj-F16.gguf",
+        "size": 899283200,
+        "sha256": "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6"
+      },
+      "summary": "The newest and strongest one here. For workstations and very large graphics cards."
     }
   ]
 }

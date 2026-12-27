@@ -3,7 +3,8 @@
 Type an idea, get a Manim animation. Everything runs on your own PC: no account, no cloud, no coding.
 
 > **Status: beta.** The app works on Windows and opens in its own window.
-> In our last test, 9 of 15 videos were good. Always check the facts before you share a video.
+> In our last test with 14 new ideas, about one video in three was good. Simple ideas work best. Try again, ask for a change,
+> and always check the facts before you share a video.
 > See [docs/status.md](docs/status.md).
 > Manim-Claw is an independent project. It is not made or endorsed by the Manim Community.
 
@@ -13,13 +14,17 @@ Type an idea, get a Manim animation. Everything runs on your own PC: no account,
 
 ## How it works
 
-1. **A planner thinks like a teacher.** A small AI model writes the facts first, then plans the video like a play on a
+1. **A reader makes sure that the idea is clear.** If a word has two meanings or something is missing, the app asks up to three
+   short questions, with answers to click. You can also let the AI decide, or switch the questions off.
+2. **A planner thinks like a teacher.** It writes the facts first, then plans the video like a play on a
    stage: who comes on, where they stand, what happens, and one sentence for each step.
-2. **A layout program sets the stage.** The planner only says "house, right of the bank". The program finds places
+3. **A layout program sets the stage.** The planner only says "house, right of the bank". The program finds places
    where nothing overlaps and nothing leaves the screen, in wide, tall and square videos.
-3. **Pictures come from a box of about 1,300 colour drawings**, and from charts, graphs and formulas. Calculations and
+4. **Pictures come from a box of about 1,300 colour drawings**, and from charts, graphs and formulas. Calculations and
    sizes are worked out by the app itself. If no drawing fits, a second, optional model makes one.
-4. **A checker looks at every picture** and compares it with its sentence. A step with a mistake is planned again.
+5. **A checker looks at every picture** and compares it with its sentence. A step with a mistake is planned again.
+
+One small AI model does all of this. People with a stronger PC can choose another model for each step.
 
 Nothing is limited to ready-made scenes. How it is built: [docs/architecture.md](docs/architecture.md).
 
@@ -46,12 +51,14 @@ Windows may warn you on the first start, because the file comes from the interne
 
 | AI model | What it does | Download | Memory |
 |---|---|---|---|
-| Qwen3.5 4B, the main AI | Plans videos and checks the pictures. The app needs this one | 3.4 GB | 8 GB |
+| Qwen3.5 4B, the main AI | Reads the idea, plans the video and checks the pictures. The app needs this one, and it is enough | 3.4 GB | 8 GB |
 | Qwen3.5 9B, optional | Plans in more detail, and takes about twice as long for it. In a small test, 1 of 4 videos was clearly better | 5.7 GB | 16 GB |
 | JanusCoder 8B, optional | Draws things that have no ready drawing | 5.0 GB | 16 GB |
 
-You find the optional ones in the settings, under AI. If there is not enough free memory for the larger planner, the main AI
-plans the video, and the app tells you.
+You find the optional ones in the settings, under AI, sorted by how strong a PC they need. There are also larger ones for PCs with 32
+or 64 GB of memory. The app marks those that we could not test ourselves. A larger model is slower and not always better: in our
+tests on a laptop, [no other model beat the main AI](docs/research/06-a-model-for-each-step.md). If there is not enough free memory for
+the one you chose, the main AI does its step.
 
 **To remove the app,** delete its folder. The engine and the AI are inside, in `.runtime`. Your videos are not: each project
 is a normal folder, by default in `Documents\Manim-Claw`, with finished videos in `output`.
@@ -74,7 +81,7 @@ After the first start, you can make a video without the app:
 | `--fps` | `30`, `60` |
 | `--method` | `team` (Thorough in the app), `kit` (Fast) |
 | `--model` | `qwen3.5-4b`, or `januscoder-8b` as artist or for `kit` |
-| `--planner` | `qwen3.5-9b` |
+| `--reader`, `--planner`, `--builder` | Another model for this step, such as `qwen3.5-9b` or `gemma-4-e4b` |
 
 Every video has its source code: open the menu with the three dots under the video and choose **Save the code**. After a change, this
 makes the video again, without the AI and in the same sandbox:

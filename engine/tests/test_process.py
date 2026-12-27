@@ -117,6 +117,9 @@ def test_models_take_turns(monkeypatch):
             self.id, self.eyes, self.info = model_id, eyes, {"size": 5, "eyes": {"size": 1}}
             self.process = type("P", (), {"poll": lambda s: None})()
 
+        def use(self, instructions):
+            self.instructions = instructions
+
         def __enter__(self):
             log.append(f"+{self.id}")
             return self

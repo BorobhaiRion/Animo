@@ -29,9 +29,10 @@ _CELLS = {"left": (-1, 0), "right": (1, 0), "middle": (0, 0), "center": (0, 0), 
 _BESIDE = {"left of": LEFT, "right of": RIGHT, "next to": RIGHT, "above": UP, "over": UP, "below": DOWN, "under": DOWN, "on": UP}
 _WITHIN = ("inside", "in", "in front of", "behind", "around")
 _MARKS = re.compile(r"\b(shadow|spot|patch|stain|mark|crater|hole)s?\b")  # they lie on something, and do not stand on top of it
+_ORGANS = {"brain": 0.8, "head": 0.8, "eye": 0.75, "mouth": 0.65, "throat": 0.5, "lung": 0.36, "heart": 0.36, "chest": 0.36, "stomach": 0.12, "gut": 0.05}  # how high they are in a body, from the middle to the top
 _SHADOW = ManimColor("#4B5563")
 _SHAPES = {"circle": Circle, "sphere": Circle, "orb": Circle, "ball": Circle, "dot": Circle, "square": Square, "box": Rectangle, "rectangle": Rectangle, "triangle": Triangle, "ellipse": Ellipse, "oval": Ellipse,
-           "pool": Ellipse, "blob": Ellipse, "lump": Ellipse, "line": Line, "ring": Circle, "pipe": Rectangle, "tube": Rectangle, "hose": Rectangle, "stick": Rectangle, "wall": Rectangle, "wire": Line, "cable": Line, "rope": Line, "string": Line, "pentagon": partial(RegularPolygon, 5), "hexagon": partial(RegularPolygon, 6), "octagon": partial(RegularPolygon, 8),
+           "pool": Ellipse, "blob": Ellipse, "lump": Ellipse, "line": Line, "ring": Circle, "pipe": Rectangle, "tube": Rectangle, "hose": Rectangle, "stick": Rectangle, "wall": Rectangle, "wire": Line, "cable": Line, "rope": Line, "string": Line, "block": Rectangle, "cube": Square, "sheet": Rectangle, "layer": Rectangle, "skin": Rectangle, "sensor": Rectangle, "metal": Rectangle, "iron": Rectangle, "steel": Rectangle, "surface": Rectangle, "panel": Rectangle, "pentagon": partial(RegularPolygon, 5), "hexagon": partial(RegularPolygon, 6), "octagon": partial(RegularPolygon, 8),
            "honeycomb": partial(RegularPolygon, 6), "hive": partial(RegularPolygon, 6), "arrow": Arrow,
            "artery": Rectangle, "arteries": Rectangle, "vein": Rectangle, "vessel": Rectangle}
 _MIXED = {"pink": "#F29CB7", "brown": "#9A6840", "grey": "#9AA5AE", "gray": "#9AA5AE", "white": "#F4F1EA", "black": "#5C6570"}
@@ -69,15 +70,20 @@ class Actor:
     came: int = 0  # the step in which it came
     seen: int = 0  # the step in which it last did something
     many: bool = False  # several of them, in rows
+    close: bool = False  # it touches what it stands next to, like a nail on a magnet
     beside: bool = False  # the words stand at the side and not below
     spot: np.ndarray = field(default_factory=lambda: ORIGIN.copy())
     scale: float = 1.0
+
+
+_NEAR = re.compile(r"^(?:very |right |just )?(?:touching|closer to|close to|connected to|connecting to|attached to|at end of|end of|near to|towards?|facing|holding|leaning on|up to)\b")
 
 
 def _split(place: str, names) -> tuple[str, str]:
     """"inside the mountain" becomes ("inside", "mountain") if there is a mountain."""
     text = re.sub(r"\b(the|a|an|side|part|of the screen)\b", " ", str(place).lower())
     text = " ".join(text.replace("_", " ").replace("-", " ").split())
+    text = _NEAR.sub("next to", text)
     for name in sorted(names, key=len, reverse=True):
         if match := re.fullmatch(rf"(.*?)\s*\b{re.escape(name.lower())}s?", text):
             how = match[1].strip() or "on"
@@ -139,6 +145,7 @@ class Stage:
         self._height = 1.0  # more, if something has risen or sunk, so that people see the way it went
         self._board: Mobject | None = None  # a chart or formula that takes the whole stage
         self._links: dict[tuple[str, str], VGroup] = {}
+        self.free_fall = False  # with it, the top and the bottom of the stage stay where they are, so people see how far something falls
         self._ringed: set[str] = set()  # groups that stand in a ring, with lines between them
 
     # -- who is there --------------------------------------------------------------------
@@ -158,6 +165,8 @@ class Stage:
         if isinstance(drawing, str) and scenery_for(drawing):  # wide things look small if only their longer side counts
             size = {"tiny": "small", "small": "medium", "medium": "large"}.get(size, "huge")
         length = (float(size) if isinstance(size, (int, float)) else SIZES.get(str(size).lower(), SIZES["medium"])) * (min(3.0, 1 + 0.4 * (count - 1)) if count > 1 else 1)
+        if getattr(thing, "claw_words", False):  # as many letters as there are, all of the same height
+            length = max(length, min(6.0, 0.28 * thing.claw_words))
         if getattr(thing, "claw_card", False):
             length = max(thing.width, thing.height) * 0.85  # words are read, so a card has one size
         thing.scale(length / max(thing.width, thing.height, 1e-6))
@@ -165,6 +174,8 @@ class Stage:
         where, of = self._between(name, at) or _split(at, list(self.actors))
         if where == "on" and _MARKS.search(f"{name} {drawing}".lower()) and not self.actors[of].flat:
             where = "inside"
+        if where in ("inside", "in", "on") and of in self.actors and getattr(self.actors[of].thing, "claw_card", False):
+            where = "below"  # a card is full of its own words
         actor = Actor(name, thing, group, length, where, of, area, flat=thing.height / thing.width if thing.__dict__.get("claw_scenery") else 0.0, many=count > 1, look=str(drawing) if isinstance(drawing, str) else "", label=str(words), came=self.step, seen=self.step)
         self.actors[name] = actor
         self._slip_between(actor)
@@ -205,7 +216,7 @@ class Stage:
         if "shadow" in f"{actor.name} {actor.look}".lower():  # a red shadow would be something else
             actor.thing.set_color(_SHADOW)
             return
-        its = [p.get_fill_color().to_rgb() for p in parts if p.width * p.height > 0.2 * parts[0].width * parts[0].height]
+        its = [p.get_fill_color().to_rgb() for p in parts if p.width * p.height >= 0.2 * parts[0].width * parts[0].height]  # a line has no height
         near = lambda colour: min(np.linalg.norm(colour.to_rgb() - i) for i in its)  # noqa: E731
         if near(max(actor.thing.family_members_with_points(), key=lambda p: p.width * p.height).get_fill_color()) < 0.35:
             choices = (theme.INK, theme.ACCENTS[3], theme.ACCENTS[1], theme.BACKGROUND)
@@ -213,7 +224,9 @@ class Stage:
 
     def _between(self, name: str, at: str) -> tuple[str, str] | None:
         """ "between the Sun and the Earth" or "between plates": the place in the middle of two things."""
-        found = re.match(r"(?:in )?between (?:the )?(.+?)(?: and (?:the )?(.+))?$", str(at).lower().strip())
+        found = re.match(r"(?:(?:in )?between|touching|connecting|connected to) (?:the )?(.+?)(?: and (?:the )?(.+))?$", str(at).lower().strip())
+        if found and not found[2] and "between" not in str(at).lower():
+            return None
         if not found:
             return None
         one, two = (next((a for a in self.actors.values() if a.name == n != name), None) for n in found.groups())
@@ -252,6 +265,14 @@ class Stage:
         made.claw_card = True
         return made
 
+    @staticmethod
+    def number(words: str) -> Mobject:
+        """A number or a few words as big as a drawing."""
+        words = str(words)
+        made = wrapped_text(words, theme.TITLE, 7 if len(words) > 24 else 20, color=theme.INK, font=theme.FONT, weight="BOLD")
+        made.claw_words = min(24, len(words))
+        return made
+
     def _get(self, name: str) -> Actor | None:
         name = str(name).lower().strip()
         name = self._also.get(name, name)
@@ -271,12 +292,17 @@ class Stage:
             self._upright = self._largest(area)[0] > 1.1 * lying
         scale, spots, half, low, top = self._largest(area)
         middle = (low + top) / 2
+        if self.free_fall:
+            tall = (top - low)[1]
+            wish = max((_CELLS[a.where][1] for a in self.actors.values() if not a.of and a.where in _CELLS), key=abs, default=0)  # where somebody stands who is at the top or the bottom
+            both = {_CELLS[a.where][1] for a in self.actors.values() if not a.of and a.where in _CELLS} >= {1, -1}
+            middle[1] -= 0 if both else wish * (area.height - tall) / 2
         for a in self.actors.values():
             a.scale, a.spot = scale * a.squeeze, spots[a.name] - middle + np.array([*area.center[:2], 0])
 
     def _largest(self, area) -> tuple:
         # A few small things alone would look lost, so they are drawn bigger.
-        room = min(((5.0 if a.many else 2.0) / a.size for a in self.actors.values()), default=1)
+        room = min(((5.0 if a.many else 2.8) / a.size for a in self.actors.values()), default=1)
         scale = max(1.0, min(3.0, room))
         while True:
             spots, half = self._spots(scale, area)
@@ -322,13 +348,30 @@ class Stage:
         for a in rest:
             spots.setdefault(a.name, np.zeros(3))
         self._push_apart(spots, half)
+        self._spread(spots, half)
         return spots, half
+
+    def _spread(self, spots: dict, half: dict) -> None:
+        """A road or the ground at the bottom reaches from one side to the other, below everybody."""
+        for a in self.actors.values():
+            others = [n for n in spots if n != a.name]
+            if not a.flat or a.of or a.where not in ("bottom", "top") or not others:
+                continue
+            low, high = min((spots[n] - half[n])[0] for n in others), max((spots[n] + half[n])[0] for n in others)
+            free = all(abs(spots[n][1] - spots[a.name][1]) >= half[n][1] + half[a.name][1] or n in {o.name for o in self.actors.values() if o.of == a.name} for n in others)
+            if free:
+                spots[a.name][0] = (high + low) / 2
+                if high - low > 2 * half[a.name][0]:
+                    a.stretch *= (high - low) / (2 * half[a.name][0])
+                    half[a.name][0] = (high - low) / 2
 
     @staticmethod
     def _half(a: Actor, scale: float) -> np.ndarray:
         """Half of the width and height that the drawing and its words need."""
         grow = a.size * scale * a.squeeze / max(a.thing.width, a.thing.height, 1e-6)
         w, h = a.thing.width * grow, a.thing.height * grow
+        if a.thing.__dict__.get("claw_words"):  # a 4 and a 5 next to each other are not 45
+            w += 0.7 * h if a.thing.claw_words < 6 else 0.5
         if a.flat:
             w, h = a.size * scale * a.squeeze * a.stretch, a.size * scale * a.squeeze * a.flat
         if a.words and a.quiet:
@@ -375,8 +418,10 @@ class Stage:
                     half[a.name] = self._half(a, scale)
                 total = sum(2 * half[a.name][0] for a in members) + gap * (len(members) - 1)
             x = centre[0] - total / 2
+            organs = _ORGANS if host.look and drawing_for(host.look) == "person-standing" else {}
             for a in members:
-                spots[a.name] = np.array([x + half[a.name][0], centre[1], 0])
+                high = next((h for w, h in organs.items() if w in f"{a.name} {a.look}".lower()), 0)
+                spots[a.name] = np.array([x + half[a.name][0], centre[1] + high * anchor[1], 0])
                 x += 2 * half[a.name][0] + gap
             return
         side = _BESIDE[where]
@@ -396,8 +441,9 @@ class Stage:
         else:  # left or right: one after the other
             reach = anchor[0]
             for a in members:
-                spots[a.name] = centre + side * (reach + half[a.name][0] + 0.7 * scale)
-                reach += 2 * half[a.name][0] + 0.7 * scale
+                gap = 0.05 if a.close else 0.7 * scale
+                spots[a.name] = centre + side * (reach + half[a.name][0] + gap)
+                reach += 2 * half[a.name][0] + gap
 
     def _related(self, a: str, b: str) -> bool:
         """True if one of them is meant to be inside, behind or in front of the other, or to float in it."""
@@ -424,7 +470,8 @@ class Stage:
                     if self._related(a, b):
                         continue
                     apart = spots[b] - spots[a]
-                    over = half[a] + half[b] + 0.12 - np.abs(apart)
+                    near = any(self.actors[x].close and self.actors[x].of == y for x, y in ((a, b), (b, a)))
+                    over = half[a] + half[b] + (0 if near else 0.12) - np.abs(apart)
                     if over[0] <= 1e-6 or over[1] <= 1e-6:
                         continue
                     axis = 0 if over[0] <= over[1] else 1
@@ -497,21 +544,44 @@ class Stage:
             self._arrange()
         return gone
 
-    def move(self, name: str, to: str) -> None:
-        """Somebody goes to another place. If it was inside or on something, that relation ends."""
-        a = self._get(name)
-        if a is None:
-            return
+    def move(self, name, to: str) -> None:
+        """Somebody goes to another place. If it was inside or on something, that relation ends. Several names in a list go at the same time."""
+        names = [name] if isinstance(name, str) else list(name)
+        going = [a for n in names if (a := self._get(n))]
+        for a in going:
+            self._send(a, to)
+        if going:
+            self._arrange()
+            moves = [_to(o.group, self._place(o, o.group.copy())) for o in self.actors.values()]
+            self.scene.play(*moves, *[m for k in self._links if (m := self._link_moves(k))], run_time=1.6)
+
+    def _send(self, a: Actor, to: str) -> None:
+        """The new place of somebody, before it is drawn."""
         for o in self.actors.values():  # what stood on it or hung below it stays where it is
             if o.of == a.name and o.where in ("on", "above", "over", "below", "under"):
                 o.where, o.of = (a.where, a.of) if a.of else (a.where if a.where in _CELLS else "middle", "")
+        before = a.where
         a.where, a.of = self._between(a.name, to) or _split(to, [n for n in self.actors if n != a.name])
+        if a.where in ("top", "bottom") and not a.of and before in _CELLS and _CELLS[before][0]:  # it falls straight down
+            a.where = f"{a.where} {'left' if _CELLS[before][0] < 0 else 'right'}"
+        a.close, host = False, self.actors.get(a.of)
+        if host and not host.flat and a.where in ("on", "next to") and not re.search(r"\b(on|top|next|near|beside)\b", str(to).lower()):
+            a.where, a.close = "left of" if a.spot[0] < host.spot[0] else "right of", True  # a nail that goes to a magnet touches it, and does not climb on top
         self._slip_between(a)
-        if a.where in ("top", "bottom") and len(self.actors) > 1:
+        if a.where in ("top", "bottom") and len(self.actors) > 1 and not self.free_fall:
             self._height = 1.9
-        self._arrange()
-        moves = [_to(o.group, self._place(o, o.group.copy())) for o in self.actors.values()]
-        self.scene.play(*moves, *[m for k in self._links if (m := self._link_moves(k))], run_time=1.6)
+
+    def paint(self, name: str, colour: str) -> None:
+        """Somebody gets another colour."""
+        a, color = self._get(name), _colour(colour_in(colour) or colour)
+        if a is None or color is None:
+            return
+        new = a.thing.copy()
+        if any(hasattr(m, "claw_icon") for m in new.get_family()) or len(new.family_members_with_points()) > 3:
+            _paint(new, color)
+        else:
+            new.set_color(color)
+        self.scene.play(a.thing.animate.become(new), run_time=1.0)
 
     def turn(self, name: str, drawing, words: str = "") -> None:
         """Somebody becomes something else in the same place."""
@@ -520,7 +590,8 @@ class Stage:
             return
         thing = drawing if isinstance(drawing, Mobject) else self._draw(str(drawing))
         thing.scale(a.size / max(thing.width, thing.height, 1e-6))
-        if a.label and not words and isinstance(drawing, str) and not set(a.look.lower().split()) & set(drawing.lower().split()):
+        named_after_itself = a.label.lower() == a.look.lower()  # a green apple that becomes red is no longer called green
+        if a.label and not words and isinstance(drawing, str) and (named_after_itself or not set(a.look.lower().split()) & set(drawing.lower().split())):
             words = drawing[:1].upper() + drawing[1:]  # water that becomes ice is called ice. A door that opens is still the same
         a.label, a.look = words or a.label, str(drawing) if isinstance(drawing, str) else ""
         group, a.words = self._with_words(thing, a.label, a.size)
@@ -535,7 +606,7 @@ class Stage:
     def resize(self, name: str, factor: float) -> None:
         a = self._get(name)
         if a:
-            a.size *= factor
+            a.size *= max(factor, 0.85) if getattr(a.thing, "claw_card", False) else factor  # words have to stay readable
             self._arrange()
             self.scene.play(*[_to(o.group, self._place(o, o.group.copy())) for o in self.actors.values()], run_time=1.2)
 
@@ -561,6 +632,15 @@ class Stage:
         self._waiting.clear()
         self._board = self.scene.show(picture)
         return picture
+
+    def light_up(self, label: str) -> None:
+        """One bar of the chart stands out, and the others step back. The chart stays."""
+        columns, data = getattr(self._board, "columns", None), list(getattr(self._board, "claw_data", {}))
+        chosen = next((i for i, name in enumerate(data) if name.lower() == str(label).lower()), None)
+        if columns is None or chosen is None:
+            return
+        self.scene.play(*(c.animate.set_fill(theme.ACCENTS[1], 1) if i == chosen else c.animate.set_fill(opacity=0.45) for i, c in enumerate(columns)), run_time=0.8)
+        self.scene.play(Flash(columns[chosen].get_top(), color=theme.ACCENTS[1], line_length=0.22, num_lines=12, flash_radius=0.3), run_time=0.8)
 
     def point_out(self, *numbers: str) -> None:
         """The numbers in a chart that the caption talks about become big for a moment."""
@@ -641,12 +721,21 @@ class Stage:
             return None
         return _to(self._links[key], self._make_link(a, b, lambda actor: self._place(actor, actor.group.copy())))
 
+    @staticmethod
+    def _way_out(a: Actor, to: str) -> Line:
+        """From somebody to a side of the screen, for gas that rises or water that runs away. Without a side it goes to where there is more room."""
+        area, start, said = regions()["main"], a.thing.get_center(), str(to).lower()
+        x, y = next(((x, y) for word, (x, y) in {"left": (-1, 0), "right": (1, 0), "up": (0, 1), "top": (0, 1), "above": (0, 1), "down": (0, -1), "bottom": (0, -1), "below": (0, -1)}.items() if word in said),
+                    (1 if start[0] <= area.center[0] else -1, 0))
+        end = np.array([(area.right if x > 0 else area.left) if x else start[0], (area.top if y > 0 else area.bottom) if y else start[1], 0])
+        return Line(start, end if np.linalg.norm(end - start) > 0.5 else start + 1.5 * np.array([x, y, 0]))
+
     def flow(self, one: str, other: str, what: str = "") -> None:
         """Small things travel from one to the other. ``what`` is a word for them, such as "coin", or "red dots"."""
         a, b = self._get(one), self._get(other)
-        if a is None or b is None or a is b:
+        if a is None or a is b:
             return
-        path = Line(a.thing.get_center(), b.thing.get_center())
+        path = self._way_out(a, other) if b is None else Line(a.thing.get_center(), b.thing.get_center())
         small = drawing_for(what) if what and not is_shape(what) else None
         small = None if small == "light-beam" else small  # a beam would have to point the right way
         color = next((c for w in re.findall(r"[a-z]+", str(what).lower()) if (c := _colour(w)) is not None), theme.ACCENTS[1])
@@ -654,7 +743,9 @@ class Stage:
         if self.scene.travels is not None:
             start, end = path.get_start(), path.get_end()
             way = (end - start) / max(np.linalg.norm(end - start), 1e-6)
-            if np.linalg.norm(_edge(b.thing, -way) - _edge(a.thing, way)) > 1:  # else there is no room between them
+            if b is None:
+                start = _edge(a.thing, way)
+            elif np.linalg.norm(_edge(b.thing, -way) - _edge(a.thing, way)) > 1:  # else there is no room between them
                 start, end = _edge(a.thing, way), _edge(b.thing, -way)
             self.scene.travels += [one.copy().move_to(start + (end - start) * t) for t in (0.1, 0.3, 0.5, 0.7, 0.9)]
         travellers = [one.copy().move_to(path.get_start()) for _ in range(5)]

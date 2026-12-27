@@ -1,0 +1,1213 @@
+[
+ {
+  "like": "body skin sweat hot cold feel shiver itch blush hurt pain cry tears sneeze cough tired fever muscle hair nose eye react",
+  "question": "Why do I sweat when I run? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Working muscles make heat, so the body gets hotter.",
+    "The skin lets out drops of water, called sweat.",
+    "The sweat dries and carries the heat away, so the body cools down."
+   ],
+   "picture": "One runner in the middle. Heat comes in, drops come out, and the heat leaves with them.",
+   "title": "Why you sweat",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "you",
+       "draw": "person running",
+       "at": "middle",
+       "size": "large",
+       "words": "You"
+      },
+      {
+       "name": "heat",
+       "draw": "fire",
+       "at": "left of you",
+       "size": "small",
+       "words": "Heat"
+      }
+     ],
+     "say": "When you run, your muscles make a lot of heat.",
+     "happens": [
+      {
+       "who": "heat",
+       "does": "flows",
+       "to": "you",
+       "with": "red dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "sweat",
+       "draw": "droplet",
+       "at": "right of you",
+       "size": "small",
+       "words": "Sweat",
+       "count": 3
+      }
+     ],
+     "say": "Your skin lets out drops of water, called sweat.",
+     "happens": [
+      {
+       "who": "you",
+       "does": "flows",
+       "to": "sweat",
+       "with": "droplet"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The sweat dries and takes the heat away with it.",
+     "happens": [
+      {
+       "who": "heat",
+       "does": "leaves"
+      },
+      {
+       "who": "sweat",
+       "does": "flows",
+       "to": "up",
+       "with": "red dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "That cools your body down.",
+     "happens": [
+      {
+       "who": "sweat",
+       "does": "leaves"
+      },
+      {
+       "who": "you",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "body food eat stomach drink swallow inside blood breathe lungs heart brain sleep dream organ digest medicine pill grow bone",
+  "question": "What happens to food after I eat it? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "The stomach turns the food into a soft mash.",
+    "The gut takes the useful parts out of the mash.",
+    "The blood carries them to the whole body."
+   ],
+   "picture": "A path from left to right: apple, stomach, blood, body. The food travels along it and changes.",
+   "title": "The journey of your food",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "apple",
+       "draw": "red apple",
+       "at": "left",
+       "size": "medium"
+      },
+      {
+       "name": "stomach",
+       "draw": "stomach",
+       "at": "right of apple",
+       "size": "large",
+       "words": "Stomach"
+      }
+     ],
+     "say": "You bite an apple and swallow the pieces.",
+     "happens": [
+      {
+       "who": "apple",
+       "does": "flows",
+       "to": "stomach",
+       "with": "red dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "Your stomach turns them into a soft mash.",
+     "happens": [
+      {
+       "who": "apple",
+       "does": "leaves"
+      },
+      {
+       "who": "stomach",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "blood",
+       "draw": "drop of blood",
+       "at": "right of stomach",
+       "size": "medium",
+       "words": "Blood"
+      }
+     ],
+     "say": "The useful parts go into your blood.",
+     "happens": [
+      {
+       "who": "stomach",
+       "does": "flows",
+       "to": "blood",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "body",
+       "draw": "human body",
+       "at": "right of blood",
+       "size": "huge",
+       "words": "Your body"
+      }
+     ],
+     "say": "The blood brings them to your whole body as energy.",
+     "happens": [
+      {
+       "who": "stomach",
+       "does": "leaves"
+      },
+      {
+       "who": "blood",
+       "does": "flows",
+       "to": "body",
+       "with": "yellow dots"
+      },
+      {
+       "who": "body",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "machine device work works button engine motor switch electric electricity lamp light battery wire camera print screen tool open turn on kitchen house",
+  "question": "How does a flashlight work? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "A battery pushes electricity through a wire.",
+    "The switch closes the path, so the electricity can flow.",
+    "The electricity makes the bulb hot or bright, and it gives light."
+   ],
+   "picture": "Battery on the left, bulb on the right, a switch between them. The dots only travel when the switch is on.",
+   "title": "How a flashlight works",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "battery",
+       "draw": "battery",
+       "at": "left",
+       "size": "large",
+       "words": "Battery"
+      },
+      {
+       "name": "bulb",
+       "draw": "light bulb",
+       "at": "right",
+       "size": "large",
+       "words": "Bulb"
+      }
+     ],
+     "say": "Inside a flashlight are a battery and a bulb.",
+     "happens": [
+      {
+       "who": "battery",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "switch",
+       "draw": "red circle",
+       "at": "between battery and bulb",
+       "size": "small",
+       "words": "Switch: off"
+      }
+     ],
+     "say": "While the switch is off, the electricity cannot get to the bulb.",
+     "happens": [
+      {
+       "who": "battery",
+       "does": "flows",
+       "to": "switch",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "on",
+       "draw": "green circle",
+       "at": "between battery and bulb",
+       "size": "small",
+       "words": "Switch: on"
+      }
+     ],
+     "say": "You press the switch, and the path is closed.",
+     "happens": [
+      {
+       "who": "switch",
+       "does": "leaves"
+      },
+      {
+       "who": "on",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "Now electricity flows from the battery to the bulb.",
+     "happens": [
+      {
+       "who": "battery",
+       "does": "flows",
+       "to": "bulb",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The electricity makes the bulb shine.",
+     "happens": [
+      {
+       "who": "bulb",
+       "does": "glows"
+      },
+      {
+       "who": "bulb",
+       "does": "flows",
+       "to": "right",
+       "with": "yellow dots"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "message phone internet signal send data computer online app website radio video call satellite tv network cloud search",
+  "question": "How does a phone call reach my friend? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "The phone turns the voice into radio signals.",
+    "A tower catches the signals and passes them on.",
+    "The other phone turns them back into sound."
+   ],
+   "picture": "A chain from left to right: your phone, a tower, your friend's phone. A signal travels along it.",
+   "title": "How a call travels",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "phone",
+       "draw": "phone",
+       "at": "left",
+       "size": "medium",
+       "words": "Your phone"
+      }
+     ],
+     "say": "Your phone turns your voice into a radio signal.",
+     "happens": [
+      {
+       "who": "phone",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "tower",
+       "draw": "cell tower",
+       "at": "right of phone",
+       "size": "large",
+       "words": "Tower"
+      }
+     ],
+     "say": "The signal flies to the nearest tower.",
+     "happens": [
+      {
+       "who": "phone",
+       "does": "flows",
+       "to": "tower",
+       "with": "blue dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "other",
+       "draw": "phone",
+       "at": "right of tower",
+       "size": "medium",
+       "words": "Friend's phone"
+      }
+     ],
+     "say": "The tower passes it on to the phone of your friend.",
+     "happens": [
+      {
+       "who": "tower",
+       "does": "flows",
+       "to": "other",
+       "with": "blue dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "sound",
+       "draw": "speaker",
+       "at": "right of other",
+       "size": "small",
+       "words": "Your voice"
+      }
+     ],
+     "say": "That phone turns the signal back into your voice.",
+     "happens": [
+      {
+       "who": "phone",
+       "does": "leaves"
+      },
+      {
+       "who": "other",
+       "does": "flows",
+       "to": "sound",
+       "with": "blue dots"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "weather rain snow wind cloud storm sea sun hot warm air steam fog river mountain season thunder lightning nature earth desert ice",
+  "question": "Why does it rain? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "The sun warms the sea, and some water rises as invisible vapour.",
+    "High up it is cold, so the vapour turns into tiny drops, a cloud.",
+    "When the drops get too heavy, they fall as rain."
+   ],
+   "picture": "The sea at the bottom, a cloud above it. Water travels up, then down again.",
+   "title": "Why it rains",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "sea",
+       "draw": "sea",
+       "at": "bottom",
+       "size": "huge"
+      },
+      {
+       "name": "sun",
+       "draw": "sun",
+       "at": "top left",
+       "size": "medium"
+      }
+     ],
+     "say": "The sun warms the water of the sea.",
+     "happens": [
+      {
+       "who": "sun",
+       "does": "flows",
+       "to": "sea",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "Some water becomes vapour and rises into the cold air.",
+     "happens": [
+      {
+       "who": "sea",
+       "does": "flows",
+       "to": "up",
+       "with": "white dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "cloud",
+       "draw": "cloud",
+       "at": "top right",
+       "size": "large",
+       "words": "Tiny drops"
+      }
+     ],
+     "say": "Up there it turns into tiny drops. They are a cloud.",
+     "happens": [
+      {
+       "who": "cloud",
+       "does": "grows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "When the drops are too heavy, they fall down as rain.",
+     "happens": [
+      {
+       "who": "cloud",
+       "does": "flows",
+       "to": "sea",
+       "with": "droplet"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "why faster slower heavier lighter float sink fall compare difference better than metal wood stone material touch push weight pressure hard soft",
+  "question": "Why does a stone sink while a wooden log floats? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "A stone is heavier than the same amount of water.",
+    "Wood is lighter than the same amount of water.",
+    "Water pushes up everything that is in it. That is enough for wood, but not for a stone."
+   ],
+   "picture": "The same water for both. The log stays on top, the stone goes to the bottom.",
+   "title": "Why a stone sinks",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "water",
+       "draw": "water",
+       "at": "middle",
+       "size": "huge"
+      },
+      {
+       "name": "log",
+       "draw": "wood",
+       "at": "on water",
+       "size": "medium",
+       "words": "Wood"
+      },
+      {
+       "name": "stone",
+       "draw": "rock",
+       "at": "on water",
+       "size": "medium",
+       "words": "Stone"
+      }
+     ],
+     "say": "We put a log and a stone into the water.",
+     "happens": [
+      {
+       "who": "log",
+       "does": "shakes"
+      },
+      {
+       "who": "stone",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The water pushes both of them up.",
+     "happens": [
+      {
+       "who": "water",
+       "does": "flows",
+       "to": "log",
+       "with": "white dots"
+      },
+      {
+       "who": "water",
+       "does": "flows",
+       "to": "stone",
+       "with": "white dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "Wood is lighter than the same amount of water, so it floats.",
+     "happens": [
+      {
+       "who": "log",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The stone is heavier than the same amount of water, so it sinks.",
+     "happens": [
+      {
+       "who": "stone",
+       "does": "moves",
+       "to": "below water"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "space moon sun star planet earth orbit night day sky light eclipse year rocket gravity universe astronaut",
+  "question": "Why does the Moon shine? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "The Moon makes no light of its own.",
+    "The light of the Sun hits the Moon.",
+    "The Moon throws some of it back to the Earth, so we see it shine."
+   ],
+   "picture": "Sun on the left, Moon on the right, Earth below. Light goes from the Sun to the Moon and then to us.",
+   "title": "Why the Moon shines",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "moon",
+       "draw": "moon",
+       "at": "right",
+       "size": "large",
+       "words": "Moon"
+      }
+     ],
+     "say": "The Moon is a dark ball of rock without its own light.",
+     "happens": [
+      {
+       "who": "moon",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "sun",
+       "draw": "sun",
+       "at": "left",
+       "size": "huge",
+       "words": "Sun"
+      }
+     ],
+     "say": "The Sun sends its light to the Moon.",
+     "happens": [
+      {
+       "who": "sun",
+       "does": "flows",
+       "to": "moon",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "earth",
+       "draw": "earth",
+       "at": "bottom",
+       "size": "medium",
+       "words": "Earth"
+      }
+     ],
+     "say": "The Moon throws some of this light back to us.",
+     "happens": [
+      {
+       "who": "moon",
+       "does": "flows",
+       "to": "earth",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "So moonlight is really sunlight.",
+     "happens": [
+      {
+       "who": "sun",
+       "does": "flows",
+       "to": "moon",
+       "with": "yellow dots"
+      },
+      {
+       "who": "moon",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "money bank pay price tax economy company government country budget debt loan insurance job market buy sell cost trade save invest what is mean",
+  "question": "What is insurance? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Many people pay a little money into one pot.",
+    "Only a few of them have bad luck, such as a fire.",
+    "The pot pays for their damage, so nobody has to pay it alone."
+   ],
+   "picture": "One pot of money in the middle. Many people on the left fill it, and it pays for one burning house on the right.",
+   "title": "What insurance is",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "people",
+       "draw": "person",
+       "at": "left",
+       "size": "medium",
+       "words": "Many people",
+       "count": 5
+      },
+      {
+       "name": "pot",
+       "draw": "money bag",
+       "at": "right of people",
+       "size": "large",
+       "words": "The pot"
+      }
+     ],
+     "say": "Many people each pay a little money into one pot.",
+     "happens": [
+      {
+       "who": "people",
+       "does": "flows",
+       "to": "pot",
+       "with": "coin"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "house",
+       "draw": "house",
+       "at": "right of pot",
+       "size": "large"
+      },
+      {
+       "name": "fire",
+       "draw": "fire",
+       "at": "on house",
+       "size": "small"
+      }
+     ],
+     "say": "One day, the house of one of them burns.",
+     "happens": [
+      {
+       "who": "fire",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The pot pays for a new house.",
+     "happens": [
+      {
+       "who": "fire",
+       "does": "leaves"
+      },
+      {
+       "who": "pot",
+       "does": "flows",
+       "to": "house",
+       "with": "coin"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "So nobody has to pay for bad luck alone.",
+     "happens": [
+      {
+       "who": "house",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "how much many cost price per each hour hours minutes speed fast km distance euros dollars percent share split total calculate need 1 2 3 4 5 6 7 8 9 0",
+  "question": "3 pens cost 6 euros. What do 5 pens cost? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "6 divided by 3 is 2, so one pen costs 2 euros.",
+    "5 times 2 is 10, so five pens cost 10 euros."
+   ],
+   "picture": "First the pens you can see, then one line of calculation at a time.",
+   "title": "The price of 5 pens",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "pens",
+       "draw": "pen",
+       "at": "middle",
+       "size": "large",
+       "words": "6 euros",
+       "count": 3
+      }
+     ],
+     "say": "Three pens cost 6 euros.",
+     "happens": [
+      {
+       "who": "pens",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "formula",
+      "latex": "6 \\div 3 = 2"
+     },
+     "say": "First find the price of one pen: 6 divided by 3 is 2."
+    },
+    {
+     "new": [
+      {
+       "name": "pen",
+       "draw": "pen",
+       "at": "middle",
+       "size": "large",
+       "words": "2 euros"
+      }
+     ],
+     "say": "One pen costs 2 euros.",
+     "happens": [
+      {
+       "who": "pen",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "formula",
+      "latex": "5 \\times 2 = 10"
+     },
+     "say": "Five pens cost 5 times 2, that is 10 euros."
+    }
+   ]
+  }
+ },
+ {
+  "like": "number numbers even odd prime math maths divide multiple square root fraction negative zero sum count group definition what is",
+  "question": "What is an even number? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "An even number can be split into pairs with nothing left over.",
+    "6 is even: 3 pairs.",
+    "7 is not even: 3 pairs and 1 left over."
+   ],
+   "picture": "Dots in pairs. With 6 dots every dot has a partner, with 7 dots one stays alone.",
+   "title": "What is an even number?",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "dots",
+       "draw": "blue circle",
+       "at": "middle",
+       "size": "large",
+       "count": 6
+      }
+     ],
+     "say": "Here are 6 dots. Let us put them into pairs.",
+     "happens": [
+      {
+       "who": "dots",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "one",
+       "draw": "blue circle",
+       "at": "left",
+       "size": "medium",
+       "words": "Pair 1",
+       "count": 2
+      },
+      {
+       "name": "two",
+       "draw": "blue circle",
+       "at": "middle",
+       "size": "medium",
+       "words": "Pair 2",
+       "count": 2
+      },
+      {
+       "name": "three",
+       "draw": "blue circle",
+       "at": "right",
+       "size": "medium",
+       "words": "Pair 3",
+       "count": 2
+      }
+     ],
+     "say": "They make 3 pairs, and no dot is left over. So 6 is even.",
+     "happens": [
+      {
+       "who": "dots",
+       "does": "leaves"
+      },
+      {
+       "who": "two",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "alone",
+       "draw": "red circle",
+       "at": "right of three",
+       "size": "small",
+       "words": "Left over"
+      }
+     ],
+     "say": "With 7 dots, one has no partner. So 7 is not even.",
+     "happens": [
+      {
+       "who": "alone",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "formula",
+      "latex": "2 \\quad 4 \\quad 6 \\quad 8"
+     },
+     "say": "Every number that makes only pairs is even: 2, 4, 6, 8."
+    }
+   ]
+  }
+ },
+ {
+  "like": "plant tree flower fruit leaf seed bee insect animal bird fish egg grow farm forest live eat hunt milk wool honey spider",
+  "question": "How does a flower become an apple? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Bees carry pollen from one flower to another.",
+    "With pollen, the flower can make a fruit.",
+    "The petals fall off, and an apple grows in their place."
+   ],
+   "picture": "One flower in the middle. A bee visits it, and then the flower turns into an apple.",
+   "title": "From flower to apple",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "flower",
+       "draw": "flower",
+       "at": "middle",
+       "size": "large",
+       "words": "Apple flower"
+      }
+     ],
+     "say": "An apple starts as a flower on a tree.",
+     "happens": [
+      {
+       "who": "flower",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "bee",
+       "draw": "bee",
+       "at": "left of flower",
+       "size": "medium",
+       "words": "Bee"
+      }
+     ],
+     "say": "A bee brings pollen from another flower.",
+     "happens": [
+      {
+       "who": "bee",
+       "does": "flows",
+       "to": "flower",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "With the pollen, the flower turns into a small apple.",
+     "happens": [
+      {
+       "who": "bee",
+       "does": "leaves"
+      },
+      {
+       "who": "flower",
+       "does": "turns",
+       "to": "green apple"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "sun",
+       "draw": "sun",
+       "at": "top left",
+       "size": "medium"
+      }
+     ],
+     "say": "It drinks water, gets sun, and grows until it is ripe.",
+     "happens": [
+      {
+       "who": "sun",
+       "does": "flows",
+       "to": "flower",
+       "with": "yellow dots"
+      },
+      {
+       "who": "flower",
+       "does": "turns",
+       "to": "red apple"
+      },
+      {
+       "who": "flower",
+       "does": "grows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "chemistry mix react rust burn dissolve melt freeze boil soap salt sugar acid gas bubbles cook bake egg paint glue stick",
+  "question": "Why does iron rust? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Iron reacts with oxygen from the air when it is wet.",
+    "Iron, oxygen and water together become rust.",
+    "Paint keeps the water and the air away from the iron."
+   ],
+   "picture": "One iron nail in the middle. Water and oxygen come from both sides, and the nail turns brown.",
+   "title": "Why iron rusts",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "nail",
+       "draw": "iron nail",
+       "at": "middle",
+       "size": "large",
+       "words": "Iron"
+      }
+     ],
+     "say": "This nail is made of iron.",
+     "happens": [
+      {
+       "who": "nail",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "water",
+       "draw": "droplet",
+       "at": "left",
+       "size": "medium",
+       "words": "Water"
+      },
+      {
+       "name": "oxygen",
+       "draw": "oxygen",
+       "at": "right",
+       "size": "medium",
+       "words": "Oxygen"
+      }
+     ],
+     "say": "Water from the rain and oxygen from the air reach it.",
+     "happens": [
+      {
+       "who": "water",
+       "does": "flows",
+       "to": "nail",
+       "with": "blue dots"
+      },
+      {
+       "who": "oxygen",
+       "does": "flows",
+       "to": "nail",
+       "with": "red dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "Together they slowly change the iron into brown rust.",
+     "happens": [
+      {
+       "who": "nail",
+       "does": "turns",
+       "to": "brown iron nail"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "paint",
+       "draw": "paintbrush",
+       "at": "right of nail",
+       "size": "medium",
+       "words": "Paint"
+      }
+     ],
+     "say": "Paint on the iron keeps water and air away.",
+     "happens": [
+      {
+       "who": "water",
+       "does": "leaves"
+      },
+      {
+       "who": "oxygen",
+       "does": "leaves"
+      },
+      {
+       "who": "paint",
+       "does": "flows",
+       "to": "nail",
+       "with": "green dots"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "history who when invented first years ago ancient old start began timeline story life of",
+  "question": "How did people write before computers? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "First people scratched signs into clay.",
+    "Later they wrote with a pen on paper.",
+    "Then printing machines made many copies of one book."
+   ],
+   "picture": "One thing in the middle that changes: clay, then paper, then books.",
+   "title": "Writing before computers",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "clay",
+       "draw": "brown block",
+       "at": "middle",
+       "size": "large",
+       "words": "Clay"
+      }
+     ],
+     "say": "Long ago, people scratched signs into soft clay.",
+     "happens": [
+      {
+       "who": "clay",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "paper",
+       "draw": "scroll",
+       "at": "middle",
+       "size": "large",
+       "words": "Paper"
+      },
+      {
+       "name": "pen",
+       "draw": "pen",
+       "at": "right of paper",
+       "size": "medium"
+      }
+     ],
+     "say": "Later they wrote with a pen on paper.",
+     "happens": [
+      {
+       "who": "clay",
+       "does": "leaves"
+      },
+      {
+       "who": "pen",
+       "does": "flows",
+       "to": "paper",
+       "with": "blue dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "books",
+       "draw": "book",
+       "at": "middle",
+       "size": "large",
+       "words": "Printed books",
+       "count": 6
+      }
+     ],
+     "say": "Then machines printed many copies of the same book.",
+     "happens": [
+      {
+       "who": "paper",
+       "does": "leaves"
+      },
+      {
+       "who": "pen",
+       "does": "leaves"
+      },
+      {
+       "who": "books",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ }
+]
