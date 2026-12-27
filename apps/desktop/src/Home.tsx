@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, gigabytes, shortPath, type Defaults, type NewPicture, type NewVideo, type State } from "./api";
 import { Composer } from "./Composer";
-import { Icon, Wave } from "./icons";
+import { Curve } from "./Curve";
+import { Icon } from "./icons";
 import { Item, Menu } from "./Menu";
 import { isReady, ModeMenu, realMode, type Run } from "./Models";
 import { GetVoice, languagesOf, LENGTHS, Outline, OwnRatio, QUALITIES, ratioName, RATIOS, Segments, styleName, STYLES, Swatch, Switch, voiceName } from "./Options";
@@ -15,11 +16,15 @@ const EXAMPLES = [
 ];
 
 function Example({ file, prompt, onUse }: { file: string; prompt: string; onUse: () => void }) {
-  const play = (e: { currentTarget: HTMLElement }) => void e.currentTarget.querySelector("video")?.play().catch(() => undefined);
-  const rest = (e: { currentTarget: HTMLElement }) => { const v = e.currentTarget.querySelector("video"); if (v) { v.pause(); v.load(); } };
+  const film = useRef<HTMLVideoElement>(null), [playing, setPlaying] = useState(false);
+  const play = () => { const v = film.current!; v.currentTime = 0; v.play().catch(() => undefined); };
+  const rest = () => { film.current!.pause(); setPlaying(false); };
   return (
     <button type="button" className="example" onClick={onUse} onPointerEnter={play} onPointerLeave={rest} onFocus={play} onBlur={rest}>
-      <video src={`/examples/${file}.mp4`} poster={`/examples/${file}.jpg`} preload="none" muted loop playsInline tabIndex={-1} aria-hidden="true" />
+      <span className="screen" aria-hidden="true">
+        <video ref={film} src={`/examples/${file}.mp4`} preload="none" muted loop playsInline tabIndex={-1} onPlaying={() => setPlaying(true)} />
+        <img className="cover" src={`/examples/${file}.jpg`} alt="" data-on={!playing || undefined} />
+      </span>
       <span>{prompt}</span>
     </button>
   );
@@ -79,7 +84,8 @@ export function Home({ state, run, onModels, onMake, onShowJob }: {
   return (
     <main className="home">
       <div className="column">
-        <h1><Wave />What should your video explain?</h1>
+        <Curve letters={prompt.length} />
+        <h1>What should your video explain?</h1>
         {!ready && <FirstModel state={state} onMore={onModels} />}
         <Composer value={prompt} onChange={setPrompt} label="Your idea" placeholder="Describe one idea in your own words" most={600} focus={ready} onPhoto={setDropped}
           ready={ready && prompt.trim().length > 3}

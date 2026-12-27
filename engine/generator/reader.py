@@ -54,6 +54,8 @@ def read(model, prompt: str, answers: list[dict] | None = None, pictures: str = 
     if not answers and not pictures and (word := _without_subject(prompt)):
         question = f'What do you mean by "{word}"?' if word != "?" else "What should the video be about?"
         return Brief(prompt, questions=[{"question": question, "answers": []}])
+    if not answers and not pictures and (word := _only_an_unclear_word(prompt)):
+        return Brief(prompt, questions=[{"question": f'What do you mean by "{word}"?', "answers": _MEANINGS[_singular(word)]}])
     request = prompt + pictures
     if answers:
         request += "\n\nYou asked, and the user answered:\n" + "\n".join(f'- {a["question"]} {a["answer"]}' for a in answers) + "\nNow everything is clear. Ask nothing more."
@@ -79,6 +81,20 @@ def _without_subject(prompt: str) -> str | None:
     if any(w not in _POINTING and w not in _ASKING for w in words):
         return None
     return next((w for w in words if w in _POINTING), "?")
+
+
+_MEANINGS: dict[str, list[str]] = json.loads((_FOLDER / "meanings.json").read_text("utf-8"))["words"]
+
+
+def _singular(word: str) -> str:
+    word = word.lower()
+    return next((w for w in (word, re.sub(r"s$", "", word), re.sub(r"es$", "", word), re.sub(r"ies$", "y", word)) if w in _MEANINGS), word)
+
+
+def _only_an_unclear_word(prompt: str) -> str | None:
+    """ "Explain transformers" could be about three things, and small models know only some of them. One more word, such as "AI transformers", makes it clear."""
+    words = [w for w in re.findall(r"[^\W_]+", prompt) if w.lower() not in _ASKING and w.lower() not in _POINTING]
+    return words[0] if len(words) == 1 and _singular(words[0]) in _MEANINGS else None
 
 
 def _words(text: str) -> set[str]:

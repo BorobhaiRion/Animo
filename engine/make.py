@@ -24,6 +24,7 @@ def main() -> None:
     for job, what in (("reader", "reads the idea"), ("planner", "plans the scene"), ("builder", "builds its parts")):
         parser.add_argument(f"--{job}", default="", help=f"another model that {what}, such as qwen3.5-9b")
     parser.add_argument("--method", choices=["team", *METHODS], default="team", help="team is Thorough in the app, kit is Fast")
+    parser.add_argument("--two", action="store_true", help="make two plans and keep the better one, like Best of two in the app")
     parser.add_argument("--shape", default="16:9", help="video ratio, for example 16:9, 9:16, 1:1 or 3:2")
     parser.add_argument("--quality", choices=["480p", "720p", "1080p", "1440p", "4k"], default="480p")
     parser.add_argument("--fps", type=int, choices=[30, 60], default=30)
@@ -51,7 +52,7 @@ def main() -> None:
                 for question in brief.questions:
                     step(f"Unclear, better say it in the prompt: {question['question']} {' / '.join(question['answers'])}")
                 brief.questions = []
-            result = team.make_video(crew, a.prompt, out, a.shape, a.seconds, a.quality, a.fps, a.seed, brief=brief, on_step=step)
+            result = team.make_video(crew, a.prompt, out, a.shape, a.seconds, a.quality, a.fps, a.seed, brief=brief, two=a.two, on_step=step)
         finally:
             room.empty()
     else:

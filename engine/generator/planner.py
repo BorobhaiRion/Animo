@@ -83,6 +83,8 @@ def _stems(text: str) -> set[str]:
 def closest(prompt: str, most: int = 2) -> list[dict]:
     """The plans for similar questions. Small models learn more from a good example than from any rule."""
     said = _stems(prompt)
+    if len(said) > 3:  # numbers alone do not make a story about 3 balloons a calculation
+        said -= set("0123456789")
     marks = []
     for number, entry in enumerate(LIBRARY):
         about = _stems(entry["question"].split(" (")[0])

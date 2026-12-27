@@ -30,6 +30,12 @@ _BESIDE = {"left of": LEFT, "right of": RIGHT, "next to": RIGHT, "above": UP, "o
 _WITHIN = ("inside", "in", "in front of", "behind", "around")
 _MARKS = re.compile(r"\b(shadow|spot|patch|stain|mark|crater|hole)s?\b")  # they lie on something, and do not stand on top of it
 _ORGANS = {"brain": 0.8, "head": 0.8, "eye": 0.75, "mouth": 0.65, "throat": 0.5, "lung": 0.36, "heart": 0.36, "chest": 0.36, "stomach": 0.12, "gut": 0.05}  # how high they are in a body, from the middle to the top
+# These drawings look to the left. Somebody who goes to the right turns around first.
+_LOOKS_LEFT = frozenset(
+    "dog cat guide-dog service-dog poodle horse cow ox water-buffalo bison pig boar ram ewe goat camel two-hump-camel llama giraffe elephant mammoth rhinoceros hippopotamus mouse rat rabbit chipmunk beaver hedgehog kangaroo badger "
+    "turkey rooster chicken duck swan flamingo dodo parrot dove bird goose eagle turtle sauropod t-rex whale spouting-whale dolphin fish tropical-fish shark shrimp snail bug ant honeybee tadpole leopard tiger zebra deer skunk unicorn "
+    "automobile taxi bus trolleybus minibus ambulance fire-engine police-car delivery-truck articulated-lorry tractor motorcycle motor-scooter bicycle locomotive railway-car sport-utility-vehicle pickup-truck ship motor-boat speedboat "
+    "helicopter person-running person-walking person-biking horse-racing submarine".split())
 _SHADOW = ManimColor("#4B5563")
 _SHAPES = {"circle": Circle, "sphere": Circle, "orb": Circle, "ball": Circle, "dot": Circle, "square": Square, "box": Rectangle, "rectangle": Rectangle, "triangle": Triangle, "ellipse": Ellipse, "oval": Ellipse,
            "pool": Ellipse, "blob": Ellipse, "lump": Ellipse, "line": Line, "ring": Circle, "pipe": Rectangle, "tube": Rectangle, "hose": Rectangle, "stick": Rectangle, "wall": Rectangle, "wire": Line, "cable": Line, "rope": Line, "string": Line, "block": Rectangle, "cube": Square, "sheet": Rectangle, "layer": Rectangle, "skin": Rectangle, "sensor": Rectangle, "metal": Rectangle, "iron": Rectangle, "steel": Rectangle, "surface": Rectangle, "panel": Rectangle, "pentagon": partial(RegularPolygon, 5), "hexagon": partial(RegularPolygon, 6), "octagon": partial(RegularPolygon, 8),
@@ -64,6 +70,7 @@ class Actor:
     squeeze: float = 1.0  # smaller, to fit inside something
     flat: float = 0.0  # height divided by width, for ground, water and roads that become as wide as what stands on them
     stretch: float = 1.0  # how much wider
+    turned: bool = False  # it looks to the other side than the artist drew it
     look: str = ""  # the word it was drawn from
     label: str = ""  # its words
     quiet: bool = False  # there is no room for its words
@@ -146,6 +153,7 @@ class Stage:
         self._board: Mobject | None = None  # a chart or formula that takes the whole stage
         self._links: dict[tuple[str, str], VGroup] = {}
         self.free_fall = False  # with it, the top and the bottom of the stage stay where they are, so people see how far something falls
+        self.free_way = False  # the same for the left and the right side: a car that drives alone really gets from one side to the other
         self._ringed: set[str] = set()  # groups that stand in a ring, with lines between them
 
     # -- who is there --------------------------------------------------------------------
@@ -160,7 +168,8 @@ class Stage:
         if isinstance(thing, Arrow) and (way := re.search(r"\b(up|down)(?:wards?)?\b|pointing (?:to the )?(left)", f"{drawing} {at}".lower())):
             thing.rotate({"up": PI / 2, "down": -PI / 2}.get(way[1], PI))
         if count > 1:
-            across = count if count <= 5 else int(np.ceil(np.sqrt(count * 1.8)))
+            even = [n for n in range(3, count) if count % n == 0 and n >= count // n and n <= 3 * (count // n)]  # six are three and three
+            across = count if count <= 5 else even[0] if even else int(np.ceil(np.sqrt(count * 1.8)))
             thing = VGroup(*(thing.copy() for _ in range(min(count, 40)))).arrange_in_grid(cols=across, buff=0.25 * thing.width)
         if isinstance(drawing, str) and scenery_for(drawing):  # wide things look small if only their longer side counts
             size = {"tiny": "small", "small": "medium", "medium": "large"}.get(size, "huge")
@@ -297,8 +306,14 @@ class Stage:
             wish = max((_CELLS[a.where][1] for a in self.actors.values() if not a.of and a.where in _CELLS), key=abs, default=0)  # where somebody stands who is at the top or the bottom
             both = {_CELLS[a.where][1] for a in self.actors.values() if not a.of and a.where in _CELLS} >= {1, -1}
             middle[1] -= 0 if both else wish * (area.height - tall) / 2
+        if self.free_way and not self._upright:
+            sides = {_CELLS[a.where][0] for a in self.actors.values() if not a.of and a.where in _CELLS and not a.flat}
+            if len(sides) == 1:
+                middle[0] -= sides.pop() * (area.width - (top - low)[0]) / 2
         for a in self.actors.values():
             a.scale, a.spot = scale * a.squeeze, spots[a.name] - middle + np.array([*area.center[:2], 0])
+            if self.free_way and a.flat and not a.of and a.where in ("bottom", "top"):  # the road is there from one side to the other
+                a.spot[0], a.stretch = area.center[0], max(a.stretch, 0.97 * area.width / (a.size * a.scale))
 
     def _largest(self, area) -> tuple:
         # A few small things alone would look lost, so they are drawn bigger.
@@ -551,9 +566,19 @@ class Stage:
         for a in going:
             self._send(a, to)
         if going:
+            before = {a.name: a.group.get_center()[0] for a in going}
             self._arrange()
+            self._look_ahead([(a, a.spot[0] - before[a.name]) for a in going])
             moves = [_to(o.group, self._place(o, o.group.copy())) for o in self.actors.values()]
             self.scene.play(*moves, *[m for k in self._links if (m := self._link_moves(k))], run_time=1.6)
+
+    def _look_ahead(self, ways: list[tuple[Actor, float]]) -> None:
+        """A dog that runs to the right looks to the right."""
+        turning = [a for a, way in ways if abs(way) > 0.5 and not a.many and drawing_for(a.look) in _LOOKS_LEFT and a.turned != (way > 0)]
+        for a in turning:
+            a.turned = not a.turned
+        if turning:
+            self.scene.play(*(a.thing.animate.flip() for a in turning), run_time=0.35)
 
     def _send(self, a: Actor, to: str) -> None:
         """The new place of somebody, before it is drawn."""
@@ -565,6 +590,8 @@ class Stage:
         if a.where in ("top", "bottom") and not a.of and before in _CELLS and _CELLS[before][0]:  # it falls straight down
             a.where = f"{a.where} {'left' if _CELLS[before][0] < 0 else 'right'}"
         a.close, host = False, self.actors.get(a.of)
+        if host and a.where == "next to" and a.spot is not None:  # it stops at the side from which it comes, and does not jump over it
+            a.where = "left of" if a.spot[0] < host.spot[0] else "right of"
         if host and not host.flat and a.where in ("on", "next to") and not re.search(r"\b(on|top|next|near|beside)\b", str(to).lower()):
             a.where, a.close = "left of" if a.spot[0] < host.spot[0] else "right of", True  # a nail that goes to a magnet touches it, and does not climb on top
         self._slip_between(a)

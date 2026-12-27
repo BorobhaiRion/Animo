@@ -161,6 +161,9 @@ def test_video_parts_and_path_tricks(web, studio):
     finish(studio, project)
     status, body, response = web("GET", f"/videos/{project}/v1", Range="bytes=2-4")
     assert (status, body, response.getheader("Content-Range")) == (206, b"234", "bytes 2-4/10")
+    mark = response.getheader("ETag")  # what the window has already is not sent again, until it changes
+    assert mark and web("GET", f"/videos/{project}/v1", **{"If-None-Match": mark})[:2] == (304, b"")
+    assert web("GET", f"/videos/{project}/v1", **{"If-None-Match": '"old"'})[0] == 200
     for path in ("/videos/x/../../settings.json", f"/videos/{project}/v1/..%2Fproject.json", "/videos/nope/v1"):
         assert b"versions" not in web("GET", path)[1]
 
@@ -412,12 +415,13 @@ def test_the_team_makes_the_video_if_its_helper_is_there(studio, monkeypatch):
     from generator import planner, team
 
     board = planner.Storyboard("Rain", [{"say": "A cloud"}, {"say": "Rain"}])
-    asked, made = [], []
+    asked, made, ways = [], [], []
     monkeypatch.setattr(Studio, "_has_helper", lambda self: True)
     monkeypatch.setattr(team.Team, "plan", lambda self, prompt, extra="", **k: asked.append(extra) or board)
 
     def fake_team(crew, prompt, out, board=None, on_plan=None, **options):
         made.append(board)
+        ways.append(options["two"])
         if "no plan" in prompt:
             raise ValueError("no plan")
         on_plan(["A cloud", "Rain"])
@@ -441,7 +445,8 @@ def test_the_team_makes_the_video_if_its_helper_is_there(studio, monkeypatch):
     # if the team fails, the fast way still makes a video
     assert finish(studio, studio.create("no plan for this"))["mode"] == "fast"
     assert finish(studio, studio.create("Why does it rain?", mode="fast"))["mode"] == "fast"
-    with pytest.raises(UserError, match="thorough or fast"):
+    assert finish(studio, studio.create("Why does it rain?", mode="best"))["mode"] == "best" and ways[-1] and not any(ways[:-1])
+    with pytest.raises(UserError, match="Choose best of two"):
         studio.create("Why does it rain?", mode="slow")
 
 

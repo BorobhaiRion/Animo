@@ -176,7 +176,7 @@ def test_a_plan_with_a_wrong_result_is_made_again(monkeypatch):
 
     helper = Model(answer(5), answer(10))
     monkeypatch.setattr(team.Team, "director", lambda self, start=None: helper)
-    board = team.Team(room=None, writer="fake").plan("How many handshakes?", "16:9", 20, 0, None)
+    board = team.Team(room=None, writer="fake").plan("How many handshakes?", "16:9", 20, 0, None, tries=1)
     assert board.lines()[-1] == "There are 10 handshakes." and "5 × 4 ÷ 2 = 10" in str(helper.asked[1]) and "×" not in str(helper.asked[0][-1])
 
 
@@ -424,7 +424,7 @@ class Room:
 def test_the_larger_planner_only_plans():
     room = Room(qwen3_5_9b=Model(_plan("Large")), qwen3_5_4b=Model())
     crew = team.Team(room, "qwen3.5-4b", thinker="qwen3.5-9b")
-    assert crew.plan("Why does the Sun shine?", "16:9", 20, 0, None).title == "Large"
+    assert crew.plan("Why does the Sun shine?", "16:9", 20, 0, None, tries=1).title == "Large"
     crew.director()
     assert room.asked == [("qwen3.5-9b", True), ("qwen3.5-4b", False)] and crew.thinker
 
@@ -437,12 +437,12 @@ class Broken:
 @pytest.mark.parametrize("large", [team.ModelError("too little memory"), FileNotFoundError("not there"), RuntimeError("does not start"), Broken()])
 def test_the_main_model_plans_if_the_larger_one_cannot(large):
     crew = team.Team(Room(qwen3_5_9b=large, qwen3_5_4b=Model(_plan("Small"))), "qwen3.5-4b", thinker="qwen3.5-9b")
-    assert crew.plan("Why does the Sun shine?", "16:9", 20, 0, None).title == "Small" and crew.thinker == ""
+    assert crew.plan("Why does the Sun shine?", "16:9", 20, 0, None, tries=1).title == "Small" and crew.thinker == ""
 
 
 def test_a_broken_main_model_is_no_secret():
     with pytest.raises(ConnectionResetError):
-        team.Team(Room(qwen3_5_4b=Broken()), "qwen3.5-4b").plan("Why does the Sun shine?", "16:9", 20, 0, None)
+        team.Team(Room(qwen3_5_4b=Broken()), "qwen3.5-4b").plan("Why does the Sun shine?", "16:9", 20, 0, None, tries=1)
 
 
 @pytest.mark.parametrize("name, draw, wanted", [("rain", "water", "rain"), ("water", "water", "water"), ("ice", "blue water", "ice"), ("lake", "water", "water")])
@@ -530,7 +530,8 @@ def test_every_plan_of_the_library_is_complete_and_has_its_drawings():
     for entry in planner.LIBRARY:
         board = director.cast(Storyboard("", [planner._complete(s) for s in entry["answer"]["steps"]], entry["answer"]["facts"]))
         assert not director.wishes(board, is_known), entry["question"]
-        assert all(s["happens"] or s["chart"] for s in board.steps) and entry["answer"]["picture"], entry["question"]
+        charts = [any(s["chart"] for s in board.steps[:i + 1]) and not s["new"] for i, s in enumerate(board.steps)]  # a chart stays, and the text explains it
+        assert all(s["happens"] or chart for s, chart in zip(board.steps, charts)) and entry["answer"]["picture"], entry["question"]
         assert all(len(s["say"].split()) <= 14 for s in board.steps), entry["question"]
 
 
@@ -652,7 +653,7 @@ def test_only_a_team_builds_in_modules(monkeypatch, thinker, ways):
     used, asked = [], []
     monkeypatch.setattr(team.Team, "_in_modules", lambda self, *a: used.append("modules"))
     monkeypatch.setattr(team.Team, "_think", lambda self, prompt, shape, seconds, seed, extra, cancel: asked.append(extra) or BOARD)
-    team.Team(None, "x", thinker=thinker).plan("bees", "16:9", 20, 0, None, brief=Brief("Show 4 bees", must_show=["4 bees"], avoid=["people"], for_whom="children"))
+    team.Team(None, "x", thinker=thinker).plan("bees", "16:9", 20, 0, None, brief=Brief("Show 4 bees", must_show=["4 bees"], avoid=["people"], for_whom="children"), tries=1)
     assert used == ways and asked == [""]  # one model alone keeps more details with only the user's own words
 
 
@@ -750,3 +751,136 @@ def test_a_road_reaches_below_both_cars_and_a_card_hides_nothing(check):
 def test_empty_space_is_no_rocket_and_the_new_drawings_are_found():
     assert drawing_for("empty space") is None and drawing_for("space") == "rocket"
     assert [drawing_for(w) for w in ("puddle", "firefly", "thermos flask", "price tag")] == ["puddle", "firefly", "thermos", "label"]
+
+
+def test_organs_and_technical_things_have_drawings():
+    words = "kidney liver intestine neuron antibody transformer resistor circuit piston chromosome mitochondria cell radar beehive fossil eclipse microchip".split()
+    assert [w for w in words if not drawing_for(w)] == []
+    assert drawing_for("bacteria") == "microbe" and drawing_for("brain cell") == "nerve"
+
+
+def test_the_drawings_of_others_have_no_lines(check):
+    """The app fills shapes and draws no lines, so half of a drawing made of lines would be missing."""
+    from pathlib import Path
+
+    import clawkit_words
+    for name in ("clawkit_icons.json", "clawkit_drawings.json"):
+        icons = json.loads(Path(clawkit_words.__file__).with_name(name).read_text("utf-8"))["icons"]
+        assert all("stroke=" not in icon["body"] for icon in icons.values()) and len(icons) > 40
+    found = check("from clawkit import *\n\nclass Video(ClawScene):\n    def construct(self):\n        s = self.stage\n        s.add('a', 'kidneys', at='left')\n        s.add('b', 'transformer', at='right')\n        s.show()\n        self.say('Two.')\n")
+    assert found["ok"], found
+
+
+def test_a_dog_looks_where_it_runs_and_stops_in_front_of_the_ball(check):
+    found = check("from clawkit import *\n\nclass Video(ClawScene):\n    def construct(self):\n        s = self.stage\n        s.add('dog', 'dog', at='left')\n        s.add('ball', 'red ball', at='right')\n        s.show()\n"
+                  "        before = s.actors['dog'].thing.get_points_defining_boundary().copy()\n        s.move('dog', 'next to ball')\n        dog, ball = s.actors['dog'], s.actors['ball']\n"
+                  "        assert dog.turned and dog.group.get_right()[0] < ball.group.get_left()[0]\n        s.move('dog', 'left')\n        s.move('dog', 'right of ball')\n        assert dog.turned and dog.group.get_left()[0] > ball.group.get_right()[0]\n"
+                  "        s.move('dog', 'left')\n        assert not dog.turned\n        self.say('A dog runs.')\n")
+    assert found["ok"], found
+
+
+def _step(*things, say="Look.", happens=()):
+    return {"new": list(things), "chart": None, "say": say, "happens": list(happens)}
+
+
+def test_the_program_finds_the_faults_of_a_plan():
+    good = Storyboard("Boats", [_step(thing("boat 1", "red boat"), thing("boat 2", "red boat"), thing("sea", "sea"), happens=[does("boat 1", "moves", "right")])])
+    assert director.faults("Show 2 red boats", good, is_known) == []
+    weak = Storyboard("Boats", [_step(thing("thing", "rusty flux gate"), happens=[does("thing", "glows")])])
+    found = " | ".join(director.faults('Show 2 red boats for a 6 year old. End with the words "Good trip".', weak, is_known))
+    assert all(part in found for part in ("no drawing for rusty flux gate", "number 2", "nothing is red", '"Good trip"', "only one thing", "nothing moves")) and "number 6" not in found
+
+
+def test_a_timeline_that_was_asked_for_is_one_and_names_its_events():
+    loose = Storyboard("The house", [_step(thing("house", "house"), say="Built in 1972."), _step(thing("panel", "solar panel"), say="Solar panels in 2021.", happens=[does("panel", "moves", "house")])])
+    assert "there is no timeline" in director.faults("Timeline of a house: 1972 built, 2021 solar panels.", loose, is_known)
+    events = [{"when": "1972", "what": "House built"}, {"when": "1999", "what": "The next event is"}]
+    steps = [_step(say="The next event is 1999.") | {"chart": {"kind": "timeline", "events": events}}, _step(say="In 1999, the house got a new roof.")]
+    assert "there is no timeline" not in director.faults("Timeline of a house: 1972 built, 1999 new roof.", Storyboard("House", steps), is_known)
+    assert [e["what"] for e in director._named_events(steps)[0]["chart"]["events"]] == ["House built", "The house got a new roof"]
+    bars = Storyboard("Votes", [_step(thing("picture", "bar chart"), thing("winner", "trophy"), say="Anna 12, Ben 7.", happens=[does("winner", "moves", "picture")])])
+    assert "there is no bar chart" in director.faults("Make a bar chart: Anna 12, Ben 7.", bars, is_known)
+
+
+def test_a_plan_with_faults_is_made_again_and_the_best_one_wins(monkeypatch):
+    bad, better, best = (Storyboard(name, [_step(thing("a", "rusty flux gate"), *more, happens=[does("a", "moves", "right")])]) for name, more in (("bad", []), ("better", [thing("b", "sun")]), ("best", [])))
+    best = Storyboard("best", [_step(thing("a", "sun"), thing("b", "cloud"), happens=[does("b", "moves", "right")])])
+    for made, name, number in (([best], "best", 1), ([bad, best], "best", 2), ([bad, better, bad], "better", 3), ([None, best], "best", 2), ([None, None, None], None, 3)):
+        asked, plans = [], list(made)
+        monkeypatch.setattr(team.Team, "_think", lambda self, prompt, shape, seconds, seed, extra, cancel: asked.append(extra) or plans.pop(0))
+        found = team.Team(None, "x").plan("Why does it rain?", "16:9", 20, 0, None)
+        assert (found and found.title) == name and len(asked) == number, (name, asked)
+    assert "rusty flux gate" not in asked[0]
+
+
+def test_a_car_that_drives_alone_really_moves_and_its_road_stays(check):
+    steps = [_step(thing("road", "road", "bottom"), thing("car", "red car", "left"), say="A car."), _step(say="It drives.", happens=[does("car", "moves", "right")])]
+    code = director.Scene(director.cast(Storyboard("Car", steps))).code()
+    assert "s.free_way = True" in code
+    probe = code.replace("        s.move('car', 'right')", "        a = s.actors\n        before, wide = a['car'].group.get_center()[0], a['road'].group.width\n        s.move('car', 'right')\n"
+                         "        assert a['car'].group.get_center()[0] - before > 5 and abs(a['road'].group.width - wide) < 0.1 and abs(a['road'].group.get_center()[0]) < 0.2")
+    assert probe != code
+    found = check(probe)
+    assert found["ok"], found
+
+
+def test_things_go_to_what_the_sentence_names():
+    start = _step(thing("rabbit", "rabbit", "right"), thing("carrot", "carrot", "left"), say="A rabbit waits.")
+    for say, goal in (("It hops towards the carrot.", "carrot"), ("It runs past the carrot.", "left"), ("It hops to the left.", "left")):
+        assert _cast(start, _step(say=say, happens=[does("rabbit", "moves", "left")]))[1]["happens"][0]["to"] == goal, say
+
+
+def test_a_finger_that_touches_the_stove_goes_there():
+    for say, act in (("Your finger touches the hot stove.", "moves"), ("The finger feels the heat of the stove.", "flows")):
+        made = _cast(_step(thing("finger", "hand", "left"), thing("stove", "stove", "right"), say=say, happens=[{**does("finger", "flows", "stove"), "with": "red dots"}]))
+        assert made[0]["happens"][0]["does"] == act, say
+
+
+def test_boats_that_start_together_sail_apart_and_have_their_colours():
+    boats = {**thing("boat a", "boat", "left"), "words": "Red boat"}, {**thing("boat b", "boat", "right"), "words": "Blue boat"}
+    made = _cast(_step(*boats, say="Two boats start next to each other."), _step(say="They sail away.", happens=[does("boat a", "moves", "right"), does("boat b", "moves", "left")]))
+    assert [(n["name"], n["at"], n["draw"]) for n in made[0]["new"]] == [("boat b", "middle", "blue boat"), ("boat a", "right of boat b", "red boat")]
+
+
+def test_words_mean_what_people_mean():
+    assert [drawing_for(w) for w in ("rain cloud", "server", "friend")] == ["cloud-with-rain", "server", "person"]
+    assert _cast({"new": [{"name": "friend", "draw": "woman", "at": "left"}], "say": "Your friend."})[0]["new"][0]["draw"] == "woman"
+    assert _cast({"new": [{"name": "dirt", "draw": "brown dots", "at": "left", "count": 6}], "say": "The dirt sticks."})[0]["new"][0]["count"] == 6
+
+
+@pytest.mark.parametrize("winners, kept", [(["Video 1"], 1), (["Video 2", "Video 2"], 1), (["Video 2", "Video 1"], 2)])
+def test_the_second_idea_stays_only_if_it_wins_in_both_orders(monkeypatch, tmp_path, winners, kept):
+    first, second = (Storyboard(title, [{**s, "new": [n for n in s["new"] if n["name"] != "gauge"]} for s in BOARD.steps]) for title in ("First", "Second"))
+    plans, seeds, shown = [first, second], [], []
+    judge = Model(*(json.dumps({"video_1": "a", "video_2": "b", "winner": w}) for w in winners))
+    monkeypatch.setattr(team.Team, "director", lambda self, start=None: judge)
+    monkeypatch.setattr(team.Team, "plan", lambda self, *a, **k: seeds.append(a[3]) or plans.pop(0))
+    result = team.make_video(team.Team(room=None, writer="fake"), "Why does it rain?", tmp_path / "out", two=True, review=False, render=False, on_plan=shown.append)
+    assert f"self.title('{'First' if kept == 1 else 'Second'}')" in result.attempts[0].code and result.board["title"] == ("First" if kept == 1 else "Second")
+    assert judge.answers == [] and len(set(seeds)) == 2 and len(shown) == kept
+    assert json.loads((tmp_path / "out/team.json").read_text("utf-8"))["kept"] == kept
+
+
+@pytest.mark.parametrize("second", [None, OSError("the model stopped")])
+def test_without_a_second_idea_the_first_one_stays(monkeypatch, tmp_path, second):
+    plans = [Storyboard("First", BOARD.steps[:2]), second]
+
+    def plan(self, *a, **k):
+        if isinstance(now := plans.pop(0), Exception):
+            raise now
+        return now
+    monkeypatch.setattr(team.Team, "plan", plan)
+    result = team.make_video(team.Team(room=None, writer="fake"), "Why does it rain?", tmp_path / "out", two=True, review=False, render=False)
+    assert "self.title('First')" in result.attempts[0].code
+
+
+def test_a_storyboard_the_user_checked_gets_no_rival(monkeypatch, tmp_path):
+    monkeypatch.setattr(team.Team, "plan", lambda *a, **k: pytest.fail("the user has chosen this plan"))
+    board = Storyboard("Mine", BOARD.steps[:2])
+    assert "self.title('Mine')" in team.make_video(team.Team(room=None, writer="fake"), "Rain?", tmp_path / "out", board=board, two=True, review=False, render=False).attempts[0].code
+
+
+def test_the_ai_compares_pictures_from_the_whole_film(check, tmp_path):
+    film = run_worker({"action": "render", "code": director.Scene(Storyboard("Rain", BOARD.steps[:2])).code(), "shape": "9:16", "quality": "480p"}, tmp_path / "film", 120)
+    pictures = reviewer.moments(film["video"])
+    assert len(pictures) == 8 and len(set(pictures)) > 4 and all(p.startswith(b"\xff\xd8") for p in pictures)

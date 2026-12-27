@@ -57,6 +57,8 @@ class Scene:
         body = [f"self.title({self.board.title!r})", "s = self.stage"]
         if any(h["does"] == "moves" and h["to"].lower().strip() in ("top", "bottom", "up", "down") for s in self.board.steps for h in s["happens"]):
             body.append("s.free_fall = True")
+        if any(h["does"] == "moves" and h["to"].lower().strip() in ("left", "right", "to the left", "to the right") for s in self.board.steps for h in s["happens"]):
+            body.append("s.free_way = True")
         chart = False
         for number, step in enumerate(self.board.steps, 1):
             body += ["", f"# {number}. {' '.join(step['say'].split())}", *(["self.next_step()"] if number > 1 else []), *self._step(step)]
@@ -445,7 +447,7 @@ def _true_sizes(steps: list[dict]) -> list[dict]:
         new = []
         for n in step["new"]:
             name, count = n["name"].lower(), n["count"]
-            if count > 1 and name not in _TOO_GENERAL and not re.search(rf"\b({count}|{_COUNTS[count] if count < len(_COUNTS) else count})\b", said) and re.search(rf"\b(a|an|the|one|this) (\w+ )?{re.escape(name)}\b", said):
+            if count > 1 and name not in _TOO_GENERAL and not re.search(r"[^s]s$", n["draw"].lower()) and not re.search(rf"\b({count}|{_COUNTS[count] if count < len(_COUNTS) else count})\b", said) and re.search(rf"\b(a|an|the|one|this) (\w+ )?{re.escape(name)}\b", said):
                 n = {**n, "count": 1}
             if (m := _LENGTH.match(n["words"].strip())) and (highest := same.get((n["draw"].lower(), m[2].lower()))):
                 n = {**n, "size": round(_BIGGEST * float(m[1]) / highest, 2)}
@@ -466,7 +468,7 @@ def named(thing: dict) -> str | None:
 
 
 _TOO_GENERAL = frozenset("box ball dot point line circle square group number answer sum result energy power light heat sound time day night water air "
-                         "part parts piece item thing cold hot warm cool big small old new left right heavy first second third fast slow full empty".split())
+                         "friend part parts piece item thing cold hot warm cool big small old new left right heavy first second third fast slow full empty".split())
 
 
 _KINDS = frozenset("planet person man woman animal vehicle machine building object thing food drink plant tool device".split())
@@ -665,6 +667,60 @@ def _meet(steps: list[dict], facts: list[str]) -> list[dict]:
     return result
 
 
+_SIDE_BY_SIDE = re.compile(r"\b(next to|beside|close to|near) (each other|one another)\b|\bside by side\b|\bstart (out )?together\b", re.I)
+
+
+def _part(steps: list[dict]) -> list[dict]:
+    """Two boats start next to each other and sail away. So they start together, and the one that goes to the left stands on the left. Otherwise they would have to pass each other."""
+    for i, step in enumerate(steps):
+        if len(step["new"]) < 2 or not _SIDE_BY_SIDE.search(step["say"]):
+            continue
+        goes = {h["who"].lower(): h["to"].lower().strip() for s in steps[i:] for h in reversed(s["happens"]) if h["does"] == "moves" and h["to"].lower().strip() in ("left", "right")}
+        pair = [n for n in step["new"] if n["name"].lower() in goes]
+        if len(pair) == 2 and {goes[n["name"].lower()] for n in pair} == {"left", "right"}:
+            one, two = sorted(pair, key=lambda n: goes[n["name"].lower()])
+            new = [n for n in step["new"] if n not in pair] + [{**one, "at": "middle"}, {**two, "at": f'right of {one["name"]}'}]
+            return [*steps[:i], {**step, "new": new}, *steps[i + 1:]]
+    return steps
+
+
+def _to_what_is_said(steps: list[dict]) -> list[dict]:
+    """Rabbits that "hop towards the carrot on the left" go to the carrot. With only "left", they would run past it."""
+    place: dict[str, str] = {}
+    result = []
+    for step in steps:
+        place.update({n["name"].lower(): n["at"].lower().strip() for n in step["new"]})
+
+        def goal(h: dict) -> str:
+            side = h["to"].lower().strip()
+            if h["does"] == "moves" and side in ("left", "right") and not re.search(r"\b(past|away)\b", step["say"], re.I):
+                for name, at in place.items():
+                    if name != h["who"].lower() and re.match(rf"{side}\b(?! of)", at) and re.search(rf"\b(to|towards?|reach(es)?) (the |a |an |its |their |his |her )?(\w+ )?{re.escape(name)}\b", step["say"], re.I):
+                        return name
+            return h["to"]
+
+        result.append({**step, "happens": [{**h, "to": goal(h)} for h in step["happens"]]})
+    return result
+
+
+def _touch(steps: list[dict]) -> list[dict]:
+    """A finger that touches the stove goes there. It does not send dots."""
+    def moves(h: dict, say: str) -> bool:
+        return h["does"] == "flows" and bool(h["to"].strip()) and re.search(rf"\b{re.escape(h['who'])}s? (\w+ )?touch(es)?\b.*\b{re.escape(h['to'].strip())}\b", say, re.I) is not None
+
+    return [{**s, "happens": [{**h, "does": "moves", "with": ""} if moves(h, s["say"]) else h for h in s["happens"]]} for s in steps]
+
+
+def _said_colours(steps: list[dict]) -> list[dict]:
+    """A boat with the words "Red boat" is red."""
+    def coloured(n: dict) -> str:
+        words, draw = (re.findall(r"[a-z]+", n[key].lower()) for key in ("words", "draw"))
+        fits = len(words) > 1 and words[0] in COLOURS and set(words[1:]) & set(draw) and not set(draw) & set(COLOURS)
+        return f'{words[0]} {n["draw"]}' if fits else n["draw"]
+
+    return [{**s, "new": [{**n, "draw": coloured(n)} for n in s["new"]]} for s in steps]
+
+
 def _no_backdrop(steps: list[dict]) -> list[dict]:
     """The stage has its own background. A blue sheet called "sky" would stand among the things."""
     gone = {n["name"].lower() for s in steps for n in s["new"] if re.search(r"\bback(ground|drop)\b", n["at"].lower()) and (scenery_for(n["draw"]) or is_shape(n["draw"]))}
@@ -683,6 +739,33 @@ def _feeling(n: dict) -> str | None:
 
 
 _DATE = re.compile(r"^((?:1\d|20|21)\d\d|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*)\b[:,\- ]*(.*)$", re.I)
+
+
+_NO_EVENT = re.compile(r"(the |our |a )?((next|first|final|last|second|third|another) (event|year|date|step|stop|thing|moment)|event|year|timeline)\b", re.I)
+
+
+def _event_in(say: str, when: str) -> str:
+    """What a sentence says about a year: "In 1999, the house got a new roof." becomes "The house got a new roof"."""
+    rest = " ".join(re.sub(rf"\b((in|by|since|around|from) )?{re.escape(when)}\b,?", " ", say, flags=re.I).strip(" .").split())
+    return f"{rest[:1].upper()}{rest[1:]}"
+
+
+def _named_events(steps: list[dict]) -> list[dict]:
+    """An event of a timeline called "The next event is" gets what another sentence tells about that year."""
+    better = {}
+    for step in steps:
+        for e in (step["chart"] or {}).get("events", []):
+            if _NO_EVENT.match(e["what"].strip()):
+                told = (_event_in(s["say"], e["when"]) for s in steps if re.search(rf"\b{re.escape(e['when'])}\b", s["say"]))
+                if found := next((w for w in told if w and len(w) <= 40 and not _NO_EVENT.match(w)), None):
+                    better[e["when"]] = found
+    return [{**s, "chart": {**s["chart"], "events": [{**e, "what": better[e["when"]]} if e["when"] in better and _NO_EVENT.match(e["what"].strip()) else e for e in s["chart"]["events"]]}}
+            if better and (s["chart"] or {}).get("kind") == "timeline" else s for s in steps]
+
+
+def _with_charts(steps: list[dict], title: str) -> list[dict]:
+    """The steps after loose things that are meant to be a chart have become one."""
+    return _named_events(_compare_amounts(_real_bars(_timeline(_readable(steps), title))))
 
 
 def _timeline(steps: list[dict], title: str = "") -> list[dict]:
@@ -706,8 +789,7 @@ def _timeline(steps: list[dict], title: str = "") -> list[dict]:
     for when in set(called.values()):
         for step in steps:
             if not what.get(when) and re.search(rf"\b{when}\b", step["say"]) and "timeline" not in step["say"].lower():
-                rest = " ".join(re.sub(rf"\b((in|by|since|around|from) )?{when}\b,?", " ", step["say"], flags=re.I).strip(" .").split())
-                what[when] = f"{rest[:1].upper()}{rest[1:]}"[:40]
+                what[when] = _event_in(step["say"], when)[:40]
     result, shown = [], []
     for step, found in zip(steps, dated):
         new = [when for _, when, _ in found if when not in shown]
@@ -801,8 +883,8 @@ def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
     """Planners sometimes let something act that never came on the stage. Then it comes on by itself, right before.
     The user's own pictures are always there, because people added them on purpose."""
     steps = [{**s, "happens": [h for h in s["happens"] if h["does"] != "lights"]} for s in board.steps]  # from an earlier time; it is worked out again below
-    steps = _compare_amounts(_real_bars(_timeline(_readable(steps), board.title)))
-    steps = _points_on_paper(_orbits(_start_elsewhere(_come_from_afar(_wires(_as_said(_meet(_no_backdrop(steps), board.facts)))))))
+    steps = _with_charts(steps, board.title)
+    steps = _points_on_paper(_orbits(_start_elsewhere(_come_from_afar(_wires(_as_said(_touch(_to_what_is_said(_meet(_part(_said_colours(_no_backdrop(steps))), board.facts)))))))))
     steps = _true_sizes(_likely_counts(_by_name(steps, photos or {}), " ".join(board.facts)))
     board = Storyboard(board.title, _show_calculations(_keep_the_chart(_show_rows(_show_equal_parts(steps)))), board.facts, board.seconds)
     there: set[str] = set()
@@ -881,6 +963,31 @@ def wishes(board: Storyboard, is_known: Callable[[str], bool]) -> list[str]:
 
 class NoDrawing(ValueError):
     """The answer is not a drawing."""
+
+
+_IN_WORDS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
+_QUOTED = re.compile(r"[\"“”]([^\"“”]{3,40})[\"“”]|\bwords? ([A-Z][\w' ]{2,40}?)(?=[.!?,]|$)")
+
+
+def faults(prompt: str, board: Storyboard, is_known: Callable[[str], bool]) -> list[str]:
+    """What is certainly weak in a plan, found without any AI. In our blind test, the AI called 12 of 19 bad videos good. But none of the 9 good ones
+    lacked a drawing, and 10 of the bad ones did. So the program chooses between plans, and not the AI."""
+    steps, found = board.steps, [f"no drawing for {w}" for w in wishes(board, is_known)]
+    shown = " ".join([*(f'{n["draw"]} {n["words"]} {n["name"]} {n["count"]}' for s in steps for n in s["new"]), *(f'{h["with"]} {h["to"]}' for s in steps for h in s["happens"]), *(str(s["chart"]) for s in steps if s["chart"])]).lower()
+    said = f'{shown} {" ".join(s["say"] for s in steps)}'.lower()
+    numbers = {_IN_WORDS.get(w, w) for w in re.findall(r"\d+(?:\.\d+)?|[a-z]+", said)}
+    copies = {str(n) for s in steps for n in {sum(re.sub(r"[ 0-9]+$", "", o["name"]) == re.sub(r"[ 0-9]+$", "", n["name"]) for o in s["new"]) for n in s["new"]}}  # three balloons one by one
+    found += [f"the number {n} is missing" for n in dict.fromkeys(re.findall(r"(?<![\w:.])\d+(?:\.\d+)?(?!:)\b", prompt)) if n not in numbers | copies and not re.search(rf"\b{n}[- ]year", prompt)]
+    looks = " ".join(filter(None, [shown, *(find(n["draw"]) or "" for s in steps for n in s["new"])]))
+    found += [f"nothing is {c}" for c in dict.fromkeys(re.findall(r"[a-z]+", prompt.lower())) if c in COLOURS and not re.search(rf"\b{c}", looks)]
+    found += [f'the words "{words}" are missing' for m in _QUOTED.finditer(prompt) if (words := (m[1] or m[2]).strip()) and words.lower() not in said]
+    if not any(s["chart"] for s in steps) and len({n["name"] for s in steps for n in s["new"]}) < 2:
+        found.append("there is only one thing to see")
+    if not any(s["chart"] for s in steps) and not any(h["does"] in ("moves", "flows", "turns", "grows", "shrinks", "leaves", "connects", "points", "spins") for s in steps for h in s["happens"]):
+        found.append("nothing moves")
+    kinds = {s["chart"]["kind"] for s in _with_charts(steps, board.title) if s["chart"]}
+    found += [f"there is no {name}" for name, words, kind in (("timeline", r"time ?line", "timeline"), ("bar chart", r"bar (chart|graph)", "bars"), ("pie chart", r"pie (chart|graph)", "pie")) if re.search(rf"\b{words}\b", prompt, re.I) and kind not in kinds]
+    return found
 
 
 def read_drawing(reply: str, name: str) -> str:

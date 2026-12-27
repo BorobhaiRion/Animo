@@ -485,7 +485,7 @@
   }
  },
  {
-  "like": "why faster slower heavier lighter float sink fall compare difference better than metal wood stone material touch push weight pressure hard soft",
+  "like": "why than ice water density faster slower heavier lighter float sink fall compare difference better than metal wood stone material touch push weight pressure hard soft",
   "question": "Why does a stone sink while a wooden log floats? (16:9 video, about 20 seconds)",
   "answer": {
    "facts": [
@@ -1206,6 +1206,2542 @@
        "does": "glows"
       }
      ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "chart bar bars graph diagram compare statistic result data week month monday tuesday wednesday thursday friday saturday sunday highlight most least vote survey sales",
+  "question": "Make a chart of my steps: Friday 4000, Saturday 9000, Sunday 6000. Highlight Saturday. (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Friday has 4000 steps, Saturday 9000 and Sunday 6000.",
+    "Saturday has the most steps."
+   ],
+   "picture": "One bar chart that stays the whole time.",
+   "title": "My steps",
+   "steps": [
+    {
+     "new": [],
+     "chart": {
+      "kind": "bars",
+      "labels": [
+       "Friday",
+       "Saturday",
+       "Sunday"
+      ],
+      "values": [
+       4000,
+       9000,
+       6000
+      ]
+     },
+     "say": "On Friday I walked 4000 steps, on Saturday 9000 and on Sunday 6000."
+    },
+    {
+     "new": [],
+     "say": "Saturday has the most steps."
+    },
+    {
+     "new": [],
+     "say": "On Saturday I walked more than twice as far as on Friday."
+    }
+   ]
+  }
+ },
+ {
+  "like": "timeline time line history year founded opened built event milestone school company club town",
+  "question": "Timeline of our club: 1998 founded, 2007 first cup, 2019 new stadium. (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "The club was founded in 1998.",
+    "It won its first cup in 2007.",
+    "The new stadium opened in 2019."
+   ],
+   "picture": "One timeline that grows with every year.",
+   "title": "The story of our club",
+   "steps": [
+    {
+     "new": [],
+     "chart": {
+      "kind": "timeline",
+      "events": [
+       {
+        "when": "1998",
+        "what": "Club founded"
+       }
+      ]
+     },
+     "say": "Our club was founded in 1998."
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "timeline",
+      "events": [
+       {
+        "when": "1998",
+        "what": "Club founded"
+       },
+       {
+        "when": "2007",
+        "what": "First cup"
+       }
+      ]
+     },
+     "say": "In 2007 it won its first cup."
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "timeline",
+      "events": [
+       {
+        "when": "1998",
+        "what": "Club founded"
+       },
+       {
+        "when": "2007",
+        "what": "First cup"
+       },
+       {
+        "when": "2019",
+        "what": "New stadium"
+       }
+      ]
+     },
+     "say": "In 2019 the new stadium opened."
+    }
+   ]
+  }
+ },
+ {
+  "like": "show animate story scene run walk fly jump rise fall drive sail boy girl child dog cat bird balloon ball sad happy left right middle watch meet finish end word sky night morning little small",
+  "question": "Show a dog on the left that runs to a ball on the right. End with the words Good dog. (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "The dog stands on the left and the ball lies on the right.",
+    "The dog runs to the ball."
+   ],
+   "picture": "A dog on the left, a ball on the right, nothing else. The dog really moves.",
+   "title": "The dog and the ball",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "dog",
+       "draw": "dog",
+       "at": "left",
+       "size": "large"
+      },
+      {
+       "name": "ball",
+       "draw": "red ball",
+       "at": "right",
+       "size": "small"
+      }
+     ],
+     "say": "A dog sees a red ball.",
+     "happens": [
+      {
+       "who": "ball",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "It runs to the ball as fast as it can.",
+     "happens": [
+      {
+       "who": "dog",
+       "does": "moves",
+       "to": "next to ball"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "It is happy and jumps up and down.",
+     "happens": [
+      {
+       "who": "dog",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "words",
+       "draw": "text",
+       "at": "top",
+       "size": "large",
+       "words": "Good dog"
+      }
+     ],
+     "say": "What a good dog!",
+     "happens": [
+      {
+       "who": "words",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "draw shape circle triangle square rectangle hexagon star line colour color turn move blue red green yellow above below next top geometry",
+  "question": "Draw a circle next to a triangle. Turn the circle red and move it above the triangle. (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "A circle and a triangle stand next to each other.",
+    "The circle becomes red and moves above the triangle."
+   ],
+   "picture": "Two shapes in the middle. Only the circle changes.",
+   "title": "Circle and triangle",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "triangle",
+       "draw": "yellow triangle",
+       "at": "middle",
+       "size": "large"
+      },
+      {
+       "name": "circle",
+       "draw": "blue circle",
+       "at": "right of triangle",
+       "size": "medium"
+      }
+     ],
+     "say": "Here is a triangle with a circle next to it.",
+     "happens": [
+      {
+       "who": "circle",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The circle turns red.",
+     "happens": [
+      {
+       "who": "circle",
+       "does": "turns",
+       "to": "red"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "Now the red circle moves above the triangle.",
+     "happens": [
+      {
+       "who": "circle",
+       "does": "moves",
+       "to": "above triangle"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "times multiply multiplication table product row column number 1 2 3 4 5 6 7 8 9",
+  "question": "What is 4 times 3? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "4 times 3 means 4 rows with 3 in each row.",
+    "3 + 3 + 3 + 3 = 12."
+   ],
+   "picture": "One grid with 4 rows of 3, so people can count, then the calculation.",
+   "title": "4 times 3",
+   "steps": [
+    {
+     "new": [],
+     "chart": {
+      "kind": "grid",
+      "rows": 4,
+      "columns": 3
+     },
+     "say": "4 times 3 means 4 rows with 3 in each row."
+    },
+    {
+     "new": [],
+     "say": "Count the rows: 3, 6, 9, 12."
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "formula",
+      "latex": "4 \\times 3 = 12"
+     },
+     "say": "So 4 times 3 is 12."
+    }
+   ]
+  }
+ },
+ {
+  "like": "discount percent off sale price reduce cheaper save tax interest cost pay euro dollar",
+  "question": "A book costs 20 euros and is 10 percent off. What do I pay? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "10 percent of 20 euros is 2 euros.",
+    "20 minus 2 is 18, so you pay 18 euros."
+   ],
+   "picture": "The book with its price, then one calculation at a time, then the book with the new price.",
+   "title": "The new price",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "book",
+       "draw": "blue book",
+       "at": "middle",
+       "size": "large",
+       "words": "20 euros"
+      }
+     ],
+     "say": "The book costs 20 euros.",
+     "happens": [
+      {
+       "who": "book",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "formula",
+      "latex": "20 \\times 10 \\div 100 = 2"
+     },
+     "say": "10 percent of 20 is 2, so you save 2 euros."
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "formula",
+      "latex": "20 - 2 = 18"
+     },
+     "say": "20 minus 2 is 18."
+    },
+    {
+     "new": [
+      {
+       "name": "new price",
+       "draw": "blue book",
+       "at": "middle",
+       "size": "large",
+       "words": "18 euros"
+      }
+     ],
+     "say": "You pay 18 euros.",
+     "happens": [
+      {
+       "who": "new price",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "keep warm hot cold heat insulation escape thermos blanket coat house wall fridge refrigerator ice melt temperature",
+  "question": "Why does a coat keep me warm? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Your body gives off heat.",
+    "Without a coat the heat escapes into the cold air.",
+    "A coat holds the heat close to you."
+   ],
+   "picture": "You on the left, the cold on the right. Heat goes out as red dots. Then the coat comes in between and stops it.",
+   "title": "How a coat keeps you warm",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "you",
+       "draw": "person",
+       "at": "left",
+       "size": "large",
+       "words": "You"
+      },
+      {
+       "name": "cold",
+       "draw": "snowflake",
+       "at": "right",
+       "size": "large",
+       "words": "Cold air"
+      }
+     ],
+     "say": "Your body always gives off heat.",
+     "happens": [
+      {
+       "who": "you",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "Without a coat, the heat escapes into the cold air.",
+     "happens": [
+      {
+       "who": "you",
+       "does": "flows",
+       "to": "cold",
+       "with": "red dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "coat",
+       "draw": "coat",
+       "at": "between you and cold",
+       "size": "large",
+       "words": "Coat"
+      }
+     ],
+     "say": "A coat comes between you and the cold.",
+     "happens": [
+      {
+       "who": "coat",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The heat stops at the coat, so you stay warm.",
+     "happens": [
+      {
+       "who": "you",
+       "does": "flows",
+       "to": "coat",
+       "with": "red dots"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "day night earth spin rotate sun shine dark evening sunrise sunset planet turn season",
+  "question": "Why do we have day and night? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "The Earth spins once in 24 hours.",
+    "The side that faces the Sun has day."
+   ],
+   "picture": "The Sun on the left shines on the Earth on the right. The Earth spins.",
+   "title": "Day and night",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "sun",
+       "draw": "sun",
+       "at": "left",
+       "size": "large",
+       "words": "Sun"
+      },
+      {
+       "name": "earth",
+       "draw": "earth",
+       "at": "right",
+       "size": "large",
+       "words": "Earth"
+      }
+     ],
+     "say": "The Sun shines on one side of the Earth.",
+     "happens": [
+      {
+       "who": "sun",
+       "does": "flows",
+       "to": "earth",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The Earth spins once every 24 hours.",
+     "happens": [
+      {
+       "who": "earth",
+       "does": "spins"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The side that faces the Sun has day, the other side has night.",
+     "happens": [
+      {
+       "who": "sun",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "salt salty sea ocean river rock mineral wash evaporate",
+  "question": "Why is the sea salty? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Rain washes a little salt out of the rocks.",
+    "Rivers carry it into the sea. The water evaporates, but the salt stays."
+   ],
+   "picture": "A mountain on the left, the sea on the right. Salt travels down once, water goes up.",
+   "title": "Why the sea is salty",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "mountain",
+       "draw": "mountain",
+       "at": "left",
+       "size": "large",
+       "words": "Rocks"
+      },
+      {
+       "name": "rain",
+       "draw": "rain cloud",
+       "at": "above mountain",
+       "size": "medium"
+      }
+     ],
+     "say": "Rain washes a little salt out of the rocks.",
+     "happens": [
+      {
+       "who": "rain",
+       "does": "flows",
+       "to": "mountain",
+       "with": "blue dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "sea",
+       "draw": "sea",
+       "at": "right",
+       "size": "large",
+       "words": "Sea"
+      }
+     ],
+     "say": "Rivers carry the salt into the sea.",
+     "happens": [
+      {
+       "who": "mountain",
+       "does": "flows",
+       "to": "sea",
+       "with": "white dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "sun",
+       "draw": "sun",
+       "at": "top right",
+       "size": "medium"
+      }
+     ],
+     "say": "The Sun makes water rise, but the salt stays behind.",
+     "happens": [
+      {
+       "who": "sea",
+       "does": "flows",
+       "to": "sun",
+       "with": "blue dots"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "soap wash clean dirt oil grease hands dish germ bacteria",
+  "question": "How does soap clean my hands? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Dirt sticks to oil on the skin, and water alone does not take it away.",
+    "Soap holds on to oil and to water, so both go away together."
+   ],
+   "picture": "A hand with dirt in the middle. First only water, then soap, then the dirt leaves.",
+   "title": "How soap cleans",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "hand",
+       "draw": "hand",
+       "at": "middle",
+       "size": "large",
+       "words": "Hand"
+      },
+      {
+       "name": "dirt",
+       "draw": "brown dots",
+       "at": "inside hand",
+       "size": "small",
+       "count": 6
+      }
+     ],
+     "say": "Oily dirt sticks to your hand.",
+     "happens": [
+      {
+       "who": "dirt",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "water",
+       "draw": "water drop",
+       "at": "left",
+       "size": "medium"
+      }
+     ],
+     "say": "Water alone runs off, because oil and water do not mix.",
+     "happens": [
+      {
+       "who": "water",
+       "does": "flows",
+       "to": "hand",
+       "with": "blue dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "soap",
+       "draw": "soap",
+       "at": "right",
+       "size": "medium",
+       "words": "Soap"
+      }
+     ],
+     "say": "Soap holds on to the oil and to the water.",
+     "happens": [
+      {
+       "who": "soap",
+       "does": "flows",
+       "to": "dirt",
+       "with": "bubble"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "So the water can wash the dirt away.",
+     "happens": [
+      {
+       "who": "dirt",
+       "does": "leaves"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "sleep tired night dream rest brain memory bed",
+  "question": "Why do we need sleep? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "During the day the brain gets tired.",
+    "In sleep it sorts memories and the body repairs itself."
+   ],
+   "picture": "A brain in the middle. By day it gets full, at night it sorts, in the morning it shines.",
+   "title": "Why we sleep",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "brain",
+       "draw": "brain",
+       "at": "middle",
+       "size": "large",
+       "words": "Brain"
+      },
+      {
+       "name": "book",
+       "draw": "book",
+       "at": "left",
+       "size": "medium"
+      }
+     ],
+     "say": "All day long, your brain collects new things.",
+     "happens": [
+      {
+       "who": "book",
+       "does": "flows",
+       "to": "brain",
+       "with": "blue dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "moon",
+       "draw": "moon",
+       "at": "top right",
+       "size": "medium"
+      }
+     ],
+     "say": "At night it sorts them, and your body repairs itself.",
+     "happens": [
+      {
+       "who": "book",
+       "does": "leaves"
+      },
+      {
+       "who": "brain",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "sun",
+       "draw": "sun",
+       "at": "top left",
+       "size": "medium"
+      }
+     ],
+     "say": "In the morning there is room for something new.",
+     "happens": [
+      {
+       "who": "moon",
+       "does": "leaves"
+      },
+      {
+       "who": "brain",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "internet website web page server computer browser online click search google app data",
+  "question": "How does a website get to my computer? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Your computer asks a server for the page.",
+    "The server sends the page back in small packets."
+   ],
+   "picture": "Your computer on the left, a server on the right. A question travels there, the page travels back.",
+   "title": "A website on its way",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "computer",
+       "draw": "laptop",
+       "at": "left",
+       "size": "large",
+       "words": "Your computer"
+      },
+      {
+       "name": "server",
+       "draw": "server",
+       "at": "right",
+       "size": "large",
+       "words": "Server"
+      }
+     ],
+     "say": "You click a link, and your computer asks for the page.",
+     "happens": [
+      {
+       "who": "computer",
+       "does": "flows",
+       "to": "server",
+       "with": "blue dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The server finds the page and cuts it into small packets.",
+     "happens": [
+      {
+       "who": "server",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The packets travel back, and your computer puts them together.",
+     "happens": [
+      {
+       "who": "server",
+       "does": "flows",
+       "to": "computer",
+       "with": "green dots"
+      },
+      {
+       "who": "computer",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "plant photosynthesis leaf green sunlight sugar oxygen carbon grow food tree",
+  "question": "How does a plant make its food? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "A leaf takes in light, water and carbon dioxide.",
+    "It makes sugar and gives off oxygen."
+   ],
+   "picture": "A leaf in the middle. Three things go in from the left and above, two come out on the right.",
+   "title": "The kitchen in the leaf",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "leaf",
+       "draw": "leaf",
+       "at": "middle",
+       "size": "large",
+       "words": "Leaf"
+      },
+      {
+       "name": "sun",
+       "draw": "sun",
+       "at": "top left",
+       "size": "medium"
+      }
+     ],
+     "say": "A leaf catches light from the Sun.",
+     "happens": [
+      {
+       "who": "sun",
+       "does": "flows",
+       "to": "leaf",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "water",
+       "draw": "water drop",
+       "at": "bottom left",
+       "size": "medium",
+       "words": "Water"
+      },
+      {
+       "name": "gas",
+       "draw": "carbon dioxide",
+       "at": "left",
+       "size": "medium",
+       "words": "Carbon dioxide"
+      }
+     ],
+     "say": "It also takes in water and carbon dioxide from the air.",
+     "happens": [
+      {
+       "who": "water",
+       "does": "flows",
+       "to": "leaf",
+       "with": "blue dots"
+      },
+      {
+       "who": "gas",
+       "does": "flows",
+       "to": "leaf",
+       "with": "grey dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "sugar",
+       "draw": "sugar",
+       "at": "right",
+       "size": "medium",
+       "words": "Sugar"
+      }
+     ],
+     "say": "From these, the leaf makes sugar, its food.",
+     "happens": [
+      {
+       "who": "leaf",
+       "does": "points",
+       "to": "sugar"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "oxygen",
+       "draw": "oxygen",
+       "at": "top right",
+       "size": "medium",
+       "words": "Oxygen"
+      }
+     ],
+     "say": "Oxygen is left over, and we breathe it.",
+     "happens": [
+      {
+       "who": "leaf",
+       "does": "flows",
+       "to": "oxygen",
+       "with": "white dots"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "camera photo picture lens light sensor image phone film",
+  "question": "How does a camera take a picture? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Light from a thing goes through the lens.",
+    "The sensor turns the light into a picture."
+   ],
+   "picture": "A flower, a camera and a picture from left to right. Light travels along.",
+   "title": "How a camera works",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "flower",
+       "draw": "flower",
+       "at": "left",
+       "size": "large",
+       "words": "Flower"
+      },
+      {
+       "name": "camera",
+       "draw": "camera",
+       "at": "middle",
+       "size": "large",
+       "words": "Camera"
+      }
+     ],
+     "say": "Light bounces off the flower and goes to the camera.",
+     "happens": [
+      {
+       "who": "flower",
+       "does": "flows",
+       "to": "camera",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The lens collects the light on a small sensor.",
+     "happens": [
+      {
+       "who": "camera",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "photo",
+       "draw": "framed picture",
+       "at": "right",
+       "size": "large",
+       "words": "Picture"
+      }
+     ],
+     "say": "The sensor turns the light into a picture.",
+     "happens": [
+      {
+       "who": "camera",
+       "does": "points",
+       "to": "photo"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "gravity fall down apple earth weight pull newton heavy drop",
+  "question": "Why does an apple fall down? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "The Earth pulls everything towards its middle.",
+    "This pull is called gravity."
+   ],
+   "picture": "An apple high above the ground. It falls once, and the pull is an arrow.",
+   "title": "Why things fall",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "apple",
+       "draw": "red apple",
+       "at": "top",
+       "size": "medium"
+      },
+      {
+       "name": "ground",
+       "draw": "ground",
+       "at": "bottom",
+       "size": "large"
+      }
+     ],
+     "say": "An apple hangs high above the ground.",
+     "happens": [
+      {
+       "who": "apple",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The Earth pulls it down. This pull is gravity.",
+     "happens": [
+      {
+       "who": "apple",
+       "does": "points",
+       "to": "ground"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "When the stem breaks, the apple falls.",
+     "happens": [
+      {
+       "who": "apple",
+       "does": "moves",
+       "to": "on ground"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "ice melt freeze water liquid solid snow cold warm steam boil gas state heat",
+  "question": "Why does ice melt? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "In ice, the tiny parts of water hold each other tightly.",
+    "Heat makes them move until they let go."
+   ],
+   "picture": "An ice cube in the middle. Heat comes from the Sun, and the cube becomes a puddle.",
+   "title": "From ice to water",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "ice",
+       "draw": "ice cube",
+       "at": "middle",
+       "size": "large",
+       "words": "Ice"
+      }
+     ],
+     "say": "In ice, the tiny parts of water hold on tightly.",
+     "happens": [
+      {
+       "who": "ice",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "sun",
+       "draw": "sun",
+       "at": "top left",
+       "size": "large"
+      }
+     ],
+     "say": "The Sun warms them, and they start to shake.",
+     "happens": [
+      {
+       "who": "sun",
+       "does": "flows",
+       "to": "ice",
+       "with": "red dots"
+      },
+      {
+       "who": "ice",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "They let go of each other, and the ice becomes water.",
+     "happens": [
+      {
+       "who": "ice",
+       "does": "turns",
+       "to": "puddle"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "inflation price expensive cheaper money shop bread buy rise economy value",
+  "question": "What is inflation? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Inflation means that prices rise.",
+    "Then the same money buys less."
+   ],
+   "picture": "One coin stack and bread. Last year it buys three breads, this year only two.",
+   "title": "Inflation",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "money",
+       "draw": "coin",
+       "at": "left",
+       "size": "large",
+       "words": "6 euros"
+      },
+      {
+       "name": "bread",
+       "draw": "bread",
+       "at": "right",
+       "size": "large",
+       "words": "Last year",
+       "count": 3
+      }
+     ],
+     "say": "Last year, 6 euros bought three loaves of bread.",
+     "happens": [
+      {
+       "who": "money",
+       "does": "flows",
+       "to": "bread",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "Then the prices rise.",
+     "happens": [
+      {
+       "who": "bread",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "fewer",
+       "draw": "bread",
+       "at": "right",
+       "size": "large",
+       "words": "This year",
+       "count": 2
+      }
+     ],
+     "say": "This year, the same 6 euros buy only two.",
+     "happens": [
+      {
+       "who": "bread",
+       "does": "leaves"
+      },
+      {
+       "who": "money",
+       "does": "flows",
+       "to": "fewer",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "When prices rise like this, we call it inflation.",
+     "happens": [
+      {
+       "who": "fewer",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "bird migrate winter south travel animal summer warm cold journey season swallow",
+  "question": "Why do some birds fly south in winter? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "In winter there is little food in the cold north.",
+    "In the warm south, the birds find enough."
+   ],
+   "picture": "The cold north on the left, the warm south on the right. The bird flies across.",
+   "title": "The long journey",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "snow",
+       "draw": "snowflake",
+       "at": "left",
+       "size": "large",
+       "words": "North"
+      },
+      {
+       "name": "bird",
+       "draw": "bird",
+       "at": "below snow",
+       "size": "medium"
+      }
+     ],
+     "say": "In winter, the north is cold and has little food.",
+     "happens": [
+      {
+       "who": "bird",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "sun",
+       "draw": "sun",
+       "at": "right",
+       "size": "large",
+       "words": "South"
+      }
+     ],
+     "say": "So the bird flies thousands of kilometres.",
+     "happens": [
+      {
+       "who": "bird",
+       "does": "moves",
+       "to": "below sun"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "bug",
+       "draw": "bug",
+       "at": "right of bird",
+       "size": "small"
+      }
+     ],
+     "say": "In the warm south, it finds enough insects to eat.",
+     "happens": [
+      {
+       "who": "bird",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "paper made make factory wood tree material product produce how made",
+  "question": "How is paper made? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Wood is cut into small chips and cooked into a soft pulp.",
+    "The pulp is pressed flat and dried."
+   ],
+   "picture": "One thing in the middle that changes: tree, wood, pulp, paper.",
+   "title": "From tree to paper",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "tree",
+       "draw": "tree",
+       "at": "left",
+       "size": "large",
+       "words": "Tree"
+      }
+     ],
+     "say": "Paper begins as a tree.",
+     "happens": [
+      {
+       "who": "tree",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "pot",
+       "draw": "pot of food",
+       "at": "middle",
+       "size": "large",
+       "words": "Pulp"
+      }
+     ],
+     "say": "The wood is cut into chips and cooked to a soft pulp.",
+     "happens": [
+      {
+       "who": "tree",
+       "does": "flows",
+       "to": "pot",
+       "with": "brown dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "paper",
+       "draw": "page facing up",
+       "at": "right",
+       "size": "large",
+       "words": "Paper"
+      }
+     ],
+     "say": "The pulp is pressed flat, and the water runs out.",
+     "happens": [
+      {
+       "who": "pot",
+       "does": "points",
+       "to": "paper"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "When it is dry, it is paper.",
+     "happens": [
+      {
+       "who": "paper",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "volcano erupt lava magma mountain fire earthquake eruption ash",
+  "question": "How does a volcano erupt? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Deep below, hot melted rock called magma collects.",
+    "Gas in it pushes it up and out."
+   ],
+   "picture": "A volcano cut open. The pressure rises from below, then lava comes out at the top.",
+   "title": "Inside a volcano",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "volcano",
+       "draw": "volcano cut open",
+       "at": "middle",
+       "size": "huge",
+       "words": "Volcano"
+      }
+     ],
+     "say": "Deep below a volcano, hot melted rock collects.",
+     "happens": [
+      {
+       "who": "volcano",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "Gas in the magma pushes harder and harder.",
+     "happens": [
+      {
+       "who": "volcano",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "ash",
+       "draw": "cloud",
+       "at": "top",
+       "size": "large",
+       "words": "Ash"
+      }
+     ],
+     "say": "Then the lava shoots out, with a cloud of ash.",
+     "happens": [
+      {
+       "who": "volcano",
+       "does": "flows",
+       "to": "ash",
+       "with": "red dots"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "recycle recycling waste plastic bottle rubbish trash glass garbage reuse",
+  "question": "How is a plastic bottle recycled? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Bottles are collected, washed and cut into small flakes.",
+    "The flakes are melted and become something new."
+   ],
+   "picture": "A chain from left to right: bottle, flakes, new shirt.",
+   "title": "A bottle comes back",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "bottle",
+       "draw": "plastic bottle",
+       "at": "left",
+       "size": "large",
+       "words": "Bottle"
+      }
+     ],
+     "say": "You put an empty bottle into the recycling bin.",
+     "happens": [
+      {
+       "who": "bottle",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "flakes",
+       "draw": "plastic chips",
+       "at": "middle",
+       "size": "large",
+       "words": "Flakes"
+      }
+     ],
+     "say": "A machine washes it and cuts it into flakes.",
+     "happens": [
+      {
+       "who": "bottle",
+       "does": "flows",
+       "to": "flakes",
+       "with": "blue dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "shirt",
+       "draw": "shirt",
+       "at": "right",
+       "size": "large",
+       "words": "New shirt"
+      }
+     ],
+     "say": "The flakes are melted and become something new, like a shirt.",
+     "happens": [
+      {
+       "who": "flakes",
+       "does": "flows",
+       "to": "shirt",
+       "with": "blue dots"
+      },
+      {
+       "who": "shirt",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "plane airplane fly wing lift air engine pilot flight wind",
+  "question": "How does an airplane stay in the air? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "The engines push the airplane forward.",
+    "The wings push air down, so the air pushes the wings up."
+   ],
+   "picture": "A wing in the middle. Air streams past, an arrow shows the push upwards.",
+   "title": "How airplanes fly",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "plane",
+       "draw": "airplane",
+       "at": "left",
+       "size": "large"
+      }
+     ],
+     "say": "The engines push the airplane forward, fast.",
+     "happens": [
+      {
+       "who": "plane",
+       "does": "moves",
+       "to": "right"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "wing",
+       "draw": "wing of a plane",
+       "at": "middle",
+       "size": "large",
+       "words": "Wing"
+      },
+      {
+       "name": "wind",
+       "draw": "wind",
+       "at": "left",
+       "size": "medium",
+       "words": "Air"
+      }
+     ],
+     "say": "Air streams along the wing, and the wing pushes it down.",
+     "happens": [
+      {
+       "who": "plane",
+       "does": "leaves"
+      },
+      {
+       "who": "wind",
+       "does": "flows",
+       "to": "wing",
+       "with": "blue dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "lift",
+       "draw": "green arrow up",
+       "at": "above wing",
+       "size": "large",
+       "words": "Lift"
+      }
+     ],
+     "say": "So the air pushes the wing up. That is lift.",
+     "happens": [
+      {
+       "who": "lift",
+       "does": "moves",
+       "to": "top"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "pie share whole part hours spend time divide budget portion day school free",
+  "question": "How do I spend my day: 8 hours sleep, 7 hours school, 9 hours free time? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "8 plus 7 plus 9 is 24 hours."
+   ],
+   "picture": "One pie chart for the 24 hours of a day.",
+   "title": "My 24 hours",
+   "steps": [
+    {
+     "new": [],
+     "chart": {
+      "kind": "pie",
+      "labels": [
+       "Sleep",
+       "School",
+       "Free time"
+      ],
+      "values": [
+       8,
+       7,
+       9
+      ]
+     },
+     "say": "A day has 24 hours, like one whole pie."
+    },
+    {
+     "new": [],
+     "say": "I sleep 8 hours, that is one third of the day."
+    },
+    {
+     "new": [],
+     "say": "Free time is the largest part, with 9 hours."
+    }
+   ]
+  }
+ },
+ {
+  "like": "fly tree house rain bird story animal while weather home nest wind",
+  "question": "A bird flies from a tree to a house while it rains. No people. (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "The bird starts at the tree and lands on the house."
+   ],
+   "picture": "A tree on the left, a house on the right, rain above. The bird really flies across.",
+   "title": "The bird in the rain",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "tree",
+       "draw": "tree",
+       "at": "left",
+       "size": "large"
+      },
+      {
+       "name": "house",
+       "draw": "house",
+       "at": "right",
+       "size": "large"
+      },
+      {
+       "name": "bird",
+       "draw": "bird",
+       "at": "above tree",
+       "size": "medium"
+      }
+     ],
+     "say": "A bird sits in a tree.",
+     "happens": [
+      {
+       "who": "bird",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "cloud",
+       "draw": "rain cloud",
+       "at": "top",
+       "size": "large"
+      }
+     ],
+     "say": "It starts to rain.",
+     "happens": [
+      {
+       "who": "cloud",
+       "does": "flows",
+       "to": "bottom",
+       "with": "blue dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "The bird flies to the house and is safe.",
+     "happens": [
+      {
+       "who": "bird",
+       "does": "moves",
+       "to": "above house"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "share equally divide children friends fair each apples sweets half",
+  "question": "Two children share 6 apples fairly. How many does each get? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "6 divided by 2 is 3."
+   ],
+   "picture": "Six apples in the middle, a child on each side. The apples go to both.",
+   "title": "Sharing 6 apples",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "anna",
+       "draw": "girl",
+       "at": "left",
+       "size": "large"
+      },
+      {
+       "name": "apples",
+       "draw": "red apple",
+       "at": "middle",
+       "size": "large",
+       "words": "6 apples",
+       "count": 6
+      },
+      {
+       "name": "ben",
+       "draw": "boy",
+       "at": "right",
+       "size": "large"
+      }
+     ],
+     "say": "There are 6 apples and two children.",
+     "happens": [
+      {
+       "who": "apples",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "Each child takes one after the other.",
+     "happens": [
+      {
+       "who": "apples",
+       "does": "flows",
+       "to": "anna",
+       "with": "red apple"
+      },
+      {
+       "who": "apples",
+       "does": "flows",
+       "to": "ben",
+       "with": "red apple"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "formula",
+      "latex": "6 \\div 2 = 3"
+     },
+     "say": "6 divided by 2 is 3, so each gets 3 apples."
+    }
+   ]
+  }
+ },
+ {
+  "like": "percentage percent of what hundred part number calculate",
+  "question": "What is 20 percent of 50? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Percent means out of 100.",
+    "50 times 20 divided by 100 is 10."
+   ],
+   "picture": "One calculation at a time, large in the middle.",
+   "title": "20 percent of 50",
+   "steps": [
+    {
+     "new": [],
+     "chart": {
+      "kind": "formula",
+      "latex": "20\\% = \\frac{20}{100}"
+     },
+     "say": "Percent means out of 100, so 20 percent is 20 out of 100."
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "formula",
+      "latex": "50 \\times 20 \\div 100 = 10"
+     },
+     "say": "Multiply 50 by 20 and divide by 100."
+    },
+    {
+     "new": [],
+     "say": "So 20 percent of 50 is 10."
+    }
+   ]
+  }
+ },
+ {
+  "like": "speed far distance hour hours kilometres km travel drive car train fast arrive",
+  "question": "How far does a car get in 3 hours at 60 kilometres per hour? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "In one hour the car drives 60 kilometres.",
+    "3 times 60 is 180."
+   ],
+   "picture": "A car on a road that really drives, then one calculation.",
+   "title": "180 kilometres",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "road",
+       "draw": "road",
+       "at": "bottom",
+       "size": "large"
+      },
+      {
+       "name": "car",
+       "draw": "red car",
+       "at": "on road",
+       "size": "large",
+       "words": "60 km per hour"
+      }
+     ],
+     "say": "The car drives 60 kilometres every hour.",
+     "happens": [
+      {
+       "who": "car",
+       "does": "moves",
+       "to": "right"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "formula",
+      "latex": "3 \\times 60 = 180"
+     },
+     "say": "In 3 hours it drives 3 times 60 kilometres."
+    },
+    {
+     "new": [],
+     "say": "So the car gets 180 kilometres far."
+    }
+   ]
+  }
+ },
+ {
+  "like": "equation solve x unknown algebra equal balance plus minus both sides",
+  "question": "Solve x + 3 = 7. (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Take 3 away from both sides.",
+    "x is 4."
+   ],
+   "picture": "One equation at a time, large in the middle.",
+   "title": "Finding x",
+   "steps": [
+    {
+     "new": [],
+     "chart": {
+      "kind": "formula",
+      "latex": "x + 3 = 7"
+     },
+     "say": "Some number plus 3 is 7."
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "formula",
+      "latex": "x + 3 - 3 = 7 - 3"
+     },
+     "say": "Take 3 away from both sides, so it stays equal."
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "formula",
+      "latex": "x = 4"
+     },
+     "say": "So x is 4."
+    }
+   ]
+  }
+ },
+ {
+  "like": "temperature graph line curve change rise fall over time weather degrees grows population",
+  "question": "Show how the temperature changes during a summer day. (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "At 6 it is 14 degrees, at 14 o'clock 28 degrees, at 22 o'clock 18 degrees."
+   ],
+   "picture": "One line graph that stays while the text explains it.",
+   "title": "A summer day",
+   "steps": [
+    {
+     "new": [],
+     "chart": {
+      "kind": "line",
+      "points": [
+       [
+        6,
+        14
+       ],
+       [
+        10,
+        22
+       ],
+       [
+        14,
+        28
+       ],
+       [
+        18,
+        25
+       ],
+       [
+        22,
+        18
+       ]
+      ],
+      "x": "Hour",
+      "y": "Degrees"
+     },
+     "say": "In the early morning it is cool, only 14 degrees."
+    },
+    {
+     "new": [],
+     "say": "It gets warmer until 14 o'clock, with 28 degrees."
+    },
+    {
+     "new": [],
+     "say": "In the evening it cools down to 18 degrees again."
+    }
+   ]
+  }
+ },
+ {
+  "like": "teeth brush tooth sugar dentist decay bacteria clean mouth sweets",
+  "question": "Why should I brush my teeth? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Bacteria in the mouth eat sugar and make acid.",
+    "The acid makes holes in the teeth. Brushing takes the bacteria away."
+   ],
+   "picture": "A tooth in the middle. Bacteria come with sugar, the brush sends them away.",
+   "title": "Clean teeth",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "tooth",
+       "draw": "tooth",
+       "at": "middle",
+       "size": "large",
+       "words": "Tooth"
+      },
+      {
+       "name": "candy",
+       "draw": "candy",
+       "at": "left",
+       "size": "medium",
+       "words": "Sugar"
+      }
+     ],
+     "say": "When you eat sweets, sugar stays on your teeth.",
+     "happens": [
+      {
+       "who": "candy",
+       "does": "flows",
+       "to": "tooth",
+       "with": "white dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "bacteria",
+       "draw": "bacteria",
+       "at": "above tooth",
+       "size": "medium",
+       "words": "Bacteria"
+      }
+     ],
+     "say": "Bacteria eat the sugar and make acid that hurts the tooth.",
+     "happens": [
+      {
+       "who": "bacteria",
+       "does": "flows",
+       "to": "tooth",
+       "with": "green dots"
+      },
+      {
+       "who": "tooth",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "brush",
+       "draw": "toothbrush",
+       "at": "right",
+       "size": "large"
+      }
+     ],
+     "say": "Brushing takes the sugar and the bacteria away.",
+     "happens": [
+      {
+       "who": "brush",
+       "does": "moves",
+       "to": "next to tooth"
+      },
+      {
+       "who": "bacteria",
+       "does": "leaves"
+      },
+      {
+       "who": "candy",
+       "does": "leaves"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "heart beat faster run sport pulse blood muscle exercise pump oxygen",
+  "question": "Why does my heart beat faster when I run? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Muscles that work need more oxygen.",
+    "Blood brings the oxygen, so the heart pumps faster."
+   ],
+   "picture": "The heart on the left, a muscle on the right. Blood travels faster and faster.",
+   "title": "A fast heart",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "muscle",
+       "draw": "muscle",
+       "at": "right",
+       "size": "large",
+       "words": "Muscle"
+      }
+     ],
+     "say": "When you run, your muscles need more oxygen.",
+     "happens": [
+      {
+       "who": "muscle",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "heart",
+       "draw": "human heart",
+       "at": "left",
+       "size": "large",
+       "words": "Heart"
+      }
+     ],
+     "say": "Blood brings the oxygen, and the heart pumps the blood.",
+     "happens": [
+      {
+       "who": "heart",
+       "does": "flows",
+       "to": "muscle",
+       "with": "red dots"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "More oxygen needs more blood, so your heart beats faster.",
+     "happens": [
+      {
+       "who": "heart",
+       "does": "grows"
+      },
+      {
+       "who": "heart",
+       "does": "flows",
+       "to": "muscle",
+       "with": "red dots"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "moon first astronaut space rocket land armstrong apollo mission walk",
+  "question": "How did people get to the Moon? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "In 1969 a rocket carried three people towards the Moon.",
+    "Two of them walked on it."
+   ],
+   "picture": "The Earth on the left, the Moon on the right. The rocket flies across.",
+   "title": "The first trip to the Moon",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "earth",
+       "draw": "earth",
+       "at": "left",
+       "size": "large",
+       "words": "Earth"
+      },
+      {
+       "name": "rocket",
+       "draw": "rocket",
+       "at": "right of earth",
+       "size": "medium"
+      },
+      {
+       "name": "moon",
+       "draw": "full moon",
+       "at": "right",
+       "size": "large",
+       "words": "Moon"
+      }
+     ],
+     "say": "In 1969, a huge rocket started from the Earth.",
+     "happens": [
+      {
+       "who": "rocket",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "It flew for about four days through space.",
+     "happens": [
+      {
+       "who": "rocket",
+       "does": "moves",
+       "to": "next to moon"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "astronaut",
+       "draw": "astronaut",
+       "at": "above moon",
+       "size": "medium"
+      }
+     ],
+     "say": "Then two people walked on the Moon for the first time.",
+     "happens": [
+      {
+       "who": "astronaut",
+       "does": "shakes"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "hear sound ear noise loud vibrate wave drum music listen voice",
+  "question": "How do I hear a drum? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "The drum shakes the air.",
+    "The waves reach the ear, and the brain understands them."
+   ],
+   "picture": "Drum, ear and brain from left to right. The sound travels along.",
+   "title": "From the drum to your brain",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "drum",
+       "draw": "drum",
+       "at": "left",
+       "size": "large",
+       "words": "Drum"
+      }
+     ],
+     "say": "When you hit a drum, its skin shakes the air.",
+     "happens": [
+      {
+       "who": "drum",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "ear",
+       "draw": "ear",
+       "at": "middle",
+       "size": "large",
+       "words": "Ear"
+      }
+     ],
+     "say": "The shaking travels through the air to your ear.",
+     "happens": [
+      {
+       "who": "drum",
+       "does": "flows",
+       "to": "ear",
+       "with": "blue dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "brain",
+       "draw": "brain",
+       "at": "right",
+       "size": "large",
+       "words": "Brain"
+      }
+     ],
+     "say": "Your ear sends a signal to your brain, and you hear it.",
+     "happens": [
+      {
+       "who": "ear",
+       "does": "flows",
+       "to": "brain",
+       "with": "yellow dots"
+      },
+      {
+       "who": "brain",
+       "does": "glows"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "food chain eat grass rabbit fox animal hunter predator prey nature energy wolf",
+  "question": "What is a food chain? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "Grass gets its energy from the Sun.",
+    "The rabbit eats the grass, and the fox eats the rabbit."
+   ],
+   "picture": "Sun, grass, rabbit and fox in a row. The energy travels from one to the next.",
+   "title": "A food chain",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "sun",
+       "draw": "sun",
+       "at": "top left",
+       "size": "medium"
+      },
+      {
+       "name": "grass",
+       "draw": "herb",
+       "at": "left",
+       "size": "medium",
+       "words": "Grass"
+      }
+     ],
+     "say": "Grass gets its energy from the Sun.",
+     "happens": [
+      {
+       "who": "sun",
+       "does": "flows",
+       "to": "grass",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "rabbit",
+       "draw": "rabbit",
+       "at": "middle",
+       "size": "large",
+       "words": "Rabbit"
+      }
+     ],
+     "say": "A rabbit eats the grass and gets the energy.",
+     "happens": [
+      {
+       "who": "grass",
+       "does": "flows",
+       "to": "rabbit",
+       "with": "yellow dots"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "fox",
+       "draw": "fox",
+       "at": "right",
+       "size": "large",
+       "words": "Fox"
+      }
+     ],
+     "say": "A fox eats the rabbit, and the energy moves on.",
+     "happens": [
+      {
+       "who": "rabbit",
+       "does": "flows",
+       "to": "fox",
+       "with": "yellow dots"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "password secret encrypt message lock key safe security code read private",
+  "question": "How does a secret message stay secret? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "The message is locked with a key before it is sent.",
+    "Only the friend with the right key can read it."
+   ],
+   "picture": "You, a letter and your friend. A lock closes the letter, a key opens it.",
+   "title": "A locked message",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "you",
+       "draw": "person",
+       "at": "left",
+       "size": "large",
+       "words": "You"
+      },
+      {
+       "name": "friend",
+       "draw": "woman",
+       "at": "right",
+       "size": "large",
+       "words": "Friend"
+      },
+      {
+       "name": "letter",
+       "draw": "envelope",
+       "at": "right of you",
+       "size": "medium"
+      }
+     ],
+     "say": "You want to send a secret to a friend.",
+     "happens": [
+      {
+       "who": "letter",
+       "does": "glows"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "Your phone locks the message before it leaves.",
+     "happens": [
+      {
+       "who": "letter",
+       "does": "turns",
+       "to": "lock"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "On its way, nobody can read it.",
+     "happens": [
+      {
+       "who": "letter",
+       "does": "moves",
+       "to": "left of friend"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "key",
+       "draw": "key",
+       "at": "above friend",
+       "size": "medium"
+      }
+     ],
+     "say": "Only your friend has the key that opens it.",
+     "happens": [
+      {
+       "who": "key",
+       "does": "flows",
+       "to": "letter",
+       "with": "yellow dots"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "cry tears sad onion eye emotion feel why",
+  "question": "Why do onions make me cry? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "A cut onion lets a gas out.",
+    "The gas stings the eye, and tears wash it away."
+   ],
+   "picture": "An onion on the left, an eye on the right. Gas travels there, tears come out.",
+   "title": "Onions and tears",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "onion",
+       "draw": "onion",
+       "at": "left",
+       "size": "large",
+       "words": "Onion"
+      },
+      {
+       "name": "knife",
+       "draw": "knife",
+       "at": "above onion",
+       "size": "medium"
+      }
+     ],
+     "say": "When you cut an onion, it lets out a gas.",
+     "happens": [
+      {
+       "who": "knife",
+       "does": "moves",
+       "to": "on onion"
+      }
+     ]
+    },
+    {
+     "new": [
+      {
+       "name": "eye",
+       "draw": "eye",
+       "at": "right",
+       "size": "large",
+       "words": "Your eye"
+      }
+     ],
+     "say": "The gas floats to your eye and stings.",
+     "happens": [
+      {
+       "who": "onion",
+       "does": "flows",
+       "to": "eye",
+       "with": "green dots"
+      },
+      {
+       "who": "eye",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "say": "Your eye makes tears that wash the gas away.",
+     "happens": [
+      {
+       "who": "eye",
+       "does": "flows",
+       "to": "bottom",
+       "with": "blue dots"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "like": "compare difference bigger taller larger faster versus than between which more animals height",
+  "question": "Which animal is faster: a horse, a dog or a snail? (16:9 video, about 20 seconds)",
+  "answer": {
+   "facts": [
+    "A horse runs about 70 km per hour, a dog about 45 and a snail almost 0."
+   ],
+   "picture": "First the three animals, then one bar chart.",
+   "title": "The fastest of three",
+   "steps": [
+    {
+     "new": [
+      {
+       "name": "horse",
+       "draw": "horse",
+       "at": "left",
+       "size": "large"
+      },
+      {
+       "name": "dog",
+       "draw": "dog",
+       "at": "middle",
+       "size": "large"
+      },
+      {
+       "name": "snail",
+       "draw": "snail",
+       "at": "right",
+       "size": "medium"
+      }
+     ],
+     "say": "A horse, a dog and a snail want to race.",
+     "happens": [
+      {
+       "who": "snail",
+       "does": "shakes"
+      }
+     ]
+    },
+    {
+     "new": [],
+     "chart": {
+      "kind": "bars",
+      "labels": [
+       "Horse",
+       "Dog",
+       "Snail"
+      ],
+      "values": [
+       70,
+       45,
+       0.05
+      ]
+     },
+     "say": "The horse runs 70 km per hour, the dog 45, the snail almost 0."
+    },
+    {
+     "new": [],
+     "say": "The horse is the fastest of the three."
     }
    ]
   }

@@ -11,12 +11,15 @@ export const isReady = (state: State) => state.models.some((m) => m.installed &&
 export const realMode = (state: State, mode: Mode): Mode => (state.team.ready ? mode : "fast");
 const helperOf = (state: State) => state.models.find((m) => m.id === state.team.helper)!;
 
+const MODES: Record<Mode, string> = { best: "Best of two", thorough: "Thorough", fast: "Fast" };
+
 /** How a video is made, in words that say what people get. The names of the models are in the settings. */
 export function ModeMenu({ state, mode, onChange, onMore }: { state: State; mode: Mode; onChange: (mode: Mode) => void; onMore: () => void }) {
   if (!isReady(state)) return <button type="button" className="pill quiet" onClick={onMore}><span className="words">Get the AI</span></button>;
   const now = realMode(state, mode), missing = helperOf(state);
   return (
-    <Menu name="How the video is made" label={now === "thorough" ? "Thorough" : "Fast"} className="pill quiet">
+    <Menu name="How the video is made" label={MODES[now]} className="pill quiet">
+      {state.team.ready && <Item checked={now === "best"} hint="Plans two different videos and keeps the better one. Takes about twice as long" onChoose={() => onChange("best")}>{MODES.best}</Item>}
       <Item checked={now === "thorough"} onChoose={() => (state.team.ready ? onChange("thorough") : onMore())}
         hint={state.team.ready ? "Plans the video like a small play, then checks every picture" : `Better videos. Needs one more download, ${gigabytes(missing.size - missing.have)}`}>Thorough</Item>
       <Item checked={now === "fast"} hint="Writes everything in one go, with more mistakes" onChoose={() => onChange("fast")}>Fast</Item>

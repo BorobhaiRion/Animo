@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - run: git config --global core.autocrlf false  # the same files as in the ZIP
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Pack and unpack the app like a user
         shell: cmd
         run: |
@@ -53,7 +53,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Make a draft
         env:
           GH_TOKEN: ${{ github.token }}

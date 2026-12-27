@@ -1,5 +1,5 @@
 /** The choices for a video, used in the message box, in Settings and in "Change look". */
-import { useId, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { api, gigabytes, type State } from "./api";
 
 export const RATIOS = [
@@ -37,13 +37,24 @@ export function Swatch({ style }: { style: string }) {
   );
 }
 
-/** Two to five short choices in one row. */
+/** Two to five short choices in one row. The mark slides to the one that is chosen. */
 export function Segments<T extends string | number>({ label, value, options, onChange, disabled }: {
   label: string; value: T; options: { id: T; name: ReactNode }[]; onChange: (value: T) => void; disabled?: boolean;
 }) {
-  const name = useId();
+  const name = useId(), box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const chosen = box.current!.querySelector<HTMLElement>("label:has(:checked)");
+      box.current!.style.setProperty("--x", `${chosen?.offsetLeft ?? 0}px`);
+      box.current!.style.setProperty("--w", `${chosen?.offsetWidth ?? 0}px`);
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(box.current!);
+    return () => watch.disconnect();
+  }, [value]);
   return (
-    <div className="segments" role="radiogroup" aria-label={label}>
+    <div ref={box} className="segments" role="radiogroup" aria-label={label}>
       {options.map((o) => (
         <label key={o.id}><input type="radio" name={name} checked={o.id === value} disabled={disabled} onChange={() => onChange(o.id)} /><span>{o.name}</span></label>
       ))}

@@ -92,7 +92,7 @@ def test_a_word_without_a_drawing_becomes_a_box():
 @needs_icons
 def test_boxes_get_drawings_only_if_all_have_one():
     assert all(hasattr(b, "picture") for b in loop(["Battery", "Bulb"]))
-    assert not any(hasattr(b, "picture") for b in loop(["Battery", "Resistor"]))
+    assert not any(hasattr(b, "picture") for b in loop(["Battery", "Inflation"]))
     assert [hasattr(b, "picture") for b in steps(["Mix", "Bake"], icons=["bowl", "nothing at all"])] == [True, False]
 
 

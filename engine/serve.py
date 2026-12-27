@@ -106,24 +106,25 @@ class Handler(BaseHTTPRequestHandler):
         elif match := re.fullmatch(r"/videos/(\w+)/(v\d+)", path):
             self._file(self.studio.video(match[1], match[2]))
         elif match := re.fullmatch(r"/posters/(\w+)/(v\d+)", path):
-            self._send(200, self.studio.poster(match[1], match[2]).read_bytes(), "image/jpeg", Cache_Control="no-cache")
+            self._file(self.studio.poster(match[1], match[2]), "image/jpeg")
         elif match := re.fullmatch(r"/pictures/(\w+)/(\d+)", path):
-            self._send(200, self.studio.picture(match[1], int(match[2])).read_bytes(), "image/png", Cache_Control="no-cache")
+            self._file(self.studio.picture(match[1], int(match[2])), "image/png")
         elif not path.startswith("/api/"):
             found = ((folder / path.lstrip("/")).resolve() for folder in (PAGES, FILES))
             page = next((f for f in found if f.is_file() and {PAGES.resolve(), FILES.resolve()} & set(f.parents)), PAGES / "index.html")
             if not page.exists():
                 raise UserError("The app pages are missing. Run: npm run build, in apps/desktop")
-            if page.suffix == ".mp4":
-                self._file(page)
-                return
-            self._send(200, page.read_bytes(), mimetypes.guess_type(page.name)[0] or "application/octet-stream")
+            self._file(page, mimetypes.guess_type(page.name)[0] or "application/octet-stream")
         else:
             self._json({"error": "Not found."}, 404)
 
-    def _file(self, path: Path) -> None:
-        """Send a video, or the part the player asks for."""
-        size = path.stat().st_size
+    def _file(self, path: Path, kind: str = "video/mp4") -> None:
+        """Send a file, or the part the player asks for. If the window has it already and it has not changed, it is not sent again."""
+        about = path.stat()
+        size, mark = about.st_size, f'"{about.st_mtime_ns:x}-{about.st_size:x}"'
+        if self.headers.get("If-None-Match") == mark:
+            self._send(304, b"", kind, ETag=mark, Cache_Control="no-cache")
+            return
         first, last, status = 0, size - 1, 200
         if match := re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", "")):
             status = 206
@@ -136,9 +137,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
         with path.open("rb") as f:
             f.seek(first)
-            body = f.read(last - first + 1)
+            body = f.read(max(0, last - first + 1))
         extra = {"Content_Range": f"bytes {first}-{last}/{size}"} if status == 206 else {}
-        self._send(status, body, "video/mp4", Accept_Ranges="bytes", Cache_Control="no-cache", **extra)
+        self._send(status, body, kind, Accept_Ranges="bytes", ETag=mark, Cache_Control="no-cache", **extra)
 
     # -- changing ----------------------------------------------------------------------
 

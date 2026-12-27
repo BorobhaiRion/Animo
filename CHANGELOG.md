@@ -6,9 +6,17 @@
 - Each step can have its own AI model: reading, planning, building and drawing. The settings list models by how strong a PC they need.
 - Charts light up the bar that the text talks about. Years become a real timeline. Things that rise or fall really do, two cars that
   drive towards each other meet, and a sad boy no longer smiles.
-- New drawings: puddle, firefly and thermos.
+- New drawings: puddle, firefly, thermos, server, stove, wall socket, charger, filter, roof, 15 more of our own for science, and 49 organs and technical things from two open collections.
+- **A new look.** A curve that draws itself, moves while you type and shows how far a video is. Everything glides to its place, and the app opens
+  projects and videos without a blank moment.
+- Videos start at once, here and on websites, because their list of contents comes first in the file.
+- If a plan has a clear fault, such as a thing without a drawing, the AI plans again, and the program keeps the best plan.
+- **Best of two:** a new way of working. The app plans two different videos, the AI compares them, and the better one is made. The AI does not always choose well.
+- 50 example plans instead of 13. A word with several meanings, such as "mouse", is asked about at once.
+- Animals and vehicles look where they go, and something that moves alone really crosses the screen.
+- Things go to what the sentence names: a finger touches the stove, and rabbits stop at the carrot. Boats sail apart and have their colours.
 - "Why is the sky blue?" no longer stops with an error.
-- A new test with 14 ideas that nobody had tried before: about one video in three was good. The older "9 of 15" below had mostly
+- Two new tests with 26 ideas that nobody had tried before: about one video in three was good. The older "9 of 15" below had mostly
   ideas that were also used to improve the app.
 
 ## 0.1.0, beta

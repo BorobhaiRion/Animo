@@ -21,7 +21,7 @@ Manim-Claw.cmd  ->  engine/app.py  ->  a window (Microsoft Edge without its bars
 
 ## From an idea to a video
 
-There are two ways. People choose "Thorough" or "Fast" in the message box.
+There are three ways. People choose "Best of two", "Thorough" or "Fast" in the message box.
 
 ### Thorough: a team of models and a stage
 
@@ -31,11 +31,13 @@ There are two ways. People choose "Thorough" or "Fast" in the message box.
 | Plan in one go | `generator/planner.py`, `prompts/planner` | **The normal way, with the main AI alone.** The planner gets the request in the user's own words, with the answers to our questions, writes facts, and then the whole plan as stage actions. It also changes finished plans |
 | Plan the scene in modules | `generator/modules.py`, `prompts/scenes` | Only if people choose another model for planning or building. The picture that fits best, in 3 to 6 modules, in plain words. The program compares it with the brief. If something is missing, it is written once more |
 | Build the modules | `generator/modules.py`, `prompts/builder` | The second half of that way. One module after the other: what comes on the stage, where it belongs, what happens. The model is told what is already there. The program checks each module at once, and one with a mistake is built again |
+| Choose the plan | `generator/team.py`, `faults` in `generator/director.py` | The program looks for hard faults: a thing without a drawing, a forgotten number, colour or quoted word, only one thing to see, nothing that moves. With a fault, the AI plans again and hears what was wrong, up to three times. The plan with the fewest faults wins. The AI itself is not asked, because it called 12 of 19 bad videos good |
+| Compare two ideas | `second_is_better` in `generator/reviewer.py`, `prompts/reviewer/compare.md` | Only in "Best of two". There is a second plan, and the AI sees 8 pictures from a quick film of each. The second one stays only if it wins in both orders, because the place of a video can sway the AI. Why this works better than marks: [study](research/08-judging-videos.md) |
 | Artist | `generator/director.py`, `prompts/artist` | The coding model. Draws only what has no ready drawing, one small function per drawing, each tested alone |
 | Checker | `generator/reviewer.py`, `prompts/reviewer` | A model with eyes. Gets the request and one picture per caption: what is seen, is the caption true, does the picture fit |
 | Team | `generator/team.py` | Leads them. A step with a mistake is planned again once, and the better version stays |
 
-`prompts/planner/library.json` has model plans for 13 kinds of questions. The two closest ones go to the planner with every request,
+`prompts/planner/library.json` has 50 model plans for many kinds of questions. The two closest ones go to the planner with every request,
 because small models learn more from a good example than from a rule. The builder sees the same plans as stage actions.
 
 Each step can have its own model. People choose them in the settings, and "" means the main AI. If a chosen model does not fit into the
@@ -46,7 +48,7 @@ No model ever writes coordinates or code. It says "house, right of bank" or "coi
 labels where there is room, and lets the others move aside when something new comes. In tall videos, things that belong
 next to each other may stand above each other.
 
-Any topic is possible. There are ready drawings for about 1,300 everyday things, 42 of our own for explanations, such as
+Any topic is possible. There are ready drawings for about 1,300 everyday things, 67 of our own for explanations, such as
 a solar panel or a water molecule (`clawkit_drawings.json`), simple shapes, charts, graphs and formulas.
 `clawkit_words.py` finds them. If nothing fits, the planner looks for something close, then the artist draws it, and if
 nobody recognises that drawing, a card with the name stands there.
@@ -62,6 +64,7 @@ Before that, `generator/director.py` corrects what small planners often get wron
 - The same bee mentioned again moves, instead of a second one appearing. Of two towers, "the tower" is the last one.
 - "The Earth turns" means that it spins, not that it becomes something else.
 - Dated dots beside a line become a timeline that grows. A label with a calculation becomes a formula.
+- A thing that goes to the left or right looks there, and crosses the whole stage if it is alone. It stops in front of what it goes to.
 - If a caption says that things fall and they only glow in the air, they fall, and the ground is below them.
 - The same for balloons that float up. If "the water vapour rises", the water stays.
 - Things drawn as "bar" with numbers become one bar chart. If a caption says who has the most, that bar stands out and the chart stays.
@@ -70,6 +73,9 @@ Before that, `generator/director.py` corrects what small planners often get wron
 - Ten dots called "0.2 days" are one dot. A crowd needs a reason: a number that somebody says, a plural, or particles.
 - A wire between two things reaches both. Two things that go to the same side go at the same time.
 - "Turns blue" paints it. "The lever turns down" does not look for a drawing of "down".
+- "The finger touches the stove" moves the finger there. Rabbits that hop to the carrot stop at the carrot, not at "left".
+- Boats that start next to each other sail apart. "Red boat" and "Blue boat" have their colours.
+- A timeline that was asked for is one, and its dots carry the names of the events.
 - Two things with the same name in one module are told apart by their labels.
 - Whoever acts without having come on the stage comes on by itself. The stage is never empty.
 

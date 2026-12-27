@@ -44,8 +44,8 @@ function byAge(projects: Listed[]) {
   return groups.filter(([, rows]) => rows.length);
 }
 
-export function Sidebar({ state, opened, run, onOpen, onSettings, onHide }: {
-  state: State; opened: string | null; run: Run; onOpen: (id: string | null) => void; onSettings: () => void; onHide: () => void;
+export function Sidebar({ state, opened, run, onOpen, onSoon, onSettings, onHide }: {
+  state: State; opened: string | null; run: Run; onSoon: (id: string) => void; onOpen: (id: string | null) => void; onSettings: () => void; onHide: () => void;
 }) {
   const { download } = state;
   return (
@@ -57,7 +57,7 @@ export function Sidebar({ state, opened, run, onOpen, onSettings, onHide }: {
           <section key={name}><h2>{name}</h2><ul>
             {rows.map((p) => (
               <li key={p.id} className={p.id === opened ? "active" : ""}>
-                <button type="button" className="entry" aria-current={p.id === opened} title={p.title} onClick={() => onOpen(p.id)}>
+                <button type="button" className="entry" aria-current={p.id === opened} title={p.title} onPointerEnter={() => onSoon(p.id)} onFocus={() => onSoon(p.id)} onClick={() => onOpen(p.id)}>
                   {p.poster ? <img src={posterUrl(p.id, p.poster)} alt="" /> : <span className="still"><Icon name="video" /></span>}
                   <span className="name">{p.title}{p.missing && <small>Folder not found</small>}</span>
                   {state.job?.project === p.id ? <span className="pulse" role="img" aria-label="Being made" title="Being made" />

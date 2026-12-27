@@ -44,7 +44,7 @@ LOOK = {"ratio": "shape", "style": "style", "voice": "voice"}  # kind of version
 REDRAWN = ("words", "look", *LOOK)  # new versions that do not need the model
 STYLES = ("night", "paper", "chalkboard", "blueprint")
 DEFAULTS = {"theme": "system", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "mode": "thorough"}
-MODES = ("thorough", "fast")  # a team of models step by step, or one model in one go
+MODES = ("best", "thorough", "fast")  # two plans of which the better one stays, one plan with every picture checked, or everything in one go
 
 
 class UserError(ValueError):
@@ -138,7 +138,7 @@ class Studio:
     def _usual(self, mode: str | None) -> int | None:
         """How long this PC usually needs with the chosen model and way of working, from its own finished videos."""
         settings = self.settings()
-        chosen = (settings["model"], settings["planner"] if mode == "thorough" else "")
+        chosen = (settings["model"], "" if mode in ("fast", None) else settings["planner"])
         times = [took for rows in self._times.values() for model, way, took in rows if model == chosen and way == mode and took]
         return round(statistics.median(times)) if times else None
 
@@ -366,7 +366,7 @@ class Studio:
             raise UserError("Choose low, medium or high quality.")
         self._check_look(style, speaker)
         if mode not in MODES:
-            raise UserError("Choose thorough or fast.")
+            raise UserError("Choose best of two, thorough or fast.")
         place = Path(self.settings()["place"])
         if not files.can_write(place):
             raise UserError("The project folder can't be used right now. Choose another folder and try again.")
@@ -628,7 +628,7 @@ class Studio:
             self._next()
 
     def _write_with_model(self, project: dict, version: dict, out: Path, cancel: Cancel) -> None:
-        if version["mode"] == "thorough" and version["kind"] in ("new", "retry"):
+        if version["mode"] != "fast" and version["kind"] in ("new", "retry"):
             try:
                 if self._has_helper() and self._write_with_team(project, version, out, cancel):
                     return
@@ -676,7 +676,7 @@ class Studio:
                 version.update(status="plan", plan=board.lines(), model=self.settings()["model"], message=None)
                 return True
         try:
-            result = team.make_video(crew, idea, out, quality=version["quality"], style=version["style"], voice=version["voice"], board=board, brief=brief,
+            result = team.make_video(crew, idea, out, quality=version["quality"], style=version["style"], voice=version["voice"], board=board, brief=brief, two=version["mode"] == "best",
                                      on_step=self._stage, on_plan=self._whole_plan, **given)
         except ValueError:  # no plan, or no scene that works
             return False

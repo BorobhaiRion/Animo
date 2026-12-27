@@ -2,11 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, CHANGED, type Project, type State } from "./api";
 import { Home } from "./Home";
 import { Icon } from "./icons";
+import { glide } from "./motion";
 import { Settings, type Tab } from "./Settings";
 import { ProjectMenu, Sidebar } from "./Sidebar";
 import { Thread } from "./Thread";
 
 const NARROW = "(max-width: 820px)";
+
+/** What the page looks like, in short. If this changes, things glide to their new place. */
+const looks = (p: Project | null) => (p ? `${p.id} ${p.versions.length} ${p.versions.at(-1)?.status}` : "");
 
 /** A popover, because it has to be readable on top of an open dialog too. */
 function Toast({ text, onHide }: { text: string; onHide: () => void }) {
@@ -26,6 +30,14 @@ export function App() {
   const [settings, setSettings] = useState<Tab | null>(null);
   const [side, setSide] = useState(() => !matchMedia(NARROW).matches);
   const opened = useRef<string | null>(null);
+  const shown = useRef<Project | null>(null), known = useRef(new Map<string, Project>());  // projects seen before open at once
+
+  const show = useCallback((next: Project | null) => {
+    if (next) known.current.set(next.id, next);
+    const change = () => setProject(next);
+    if (looks(shown.current) === looks(next)) change(); else glide(change);
+    shown.current = next;
+  }, []);
 
   const refresh = useCallback(async () => {
     const next = await api.state();
@@ -33,10 +45,10 @@ export function App() {
     if (opened.current) {
       const id = opened.current;
       const fresh = await api.project(id);
-      if (opened.current === id) setProject(fresh);
+      if (opened.current === id) show(fresh);
     }
     return next;
-  }, []);
+  }, [show]);
 
   // Ask often while something is happening, rarely otherwise.
   useEffect(() => {
@@ -62,7 +74,7 @@ export function App() {
   }, [refresh]);
 
   const theme = state?.settings.defaults.theme ?? "system";
-  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  useEffect(() => { if (state) { document.documentElement.dataset.theme = theme; localStorage.setItem("theme", theme); } }, [theme, !state]);
 
   // The name of the window tells when a video is ready, for people who do something else meanwhile.
   const working = state ? state.job !== null : false, was = useRef(false);
@@ -91,21 +103,22 @@ export function App() {
 
   const open = (id: string | null) => {
     opened.current = id;
-    setProject(null);
     if (matchMedia(NARROW).matches) setSide(false);
+    if (!id || known.current.has(id)) show(id ? known.current.get(id)! : null);
     void run(async () => undefined);
   };
+  const soon = (id: string) => { if (!known.current.has(id)) api.project(id).then((p) => known.current.set(id, p), () => undefined); };  // the pointer is on it
   const openFolder = () => void run(async () => {
     const { id } = await api.openProject();
-    if (id) { opened.current = id; setProject(null); setSettings(null); }
+    if (id) { opened.current = id; setSettings(null); }
   });
 
-  if (!state) return <p className="starting" role="status">{error ?? "Opening Manim-Claw…"}</p>;
-  const listed = state.projects.find((p) => p.id === opened.current);
+  if (!state) return error ? <p className="starting" role="alert">{error}</p> : <div className="app" role="status" aria-label="Opening Manim-Claw"><div className="side" /><div className="stage" /></div>;
+  const listed = state.projects.find((p) => p.id === project?.id), page = project;  // what is on the screen stays there until the next page is loaded
 
   return (
     <div className={side ? "app" : "app closed"}>
-      {side && <Sidebar state={state} opened={opened.current} run={run} onOpen={open} onSettings={() => setSettings("general")} onHide={() => setSide(false)} />}
+      <div className="side" inert={!side}><Sidebar state={state} opened={opened.current} run={run} onOpen={open} onSoon={soon} onSettings={() => setSettings("general")} onHide={() => setSide(false)} /></div>
       {side && <div className="shade" onClick={() => setSide(false)} />}
       <div className="stage">
         <header className="top">
@@ -113,10 +126,10 @@ export function App() {
           {!side && <button type="button" className="bare" aria-label="New video" title="New video" onClick={() => open(null)}><Icon name="write" /></button>}
           {listed && <ProjectMenu key={listed.id} project={listed} busy={state.job?.project === listed.id || state.waiting.includes(listed.id)} run={run} onRemoved={() => open(null)} withName />}
         </header>
-        {opened.current
-          ? project && <Thread key={project.id} project={project} state={state} run={run} />
+        {page
+          ? <Thread key={page.id} project={page} state={state} run={run} />
           : <Home state={state} run={run} onModels={() => setSettings("model")} onShowJob={() => open(state.job?.project ?? null)}
-              onMake={(video) => run(async () => { opened.current = (await api.create(video)).id; })} />}
+              onMake={(video) => run(async () => { const { id } = await api.create(video); opened.current = id; show(await api.project(id)); })} />}
       </div>
       {error && <Toast key={error} text={error} onHide={() => setError(null)} />}
       {settings && <Settings state={state} run={run} start={settings} onOpen={openFolder} onClose={() => setSettings(null)} />}

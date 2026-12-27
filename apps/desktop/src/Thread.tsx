@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { api, clock, pictureUrl, posterUrl, videoUrl, type Job, type Project, type State, type Version } from "./api";
 import { Composer, PRIVATE } from "./Composer";
-import { Icon, Wave } from "./icons";
+import { ProgressCurve } from "./Curve";
+import { Icon } from "./icons";
 import { Item, Menu } from "./Menu";
 import type { Run } from "./Models";
 import { AddPicture, PictureChips } from "./Pictures";
@@ -9,31 +10,24 @@ import { LookDialog, SaveDialog, WordsDialog } from "./VideoDialogs";
 
 const sides = (shape: string): [number, number] => { const [w = 16, h = 9] = shape.split(":").map(Number); return [w, h]; };
 
-/** How far it is, from the time this PC usually needs. It stops short of the end, because nobody knows exactly. */
-function Progress({ elapsed, usual }: { elapsed: number; usual: number }) {
-  const left = usual - elapsed;
-  return (
-    <div className="progress">
-      <progress max={1} value={Math.min(0.96, elapsed / usual)} aria-label="Progress" />
-      <span>{left > 75 ? `About ${Math.round(left / 60)} minutes left` : left > 40 ? "About a minute left" : left > 0 ? "Less than a minute left" : "This one takes a little longer"}</span>
-    </div>
-  );
-}
+/** How long it still takes, from the time this PC usually needs. Nobody knows exactly, so it is said roughly. */
+const timeLeft = (left: number) => (left > 75 ? `About ${Math.round(left / 60)} minutes left` : left > 40 ? "About a minute left" : left > 0 ? "Less than a minute left" : "This one takes a little longer");
 
-/** An empty frame in the shape of the video. The steps appear as the model writes them. */
+/** The place where the video will be, in its shape. The steps appear as the model writes them, and the curve below shows how far it is. */
 function Working({ job, version, usual }: { job: Job; version: Version; usual: number | null }) {
-  const [w, h] = sides(version.shape);
-  const steps = job.plan.length > 0 && <ol className="steps" aria-label="Storyboard">{job.plan.map((line, i) => <li key={i}>{line}</li>)}</ol>;
-  const roomy = w / h >= 0.75;  // a tall frame is too narrow for sentences, so they go next to it
+  const [w, h] = sides(version.shape), roomy = w / h >= 0.75;  // a tall frame is too narrow for sentences, so they go next to it
+  const steps = job.plan.length > 0 && <ol className="steps" aria-label="Storyboard">{job.plan.map((line, i) => <li key={i} style={{ "--i": i } as React.CSSProperties}>{line}</li>)}</ol>;
   return (
-    <>
-      <p className="status" role="status">{job.stage}<span aria-hidden="true">{clock(job.elapsed)}</span></p>
-      <div className="making">
-        <div className="frame" style={{ aspectRatio: `${w} / ${h}`, "--shape": w / h } as React.CSSProperties}><Wave moving />{roomy && steps}</div>
-        {!roomy && steps}
+    <div className="making">
+      <div className="film frame" style={{ aspectRatio: `${w} / ${h}`, "--shape": w / h } as React.CSSProperties}>
+        <div className="middle">{(roomy && steps) || <span className="turner" aria-hidden="true" />}</div>
+        <div className="foot">
+          <p className="status" role="status"><span className="now" key={job.stage}>{job.stage}</span><span className="left" aria-hidden="true">{usual === null ? clock(job.elapsed) : timeLeft(usual - job.elapsed)}</span></p>
+          <ProgressCurve part={usual === null ? null : Math.min(0.96, job.elapsed / usual)} />
+        </div>
       </div>
-      {usual !== null && <Progress elapsed={job.elapsed} usual={usual} />}
-    </>
+      {!roomy && steps}
+    </div>
   );
 }
 
@@ -84,20 +78,35 @@ function PlanEditor({ project, version, busy, run }: { project: Project; version
   );
 }
 
+/** The video. First its picture fades in, and when it starts, the picture melts into the film. Nothing is ever black or empty. */
+function Film({ project, version, latest, fresh, player }: { project: Project; version: Version; latest: boolean; fresh: boolean; player: RefObject<HTMLVideoElement | null> }) {
+  const [w, h] = sides(version.shape), still = version.poster ? posterUrl(project.id, version.id) : undefined;
+  const [ready, setReady] = useState(!still), [cover, setCover] = useState(false), [late, setLate] = useState(false);
+  const timer = useRef(0);
+  const wait = (on: boolean) => { clearTimeout(timer.current); if (on) timer.current = window.setTimeout(() => setLate(true), 300); else setLate(false); };
+  return (
+    <div className={latest ? "player film" : "player"} data-ready={ready || undefined} style={{ aspectRatio: `${w} / ${h}`, "--shape": w / h } as React.CSSProperties}
+      onPointerEnter={() => { if (player.current) player.current.preload = "auto"; }}>
+      <video ref={player} src={videoUrl(project.id, version.id) + (still || fresh ? "" : "#t=3")} poster={still} controls playsInline preload="metadata" autoPlay={fresh} loop={!version.voice} muted={!version.voice}
+        onPlay={(e) => { if (still && e.currentTarget.currentTime < 0.05) setCover(true); }} onPlaying={() => { setCover(false); wait(false); }} onPause={() => { setCover(false); wait(false); }} onWaiting={() => wait(true)} />
+      {still && <img className="cover" src={still} alt="" data-on={cover || undefined} onLoad={() => setReady(true)} onError={() => setReady(true)} />}
+      {late && <span className="turner" role="status" aria-label="Loading" />}
+    </div>
+  );
+}
+
 function Finished({ project, version, latest, fresh, busy, state, run, onBase }: {
   project: Project; version: Version; latest: boolean; fresh: boolean; busy: boolean; state: State; run: Run; onBase: () => void;
 }) {
   const [open, setOpen] = useState<"words" | "look" | "save" | null>(null);
   const [saved, setSaved] = useState<{ name: string; about: string } | null>(null);  // a file next to the video
   const player = useRef<HTMLVideoElement>(null);
-  const [w, h] = sides(version.shape);
   const moments = (version.said ?? []).filter((s) => s.start !== undefined && s.kind !== "title");
   const dialog = { project, version, run, onClose: () => setOpen(null) };
   const jump = (start: number) => { const v = player.current; if (v) { v.currentTime = start; void v.play(); v.scrollIntoView({ block: "nearest", behavior: "smooth" }); } };
   return (
     <>
-      <video ref={player} style={{ aspectRatio: `${w} / ${h}`, "--shape": w / h } as React.CSSProperties} src={videoUrl(project.id, version.id) + (version.poster || fresh ? "" : "#t=3")} poster={version.poster ? posterUrl(project.id, version.id) : undefined}
-        controls playsInline preload="metadata" autoPlay={fresh} loop={!version.voice} muted={!version.voice} />
+      <Film project={project} version={version} latest={latest} fresh={fresh} player={player} />
       {version.message && <p className="fact">{version.message}</p>}
       <div className="actions">
         <button type="button" onClick={() => run(() => api.showOutput(project.id))}><Icon name="folder" />Show in folder</button>
@@ -134,7 +143,7 @@ export function Thread({ project, state, run }: { project: Project; state: State
   const busy = mine || place >= 0;  // other projects may work, this one then waits in the line
   const count = project.versions.length, last = project.versions.at(-1)!;
   if (last.status === "working" || last.status === "waiting") seen.current.add(last.id);
-  useEffect(() => { setBase(null); end.current?.scrollIntoView({ block: "start" }); }, [count, last.status]);
+  useLayoutEffect(() => { setBase(null); end.current?.scrollIntoView({ block: "start" }); }, [count, last.status]);
 
   const done = project.versions.filter((v) => v.video), target = done.find((v) => v.id === base) ?? done.at(-1);
   const pictures = (project.pictures ?? []).map((p, i) => ({ ...p, src: pictureUrl(project.id, i) }));
@@ -149,8 +158,6 @@ export function Thread({ project, state, run }: { project: Project; state: State
             <li key={v.id} ref={latest ? end : undefined}>
               <p className="request">{v.request}{v.answers?.map((a) => <span key={a.question} className="told">{a.answer}</span>)}</p>
               <div className="answer">
-                <Wave moving={mine && v.status === "working"} />
-                <div>
                   {v.status === "working" && mine ? <Working job={job} version={v} usual={v.kind === "new" || v.kind === "retry" ? state.usual : null} />
                     : v.status === "waiting" ? <p role="status">{place > 0 ? `${place + 1} videos are before this one.` : "This video is next."} It starts by itself, and you can write more ideas meanwhile.</p>
                     : v.status === "questions" ? <Questions project={project} version={v} busy={busy} run={run} />
@@ -162,7 +169,6 @@ export function Thread({ project, state, run }: { project: Project; state: State
                       </>}
                   {v.details && <details className="moments"><summary>Technical details</summary><pre>{v.details}</pre></details>}
                   {v.video && count > 1 && <p className="hidden">Version {i + 1}</p>}
-                </div>
               </div>
             </li>
           );

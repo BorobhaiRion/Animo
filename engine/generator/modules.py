@@ -39,6 +39,14 @@ _DOES = {"flows": "{with} flow from {who} to {to}", "moves": "{who} moves to {to
          "connects": "lines connect all {who}", "grows": "{who} grows", "shrinks": "{who} shrinks", "glows": "{who} lights up", "shakes": "{who} shakes", "leaves": "{who} leaves"}
 
 
+def _spoken(latex: str) -> str:
+    """A formula as people type it: 20% = 20/100."""
+    plain = re.sub(r"\\frac\{([^{}]*)\}\{([^{}]*)\}", r"\1/\2", latex)
+    for code, sign in ((r"\times", "×"), (r"\div", "÷"), (r"\%", "%"), (r"\cdot", "×")):
+        plain = plain.replace(code, sign)
+    return " ".join(re.sub(r"\\text|[{}]", "", plain).split())
+
+
 def in_words(step: dict) -> str:
     """A step as somebody would describe it."""
     step, said = _complete(step), []
@@ -46,11 +54,12 @@ def in_words(step: dict) -> str:
         many = f"{n['count']} " if n["count"] > 1 else "a "
         said.append(f"New: {many}{n['size']} {n['draw']} ({n['name']}), {n['at']}" + (f', with the words "{n["words"]}"' if n["words"] else ""))
     if chart := step["chart"]:
-        said.append(f"A formula: {chart['latex']}" if chart["kind"] == "formula" else f"A {chart['kind']} chart with " + ", ".join(f"{a} {b}" for a, b in zip(chart.get("labels", []), chart.get("values", []))))
+        said.append(f"A formula: {_spoken(chart['latex'])}" if chart["kind"] == "formula" else "A timeline with " + ", ".join(f"{e['when']} {e['what']}" for e in chart["events"]) if chart["kind"] == "timeline"
+                    else f"A grid with {chart['rows']} rows and {chart['columns']} columns" if chart["kind"] == "grid" else f"A {chart['kind']} chart with " + ", ".join(f"{a} {b}" for a, b in zip(chart.get("labels", []), chart.get("values", []))))
     for h in step["happens"]:
         words = _DOES[h["does"]].format(**{**h, "with": h["with"] or "dots"})
         said.append(words[:1].upper() + words[1:])
-    return ". ".join(said) + "."
+    return ". ".join(said or ["The chart stays as it is"]) + "."
 
 
 def _example_scene(entry: dict) -> list[dict]:
@@ -74,10 +83,16 @@ def _task(title: str, picture: str, number: int, all_: int, there: dict[str, str
     return f'{head}Part {number} of {all_}. On the stage: {stage}.\nShow: {module["shows"]}\nCaption: {module["say"]}'
 
 
+CHART = "the chart"  # it stays until something new comes
+
+
 def _after(there: dict[str, str], step: dict) -> None:
     """Who is on the stage after a step."""
     if step["chart"]:
         there.clear()
+        there[CHART] = step["chart"]["kind"]
+    elif step["new"]:
+        there.pop(CHART, None)
     for h in step["happens"]:
         if h["does"] == "leaves":
             there.pop(h["who"].lower(), None)
@@ -162,7 +177,7 @@ def mistakes(step: dict, there: dict[str, str]) -> list[str]:
         word = re.sub(r"^(above|below|under|over|on|onto|inside|into|in|next to|left of|right of|top of|to|the) ", "", word.lower().strip())
         return bool(set(word.split()) & _SIDES) or word.startswith("between") or any(word == n or word in n or n in word for n in names)
 
-    if not step["new"] and not step["chart"] and not step["happens"]:
+    if not step["new"] and not step["chart"] and not step["happens"] and CHART not in there:
         found.append("Nothing happens in this part.")
     if step["chart"]:
         return found

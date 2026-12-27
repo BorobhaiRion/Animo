@@ -102,3 +102,28 @@ def test_the_examples_are_right():
             modules._after(there, step)
     for example in reader._EXAMPLES:
         assert set(example["answer"]) == set(reader._FIELDS) and bool(example["answer"]["questions"]) == bool(example["answer"]["other_meanings"] or example["answer"]["missing"])
+
+
+@pytest.mark.parametrize("prompt, asks", [("Explain transformers", True), ("How does a mouse work?", True), ("What are waves?", True), ("How do AI transformers work?", False),
+                                          ("Explain how a crane lifts things", False), ("Explain gravity", False)])
+def test_a_word_with_several_meanings_is_asked_about_without_the_ai(prompt, asks):
+    model = Model(json.dumps({"wants": prompt, "kind": "how it works", "must_show": [], "avoid": [], "for_whom": "everybody", "other_meanings": [], "missing": [], "questions": []}))
+    brief = reader.read(model, prompt)
+    assert bool(brief.questions) == asks and len(model.answers) == asks  # an answer that is left was not needed
+    if "transformers" in prompt and asks:
+        assert "The device that changes voltage" in brief.questions[0]["answers"] and "The AI model behind chatbots" in brief.questions[0]["answers"]
+
+
+def test_every_list_of_meanings_fits_on_the_buttons():
+    assert all(word == word.lower() and 2 <= len(answers) <= 4 and max(map(len, answers)) <= 45 for word, answers in reader._MEANINGS.items())
+
+
+def test_the_closest_example_is_of_the_same_kind():
+    first = lambda prompt: planner.closest(prompt)[0]["question"]  # noqa: E731
+    assert "chart" in first("Make a bar chart: 4 apples, 7 pears, 2 plums") and "Timeline" in first("Timeline of our family: 1960 wedding, 1985 new house")
+    assert "4 times 3" in first("What is 8 times 7?") and "percent off" in first("A lamp costs 50 euros and is 20 percent off. What do I pay?")
+    assert "dog" in first("Show 3 boats that sail to the right while a girl watches")
+
+
+def test_a_formula_in_words_has_no_code():
+    assert modules._spoken(r"20\% = \frac{20}{100}") == "20% = 20/100" and modules._spoken(r"3 \times 4 = 12 \text{ apples}") == "3 × 4 = 12 apples"

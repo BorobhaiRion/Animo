@@ -3,14 +3,14 @@
 Type an idea, get a Manim animation. Everything runs on your own PC: no account, no cloud, no coding.
 
 > **Status: beta.** The app works on Windows and opens in its own window.
-> In our last test with 14 new ideas, about one video in three was good. Simple ideas work best. Try again, ask for a change,
+> In our last two tests, with 26 new ideas, about one video in three was good. Simple ideas work best. Try again, ask for a change,
 > and always check the facts before you share a video.
 > See [docs/status.md](docs/status.md).
 > Manim-Claw is an independent project. It is not made or endorsed by the Manim Community.
 
 | Start with an idea | Get a video, then ask for changes |
 |---|---|
-| ![Start screen with a message box and three example videos](docs/images/start.jpg) | ![A video about vaccines after the request to make the virus red and bigger](docs/images/conversation.jpg) |
+| ![Start screen with a message box and three example videos](docs/images/start.jpg) | ![A finished bar chart video in the chat, with buttons to edit it](docs/images/conversation.jpg) |
 
 ## How it works
 
@@ -23,6 +23,7 @@ Type an idea, get a Manim animation. Everything runs on your own PC: no account,
 4. **Pictures come from a box of about 1,300 colour drawings**, and from charts, graphs and formulas. Calculations and
    sizes are worked out by the app itself. If no drawing fits, a second, optional model makes one.
 5. **A checker looks at every picture** and compares it with its sentence. A step with a mistake is planned again.
+   With "Best of two", the app plans two different videos and keeps the better one. That takes about twice as long.
 
 One small AI model does all of this. People with a stronger PC can choose another model for each step.
 

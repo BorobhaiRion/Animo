@@ -124,6 +124,7 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
     result["stills"] = [[stills[i], text] for i, text in enumerate(sentences) if i in stills]
     if not checking:
         result["video"] = str(scene.renderer.file_writer.movie_file_path)
+        _start_fast(Path(result["video"]))
         _save_poster(Path(result["video"]))
     return result
 
@@ -163,6 +164,24 @@ def _still(screens: list, target: Path) -> str:
     return str(target)
 
 
+def _start_fast(video: Path) -> None:
+    """The list of contents of an MP4 file goes to its beginning. Then a player can start at once, here and on every website. Nothing is drawn again."""
+    import av
+
+    quick = video.with_suffix(".quick.mp4")
+    try:
+        with av.open(str(video)) as film, av.open(str(quick), "w", options={"movflags": "faststart"}) as new:
+            streams = {s.index: new.add_stream_from_template(s) for s in film.streams if s.type in ("video", "audio")}
+            for packet in film.demux(*(film.streams[i] for i in streams)):
+                if packet.size:  # the last one is empty
+                    packet.stream = streams[packet.stream.index]
+                    new.mux(packet)
+        quick.replace(video)
+    except Exception:  # noqa: BLE001 - it only starts a little later
+        traceback.print_exc()
+        quick.unlink(missing_ok=True)
+
+
 def _save_poster(video: Path) -> None:
     """A small still next to the video, for lists. Most of the picture is there after three quarters."""
     import av
@@ -171,7 +190,7 @@ def _save_poster(video: Path) -> None:
         with av.open(str(video)) as film:
             stream = film.streams.video[0]
             still = next(f for i, f in enumerate(film.decode(stream)) if i >= stream.frames * 3 // 4).to_image()
-            still.thumbnail((640, 640))
+            still.thumbnail((1280, 1280))  # as large as the window shows it
             still.save(video.with_suffix(".jpg"), quality=82)
     except Exception:  # noqa: BLE001 - a video without a still is still a good video
         traceback.print_exc()

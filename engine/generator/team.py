@@ -79,8 +79,27 @@ class Team:
             return planner.plan(self.director(planner.START), *question)
 
     def plan(self, prompt: str, shape: str, seconds: int, seed: int, pictures: list[dict] | None, cancel: Cancel | None = None, extra: str = "",
-             brief: reader.Brief | None = None, on_step: Callable[[str], None] = lambda text: None) -> Storyboard | None:
-        """A plan. If it says a result that does not follow from its own calculation, it is made once more with the right one."""
+             brief: reader.Brief | None = None, on_step: Callable[[str], None] = lambda text: None, tries: int = 3) -> Storyboard | None:
+        """A plan. If the program finds a fault in it, the AI hears about it and plans again, and the plan with the fewest faults wins."""
+        photos = {p["name"].lower(): p["use"] for p in pictures or []}
+
+        def look(board: Storyboard) -> list[str]:
+            return director.faults(prompt, director.cast(board, photos), lambda w: w.lower() in photos or is_known(w))
+
+        best = self._plan_once(prompt, shape, seconds, seed, pictures, cancel, extra, brief, on_step)
+        wrong = look(best) if best else ["no plan"]
+        for number in range(1, tries):
+            if not wrong:
+                break
+            on_step("Looking for a better plan")
+            hint = f"\nAn earlier plan had these faults: {'; '.join(wrong[:4])}. Show something else that everybody knows, and keep every detail of the request." if best else ""
+            other = self._plan_once(prompt, shape, seconds, seed + 11 * number, pictures, cancel, extra + hint, brief, on_step)
+            if other and len(now := look(other)) < len(wrong):
+                best, wrong = other, now
+        return best
+
+    def _plan_once(self, prompt: str, shape: str, seconds: int, seed: int, pictures: list[dict] | None, cancel: Cancel | None, extra: str, brief: reader.Brief | None, on_step: Callable[[str], None]) -> Storyboard | None:
+        """One plan. If it says a result that does not follow from its own calculation, it is made once more with the right one."""
         extra = _describe(pictures) + extra
 
         def think(seed: int, extra: str) -> Storyboard | None:
@@ -109,9 +128,9 @@ def _describe(pictures: list[dict] | None) -> str:
 
 def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds: int = 20, quality: str = "480p", fps: int = 30, seed: int = 0,
                style: str = "night", voice: str = "", pictures: list[dict] | None = None, board: Storyboard | None = None, review: bool = True, brief: reader.Brief | None = None,
-               render: bool = True, cancel: Cancel | None = None, on_step: Callable[[str], None] = lambda text: None,
+               render: bool = True, two: bool = False, cancel: Cancel | None = None, on_step: Callable[[str], None] = lambda text: None,
                on_plan: Callable[[list[str]], None] = lambda lines: None) -> Result:
-    """Plan, draw, look, correct once, and make the video. Raises ValueError if there is no scene that works."""
+    """Plan, draw, look, correct once, and make the video. With ``two``, there are two different plans and the better one stays. Raises ValueError if there is no scene that works."""
     started, clock, tests = time.monotonic(), {}, 0
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -178,7 +197,34 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
             return Storyboard(scene.board.title, [step if i == wrong else s for i, s in enumerate(scene.board.steps)], scene.board.facts) if step else None
         on_step("Planning it in another way")
         mistake = verdict["problem"] or verdict["pictures"][wrong or 0]["see"]
-        return timed("plan", lambda: team.plan(prompt, shape, seconds, seed + 7, pictures, cancel, extra=f"\nAn earlier plan was not understood. A viewer said: {mistake}", brief=brief, on_step=on_step))
+        return timed("plan", lambda: team.plan(prompt, shape, seconds, seed + 7, pictures, cancel, extra=f"\nAn earlier plan was not understood. A viewer said: {mistake}", brief=brief, on_step=on_step, tries=1))
+
+    def film(scene: Scene, name: str) -> list[bytes]:
+        """A quick film of a scene, as the pictures that the AI compares."""
+        made = timed("films", lambda: run_worker({"action": "render", "code": scene.code(), "shape": shape, "quality": "480p", "pictures": files, "style": style, "fps": 30, "seed": seed}, out / name, 600, cancel))
+        return reviewer.moments(Path(made["video"])) if made["ok"] and made.get("video") else []
+
+    def second_idea(scene: Scene, result: dict) -> tuple[Scene, dict]:
+        """Another plan for the same idea. It has to be clearly better to take the place of the first one."""
+        on_step("Planning a second idea")
+        try:
+            other = timed("plan", lambda: team.plan(prompt, shape, seconds, seed + 50, pictures, cancel, brief=brief, on_step=on_step))
+            if other is None:
+                return scene, result
+            rival, played = stage(other, scene)
+            if not played["ok"] or rival.code() == scene.code():
+                return scene, result
+            if result["ok"]:
+                on_step("Comparing the two ideas")
+                films = film(scene, "film1"), film(rival, "film2")
+                if not timed("compare", lambda: reviewer.second_is_better(team.director(), prompt, *films, cancel)):
+                    return scene, result
+            return rival, played
+        except (OSError, RuntimeError, http.client.HTTPException):
+            if not result["ok"]:
+                raise
+            traceback.print_exc()  # the first one is still there
+            return scene, result
 
     verdicts: list[dict | None] = []
     own_board = board is not None  # the user has checked it, so it is never thrown away
@@ -189,6 +235,13 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
             raise ValueError("no plan")
     on_plan(board.lines())
     scene, result = stage(board)
+    kept = 1
+    if two and not own_board:
+        first = scene
+        scene, result = second_idea(scene, result)
+        if scene is not first:
+            kept, board = 2, scene.board
+            on_plan(board.lines())
     if not result["ok"]:
         raise ValueError(result["error"])
     verdict = look(result, scene.board) if review else None
@@ -215,7 +268,7 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
     (out / "scene.py").write_text(code, "utf-8")
     (out / "result.json").write_text(json.dumps(final.to_json(), ensure_ascii=False, indent=1), "utf-8")
     (out / "team.json").write_text(json.dumps({"facts": board.facts, "title": board.title, "steps": scene.board.steps, "drawings": [d.wish for d in scene.drawings.values()], "chosen": scene.chosen, "cards": sorted(scene.cards),
-                                               "verdicts": verdicts, "times": clock}, ensure_ascii=False, indent=1), "utf-8")
+                                               "kept": kept, "verdicts": verdicts, "times": clock}, ensure_ascii=False, indent=1), "utf-8")
     return final
 
 

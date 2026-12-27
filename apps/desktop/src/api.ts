@@ -14,8 +14,8 @@ export type Step = "read" | "plan" | "build" | "check" | "draw";
 export type Job = { project: string; version: string; stage: string; plan: string[]; elapsed: number };
 export type Download = { id: string; done: number; size: number; error: string | null };
 export type Listed = { id: string; title: string; changed: number; missing: boolean; poster: string | null };
-/** Several models step by step, or one model in one go. */
-export type Mode = "thorough" | "fast";
+/** Two plans of which the better one stays, one plan with every picture checked, or everything in one go. */
+export type Mode = "best" | "thorough" | "fast";
 /** What new videos start with, and how the app looks. */
 export type Defaults = { theme: "system" | "light" | "dark"; shape: string; seconds: number; quality: string; style: string; voice: string; check_plan: boolean; ask: boolean; mode: Mode };
 export type State = { settings: { model: string; planner: string; steps: Record<Step, string>; place: string; defaults: Defaults }; models: Model[]; job: Job | null; waiting: string[]; usual: number | null; team: { helper: string; ready: boolean }; download: Download | null; projects: Listed[];

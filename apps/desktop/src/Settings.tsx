@@ -61,8 +61,8 @@ export function Settings({ state, run, start, onOpen, onClose }: { state: State;
               <Row title="Quality" text="Higher quality takes longer to draw.">
                 <Segments label="Quality" value={now.quality} onChange={(quality) => set({ quality })} options={QUALITIES} />
               </Row>
-              <Row title="Way of working" text="Thorough plans first and checks every picture. Fast makes more mistakes.">
-                <Segments label="Way of working" value={now.mode} onChange={(mode) => set({ mode })} options={[{ id: "thorough", name: "Thorough" }, { id: "fast", name: "Fast" }]} />
+              <Row title="Way of working" text="Best of two plans two videos and keeps the better one, in about twice the time. Thorough plans one and checks every picture. Fast makes more mistakes.">
+                <Segments label="Way of working" value={now.mode} onChange={(mode) => set({ mode })} options={[{ id: "best", name: "Best of two" }, { id: "thorough", name: "Thorough" }, { id: "fast", name: "Fast" }]} />
               </Row>
               <Row title="Voice" text={state.voice.installed ? "Reads the captions aloud." : "Reads the captions aloud, without internet."}><VoiceSelect state={state} value={now.voice} onChange={(voice) => set({ voice })} /></Row>
               <Row title="Ask when something is unclear" text="Up to three quick questions before the work starts. Otherwise the AI decides.">

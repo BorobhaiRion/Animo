@@ -104,7 +104,7 @@ def test_places_in_words(place, meaning):
     ("bank", "bank"), ("glowing light bulb", "light-bulb"), ("small red heart", "red-heart"), ("a cut through a mountain", None), ("plastic bottle", "bottle"), ("savings account", None), ("solar panel", "solar-panel"), ("solar energy", "sun"), ("sound wave", "sine-wave"), ("piggy bank", "money-bag"), ("fuse box", None),
     ("water tank", "water-tank"), ("traffic light", "traffic-signal"), ("CO2", "carbon-dioxide"), ("the inside of a volcano", "volcano-inside"), ("a cut through a cake", None), ("power plant", "factory"), ("glass of water", "tumbler-glass"), ("slice of bread", "bread"), ("bank building", "bank"), ("sun rays", "sun"), ("ice cube", "ice"),
     ("crowd of people", "busts-in-silhouette"), ("orange", "tangerine"), ("orange circle", "orange-circle"), ("heart", "anatomical-heart"), ("grey heart", "grey-heart"),
-    ("a red post box on a short pole with a dark slot", None), ("human body", "person-standing"), ("rainbow arc", "rainbow"), ("seven rainbow bands", "rainbow"), ("rubber band", None), ("red jacket", "coat"), ("a dark line splitting the mountain", None), ("flying bird", "bird"),
+    ("a red post box on a short pole with a dark slot", None), ("human body", "person-standing"), ("rainbow arc", "rainbow"), ("seven rainbow bands", "rainbow"), ("rubber band", None), ("red jacket", "coat"), ("page facing up", "page-facing-up"), ("small mesh", "filter"), ("new roof", "roof"), ("wall socket", "wall-socket"), ("hot stove", "stove"), ("charger block", "charger"), ("finger", "index-pointing-up"), ("hive", "beehive"), ("a dark line splitting the mountain", None), ("flying bird", "bird"),
 ])
 def test_words_for_drawings(wish, name):
     assert drawing_for(wish) == name

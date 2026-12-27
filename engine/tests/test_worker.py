@@ -1,5 +1,7 @@
 """The quick check must see exactly what the finished video shows."""
 
+from pathlib import Path
+
 import pytest
 from generator.pipeline import run_worker
 from PIL import Image
@@ -104,3 +106,18 @@ class Video(ClawScene):
     file.write_text("import os\n" + code, "utf-8")
     with pytest.raises(SystemExit, match="'os' is not allowed"):
         render(file)
+
+
+def test_a_finished_video_starts_at_once(tmp_path):
+    """Its list of contents comes before the pictures, and no picture is lost."""
+    import av
+    code = "from clawkit import *\n\nclass Video(ClawScene):\n    def construct(self):\n        self.say('Hello.')\n"
+    video = Path(run_worker({"action": "render", "code": code, "shape": "16:9", "quality": "480p", "fps": 30}, tmp_path, 90)["video"])
+    data, at, parts = video.read_bytes(), 0, []
+    while at < len(data):
+        size = int.from_bytes(data[at:at + 4])
+        parts.append(data[at + 4:at + 8])
+        at += size
+    assert parts.index(b"moov") < parts.index(b"mdat") and not list(video.parent.glob("*.quick.mp4"))
+    with av.open(str(video)) as film:
+        assert sum(1 for _ in film.decode(video=0)) == film.streams.video[0].frames > 20

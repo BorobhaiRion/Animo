@@ -12,8 +12,10 @@ Last updated on 27 December 2026. The [build plan](plan.md) lists all stages.
   ideas led to a question, and none of 14 clear ones did.
 - **A model for each step.** The settings list nine models by how strong a PC they need. Four of them were tried on the test laptop,
   and the app marks the others. The main AI does everything unless people choose otherwise.
+- **Best of two:** two different plans, and the AI keeps the better one. It chose the better one in 37 of 50 cases in our
+  [tests](research/08-judging-videos.md), where a coin gets 25. It takes about twice as long as Thorough, 8 minutes in the first real run.
 - **Fast:** one model writes the whole scene in one go, as before.
-- Any topic: about 1,300 colour drawings, 46 of our own such as a solar panel, scenery, shapes, charts, graphs and
+- Any topic: about 1,300 colour drawings, 67 of our own such as a solar panel, scenery, shapes, charts, graphs and
   formulas. What has no drawing gets the closest one with a label, a new drawing, or a card with its name.
 - Captions with a calculation show it, points with coordinates become a graph, and lengths are drawn in proportion. The
   app does this itself, so it is right even if the model is not.
@@ -92,11 +94,13 @@ Judged by looking at frames: facts correct, easy to read, matches the prompt.
 | 5, one model (Fast), nine new everyday questions | 1 of 27 | It mostly runs without errors, but explains badly. This led to the team and the stage |
 | 6, the team (Thorough), each once | 9 of 15 | 3 of 6 new questions that nobody had tried before. 6 of the 9 questions of run 5, but those were also used to improve the rules |
 | 7, Thorough, 14 new ideas made twice, judged without knowing which way | 9 of 28 | 5 of 14 with a strict brief for the planner, 4 of 14 without. Exact details kept: 19 of 28 with it, 24 of 28 without. So the brief was taken out again |
+| 8, Thorough, 12 newer ideas made twice, judged the same way | 8 of 24 | 5 of 12 with the new drawings, rules and the first 20 example plans, 3 of 12 with the version before. Too few to be sure of a difference |
 
 The target is 80 percent for new prompts. **It is not reached.** Fifteen videos are also too few for an exact number.
 
 Run 6 had the optional JanusCoder as artist and mostly familiar questions, so run 7 says more about a new idea.
 The mistakes of run 7 led to about eight more general rules, and the plans were drawn again with them. That is no new measurement.
+The mistakes of run 8 led to more rules, five drawings, and 50 example plans. That is not measured yet either.
 Good in run 7: Wi-Fi and a triangle with a square (both times), 9 times 6, evaporation, a timeline, floating ships, rising bread.
 Not good either time: a price with a discount, fireflies, a thermos, yawning, a bar chart, balloons, two cars.
 
@@ -145,6 +149,8 @@ Run 4 in detail, every prompt made three times:
 The next fair test needs new questions again, more of them, and people who did not build the app as judges.
 
 ## Next
+
+The order and the tests for all of this are in the [upgrade plan](upgrade-plan.md).
 
 1. Parts for geometry that is cut and moved, and for the Sun, the Earth and the Moon. A larger planner (Qwen3.5 9B) was tried
    on four questions. It took twice as long and was clearly better only once, so the 4B stays the standard and the 9B is an

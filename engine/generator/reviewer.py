@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
 from pathlib import Path
+
+import av
 
 from .llm import ROOT, LocalModel
 from .process import Cancel
@@ -36,6 +39,43 @@ def review(model: LocalModel, prompt: str, stills: list[tuple[Path, str]], cance
         return None
     good = found["answers"] and all(p["true"] and p["fits"] for p in found["pictures"])
     return {**found, "good": good, "seconds": round(reply.seconds, 1)}
+
+
+_ONE = {"type": "string", "maxLength": 350}
+_WINNER = {"type": "object", "additionalProperties": False, "required": ["video_1", "video_2", "winner"],
+           "properties": {"video_1": _ONE, "video_2": _ONE, "winner": {"enum": ["Video 1", "Video 2"]}}}
+
+
+def moments(film: Path, count: int = 8) -> list[bytes]:
+    """Pictures spread evenly over a film, as JPEG. They show what moves, which one picture for each sentence does not."""
+    with av.open(str(film)) as video:
+        frames = sum(1 for _ in video.decode(video=0))
+    wanted, found = [int((i + 0.5) * frames / count) for i in range(count)], {}
+    with av.open(str(film)) as video:
+        for number, frame in enumerate(video.decode(video=0)):
+            if number in wanted:
+                picture, small = frame.to_image(), io.BytesIO()
+                scale = 640 / max(picture.size)
+                picture.resize((round(picture.width * scale), round(picture.height * scale))).save(small, "JPEG", quality=88)
+                found[number] = small.getvalue()
+    return [found[n] for n in wanted if n in found]
+
+
+def second_is_better(model: LocalModel, prompt: str, first: list[bytes], second: list[bytes], cancel: Cancel | None = None) -> bool:
+    """Is the second video of the same idea clearly better? Only if the model says so in both orders, because the place of a video can sway it.
+    In our tests on 25 pairs, it was right 13 of 14 times when both orders agreed. Marks for one video alone told far less."""
+    def wins(one: list[bytes], two: list[bytes]) -> str:
+        content: list[dict] = [{"type": "text", "text": f"Request: {prompt}"}]
+        for number, pictures in enumerate((one, two), 1):
+            content.append({"type": "text", "text": f"Video {number}:"})
+            content += [{"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{base64.b64encode(picture).decode()}"}} for picture in pictures]
+        messages = [{"role": "system", "content": (ROOT / "prompts/reviewer/compare.md").read_text("utf-8").strip()}, {"role": "user", "content": content}]
+        try:
+            return json.loads(model.chat(messages, temperature=0, max_tokens=400, schema=_WINNER, cancel=cancel).text)["winner"]
+        except json.JSONDecodeError:
+            return ""
+
+    return bool(first and second) and wins(first, second) == "Video 2" and wins(second, first) == "Video 1"
 
 
 def recognises(model: LocalModel, still: Path, wish: str, cancel: Cancel | None = None) -> bool:

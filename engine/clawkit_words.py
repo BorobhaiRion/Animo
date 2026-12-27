@@ -1,7 +1,7 @@
 """Which drawing belongs to a word. Without Manim, so the app can ask before it starts anything heavy.
 
-The drawings are Microsoft's Fluent Emoji (MIT licence), and some of our own for what explanations need and no emoji
-shows, such as a solar panel. Everyday words are translated to the names of the drawings.
+The drawings are Microsoft's Fluent Emoji (MIT licence), organs and technical things from two more open collections, and some
+of our own for what explanations need and nobody else shows, such as a solar panel or a transformer. Everyday words are translated to the names of the drawings.
 """
 
 from __future__ import annotations
@@ -24,15 +24,15 @@ _SAME = {word: name for words, name in (
     ("home", "house"), ("shop store market", "convenience-store"), ("office company business", "office-building"), ("city town", "cityscape"), ("road street way highway", "motorway"),
     ("plane flight aeroplane aircraft jet", "airplane"), ("bike cycle", "bicycle"), ("truck lorry delivery", "delivery-truck"), ("boat", "sailboat"),
     ("phone smartphone mobile cellphone", "mobile-phone"), ("computer pc screen monitor desktop", "desktop-computer"), ("tv", "television"),
-    ("bulb lamp idea light-bulb lightbulb invention", "light-bulb"), ("plug electricity power socket", "electric-plug"), ("lightning energy voltage current", "high-voltage"),
+    ("bulb lamp idea light-bulb lightbulb invention", "light-bulb"), ("plug electricity power", "electric-plug"), ("socket power-socket outlet power-outlet electrical-outlet plug-socket", "wall-socket"), ("adapter power-adapter charger-block charging-block phone-charger usb-charger charging-adapter", "charger"), ("lightning energy voltage current", "high-voltage"),
     ("storm thunder thunderstorm", "cloud-with-lightning-and-rain"), ("wind air breeze", "wind-face"), ("heat hot temperature", "thermometer"), ("cold", "cold-face"),
     ("money dollar dollars cash salary", "money-bag"), ("card credit", "credit-card"), ("wallet purse", "purse"), ("cart trolley buy shopping", "shopping-cart"),
     ("gift present", "wrapped-gift"), ("bag", "shopping-bags"), ("box parcel", "package"), ("book reading study", "open-book"), ("paper document file text", "page-facing-up"),
     ("letter mail post message", "envelope"), ("email", "e-mail"), ("clock time hour watch", "alarm-clock"), ("date day-planner schedule", "calendar"),
-    ("lock security secure password safe vault", "locked"), ("sword fight", "dagger"), ("tool tools repair fix", "wrench"), ("germ virus bacteria bacterium germs microbes cell", "microbe"),
+    ("lock security secure password safe vault", "locked"), ("sword fight", "dagger"), ("tool tools repair fix", "wrench"), ("germ virus bacteria bacterium germs microbes", "microbe"),
     ("vaccine vaccination injection", "syringe"), ("medicine drug tablet", "pill"), ("doctor nurse", "health-worker"), ("patient", "face-with-thermometer"),
-    ("love", "red-heart"), ("heart human-heart", "anatomical-heart"), ("lung", "lungs"), ("blood", "drop-of-blood"), ("hand", "raised-hand"), ("people users customers crowd team", "busts-in-silhouette"),
-    ("user profile somebody customer", "bust-in-silhouette"), ("family parents", "people-hugging"), ("friend friends agreement deal", "handshake"), ("worker builder", "construction-worker"),
+    ("love", "red-heart"), ("heart human-heart", "anatomical-heart"), ("lung", "lungs"), ("blood", "drop-of-blood"), ("hand", "raised-hand"), ("finger fingertip", "index-pointing-up"), ("people users customers crowd team", "busts-in-silhouette"),
+    ("user profile somebody customer", "bust-in-silhouette"), ("family parents", "people-hugging"), ("agreement deal partnership", "handshake"), ("friend", "person"), ("worker builder", "construction-worker"),
     ("king queen", "crown"), ("ball football", "soccer-ball"), ("music song", "musical-notes"), ("game gaming", "video-game"), ("dice", "game-die"), ("medal", "sports-medal"), ("chess", "chess-pawn"), ("puzzle", "puzzle-piece"), ("piano", "musical-keyboard"),
     ("flag goal finish", "chequered-flag"), ("map", "world-map"), ("bath", "bathtub"), ("clean wash", "sponge"), ("trash rubbish bin garbage waste", "wastebasket"),
     ("recycle recycling", "recycling-symbol"), ("smoke pollution", "fog"), ("oil petrol", "oil-drum"), ("fuel petrol-station", "fuel-pump"), ("solar sunlight sunshine", "sun"),
@@ -40,8 +40,8 @@ _SAME = {word: name for words, name in (
     ("happy smile joy", "grinning-face-with-smiling-eyes"), ("sad", "crying-face"), ("price-tag price-label sale-tag", "label"), ("lightning-bug glow-worm fireflies", "firefly"), ("thermos-flask vacuum-flask insulated-bottle", "thermos"), ("angry", "angry-face"), ("question why", "red-question-mark"), ("stop", "stop-sign"),
     ("yes correct right ok done", "check-mark-button"), ("no wrong false", "cross-mark"), ("up increase", "chart-increasing"), ("down decrease", "chart-decreasing"),
     ("chart statistics data", "bar-chart"), ("bus", "bus"), ("train", "locomotive"), ("rocket space", "rocket"), ("sick ill illness", "face-with-medical-mask"), ("muscle strong strength", "flexed-biceps"), ("body human", "person-standing"),
-    ("shield protection protect defence", "shield"), ("teapot", "teapot"), ("tea cup coffee", "hot-beverage"), ("kettle", "teapot"), ("boil boiling cooking stove", "cooking"),
-    ("eat food meal lunch dinner", "fork-and-knife-with-plate"), ("internet web network online", "globe-with-meridians"), ("database storage archive", "file-cabinet"), ("server", "desktop-computer"), ("chat talk speech conversation", "speech-balloon"),
+    ("shield protection protect defence", "shield"), ("teapot", "teapot"), ("tea cup coffee", "hot-beverage"), ("kettle", "teapot"), ("boil boiling cooking", "cooking"), ("cooker oven hob stovetop", "stove"), ("mesh sieve strainer membrane air-filter water-filter coffee-filter", "filter"), ("rooftop house-roof", "roof"),
+    ("eat food meal lunch dinner", "fork-and-knife-with-plate"), ("internet web network online", "globe-with-meridians"), ("database storage archive", "file-cabinet"), ("servers computer-server data-centre data-center", "server"), ("chat talk speech conversation", "speech-balloon"),
     ("search find", "magnifying-glass-tilted-left"), ("fire flame burn", "fire"), ("volcano", "volcano"), ("desert", "desert"), ("fish", "fish"), ("exercise sport gym", "person-lifting-weights"),
     ("run running", "person-running"), ("walk walking", "person-walking"), ("photo picture", "framed-picture"), ("video film movie", "movie-camera"), ("win winner prize", "trophy"), ("warning danger", "warning"),
     ("bottle plastic-bottle glass-bottle water-bottle", "bottle"), ("can tin soda-can drink-can food-can tin-can", "canned-food"), ("machine motor engine generator gears cogwheel mechanism", "gear"),
@@ -59,7 +59,12 @@ _SAME = {word: name for words, name in (
     ("beaker flask chemical chemicals", "test-tube"), ("lens magnifier magnifying-glass", "magnifying-glass-tilted-left"), ("net", "goal-net"), ("recycling-bin", "litter-in-bin-sign"),
     ("ruler", "straight-ruler"), ("h2o", "water-molecule"), ("co2 carbon", "carbon-dioxide"), ("o2", "oxygen"), ("h2", "hydrogen"), ("tank reservoir", "water-tank"),
     ("windmill turbine wind-farm", "wind-turbine"), ("solar-cell", "solar-panel"), ("lever", "seesaw"), ("microwave microwave-oven", "microwave"), ("slope inclined-plane", "ramp"), ("fridge freezer fridge-door", "refrigerator"), ("spade", "shovel"), ("desk", "table"),
-    ("coil", "spring"), ("wave sound-wave light-wave radio-wave vibration", "sine-wave"), ("ocean-wave sea-wave", "water-wave"), ("metal-ball heavy-ball steel-ball iron-ball bowling-ball cannonball", "metal-ball"),
+    ("cell animal-cell human-cell body-cell cell-membrane", "animal-cell"), ("mitochondria", "mitochondrion"), ("neuron neurone neurons nerve-cell brain-cell synapse axon", "nerve"), ("kidney", "kidneys"), ("gut bowel small-intestine", "intestine"), ("large-intestine", "colon"),
+    ("backbone vertebra vertebrae spinal-cord", "spine"), ("knee elbow", "joint"), ("capillary", "blood-vessel"), ("antibodies immune-cell", "antibody"), ("tumor cancer cancer-cell", "tumour"), ("inhaler", "asthma-inhaler"),
+    ("head", "human-head"), ("arm", "human-arm"), ("transformers voltage-transformer electrical-transformer", "transformer"), ("eclipse", "solar-eclipse"), ("circuit-board electric-circuit electrical-circuit", "circuit"), ("chip computer-chip cpu processor semiconductor", "microchip"),
+    ("cylinder-piston engine-piston", "piston"), ("pump hand-pump", "water-pump"), ("bee-hive hive", "beehive"), ("ammonite", "fossil"), ("pupa chrysalis", "cocoon"), ("mineral quartz", "crystal"), ("politician speaker-podium podium", "speech-podium"), ("ancestry family-history", "family-tree"),
+    ("stocks stock-price", "stock-chart"), ("biomass biogas", "biofuel"), ("vegetable", "vegetables"), ("hair", "hair-root"),
+    ("rain-cloud storm-cloud", "cloud-with-rain"), ("coil", "spring"), ("wave sound-wave light-wave radio-wave vibration", "sine-wave"), ("ocean-wave sea-wave", "water-wave"), ("metal-ball heavy-ball steel-ball iron-ball bowling-ball cannonball", "metal-ball"),
     ("root plant-roots tree-roots", "roots"), ("wing airplane-wing plane-wing aircraft-wing aerofoil", "airfoil"), ("bird-wing", "wing"), ("light-ray white-light white-beam beam-of-light ray-of-light beam ray sunbeam laser laser-beam", "light-beam"), ("stem stalk shoot sapling", "seedling"), ("branch twig", "herb"), ("tectonic-plate crust rock-layer slab", "rock-slab"), ("sugar-cube glucose", "sugar"), ("solar-energy solar-power", "sun"), ("piggy-bank savings", "money-bag"),
     ("children kids kid", "child"), ("swimmer", "person-swimming"), ("skater", "ice-skate"), ("baker chef", "cook"), ("soldier", "guard"), ("loaf", "bread"), ("teeth", "tooth"), ("chick", "baby-chick"), ("honey", "honey-pot"),
     ("fisherman", "fishing-pole"), ("hacker programmer", "technologist"), ("plankton", "microbe"), ("bakery", "convenience-store"), ("trunk", "tree-trunk"), ("plastic-pellets pellets flakes granules", "plastic-chips"), ("traffic-light traffic-lights stoplight", "traffic-signal"), ("fire-truck", "fire-engine"), ("tennis-ball", "tennis"), ("bag-of-money", "money-bag"), ("bottle-of-milk milk-bottle", "glass-of-milk"),
@@ -68,8 +73,9 @@ _SAME = {word: name for words, name in (
 
 @cache
 def _all() -> dict[str, dict]:
-    own = json.loads(Path(__file__).with_name("clawkit_drawings.json").read_text("utf-8"))["icons"]
-    return {**(json.loads(FILE.read_text("utf-8"))["icons"] if FILE.exists() else {}), **own}
+    here = (json.loads(Path(__file__).with_name(name).read_text("utf-8"))["icons"] for name in ("clawkit_icons.json", "clawkit_drawings.json"))
+    chosen, own = here  # from two open collections, and drawn by us
+    return {**(json.loads(FILE.read_text("utf-8"))["icons"] if FILE.exists() else {}), **chosen, **own}
 
 
 @cache
@@ -121,6 +127,8 @@ _INSIDE = {"volcano": "volcano-inside", "earth": "earth-inside", "planet": "eart
 def drawing_for(wish: str) -> str | None:
     """The drawing that fits a short wish such as "glowing light bulb". A longer description needs an artist."""
     said = str(wish).lower()
+    if len(own := re.findall(r"[a-z0-9]+", said)) > 2 and "-".join(own) in _names():  # its own name, such as "page facing up"
+        return "-".join(own)
     words = [w for w in re.findall(r"[a-z]+\d?", said) if w not in ("a", "an", "the", "with", "some")]
     if _SPECIAL.search(said) and len(words) < 8 and (inside := next((_INSIDE[w] for w in words if w in _INSIDE), None)):
         return inside
