@@ -351,6 +351,19 @@ def equal_parts(count, filled=1, label="") -> VGroup:
     return pieces
 
 
+def clock(time="12:00") -> VGroup:
+    """The face of a clock that really shows the time, such as "9:15"."""
+    hours, minutes = (int(n) for n in str(time).replace(".", ":").split(":")[:2])
+    face = Circle(radius=2, color=_accent(0), stroke_width=12).set_fill(theme.PANEL, 1)
+
+    def way(turn: float):
+        return np.array([math.sin(TAU * turn), math.cos(TAU * turn), 0])
+
+    marks = VGroup(*(Line(way(i / 12) * (1.45 if i % 3 == 0 else 1.6), way(i / 12) * 1.75, color=theme.INK, stroke_width=8 if i % 3 == 0 else 4) for i in range(12)))
+    hands = VGroup(Line(ORIGIN, way((hours % 12 + minutes / 60) / 12) * 0.95, color=theme.INK, stroke_width=14), Line(ORIGIN, way(minutes / 60) * 1.4, color=_accent(1), stroke_width=9))
+    return VGroup(face, marks, hands, Dot(ORIGIN, radius=0.12, color=theme.INK))
+
+
 def grid(rows, columns) -> VGroup:
     """Rows and columns of squares with their numbers at two sides, for multiplying and for the area of a rectangle."""
     rows, columns = (int(min(max(int(n), 1), 14)) for n in (rows, columns))
@@ -557,7 +570,7 @@ def timeline(events) -> VGroup:
         line_ends.append(dot.get_center())
     line = Line(line_ends[0], line_ends[-1], color=theme.MUTED, stroke_width=4) if len(events) > 1 else VGroup()
     group = Listed(marks, line, marks)
-    group.line, group.events = line, marks
+    group.line, group.events, group.claw_events = line, marks, events
     return group.center()
 
 

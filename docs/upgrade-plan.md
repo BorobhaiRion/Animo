@@ -7,7 +7,7 @@ starts. A change that does not help is taken out again, as happened with the str
 
 | Measured | Result |
 |---|---|
-| Good videos from ideas nobody had tried | 9 of 28, then 8 of 24 |
+| Good videos from ideas nobody had tried | 9 of 28, then 8 of 24, then 6 of 20 |
 | The same 14 ideas, counted as good if one of their two videos was | 7 of 14 |
 | Time for a video on the test laptop | 1.5 to 5.5 minutes |
 | Goal of the build plan | 80 percent good, 3 minutes |
@@ -32,6 +32,9 @@ Newer ones exist only as previews. Two things to do:
 | **Two videos, the better one stays** | A perfect choice between two videos would have given 7 good ones of 12 instead of 4.5 in the last blind test | **Built** as "Best of two". Our main AI judged better than a model made for judging, and chose the better video in 37 of 50 cases. Whether it really gives more good videos is not measured yet. Details: [study](research/08-judging-videos.md) |
 | **c. Look at the layout while things move** | [EcoVid](https://arxiv.org/abs/2611.40472): checking 8 times a second found 94 percent of the faults, stills found 34 | **Put off.** None of the 28 judged videos was bad because of it. Their AI writes coordinates, our program does the layout |
 | **d. Ready-made parts for how things work:** circuit, light through a lens, gears | Rules for charts and timelines helped wherever they fit | After the measurement of a and b |
+
+**First measurement, 28 December 2026: 6 of 20.** The goal is missed. Requests with exact details went well (5 of 9), questions that begin with why or how did not (1 of 11).
+More example plans and rules did not change that, so the next gain has to come from better explanations: ready-made parts for how things work (d), or a better planner (step 2).
 
 **Goal of this step:** at least half of 40 new ideas good, judged without knowing the version. A run of 40 ideas takes about two hours on the laptop.
 

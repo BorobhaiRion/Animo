@@ -76,6 +76,8 @@ Before that, `generator/director.py` corrects what small planners often get wron
 - "The finger touches the stove" moves the finger there. Rabbits that hop to the carrot stop at the carrot, not at "left".
 - Boats that start next to each other sail apart. "Red boat" and "Blue boat" have their colours.
 - A timeline that was asked for is one, and its dots carry the names of the events.
+- A pie chart that was asked for with its numbers is made by the program if the plan has none. A clock called "9:15" shows that time.
+- A chart stays while the text talks about it, and a timeline goes on in its place.
 - Two things with the same name in one module are told apart by their labels.
 - Whoever acts without having come on the stage comes on by itself. The stage is never empty.
 

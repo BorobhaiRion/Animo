@@ -8,7 +8,7 @@ from .figures import StickFigure, jump, point_at, stick_figure, walk, wave
 from .icons import fly, icon
 from .layout import set_shape
 from .parts import (
-    Graph, ball, bars, box, bullets, compare, connect, cycle, equal_parts, fall, fit_main, fit_side, flow, formula, graph, grid, inside, label, loop, pie, points, row, square_on, stack, steps,
+    Graph, ball, bars, box, bullets, clock, compare, connect, cycle, equal_parts, fall, fit_main, fit_side, flow, formula, graph, grid, inside, label, loop, pie, points, row, square_on, stack, steps,
     text, timeline,
 )
 from .pictures import picture

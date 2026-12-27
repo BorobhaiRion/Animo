@@ -619,7 +619,9 @@ def test_groups_become_rows_of_squares():
     heap = {"name": "dots", "draw": "red circle", "at": "middle", "count": 8}
     steps = _cast({"new": [{"name": "seven", "draw": "text", "words": "7", "at": "left"}], "say": "We need 7 times 8."},
                   {"new": [heap], "say": "We create seven separate groups, each containing eight dots."}, {"say": "Together that is 56."})
-    assert [s["chart"] for s in steps[1:]] == [{"kind": "grid", "rows": 7, "columns": 8}] * 2 and not steps[1]["new"]
+    assert [s["chart"] for s in steps[1:]] == [{"kind": "grid", "rows": 7, "columns": 8}, None] and not steps[1]["new"] and not steps[2]["new"]
+    code = director.Scene(Storyboard("x", steps)).code()  # drawn once, and it stays
+    assert code.count("grid(7, 8)") == 1 and "s.add" not in code.split("grid(7, 8)")[1]
     area = _cast({"new": [heap], "say": "A rectangle is 6 units long and 4 units wide."}, {"new": [heap], "say": "It has 4 rows of 6 squares."}, {"say": "The area is 24."})
     assert area[0]["chart"] == {"kind": "grid", "rows": 4, "columns": 6}
 
@@ -884,3 +886,33 @@ def test_the_ai_compares_pictures_from_the_whole_film(check, tmp_path):
     film = run_worker({"action": "render", "code": director.Scene(Storyboard("Rain", BOARD.steps[:2])).code(), "shape": "9:16", "quality": "480p"}, tmp_path / "film", 120)
     pictures = reviewer.moments(film["video"])
     assert len(pictures) == 8 and len(set(pictures)) > 4 and all(p.startswith(b"\xff\xd8") for p in pictures)
+
+
+def test_a_pie_chart_that_was_asked_for_is_none_to_eat():
+    wrong = Storyboard("My pocket money", [{"new": [thing("pie", "pie", "center")], "chart": None, "say": "We fill the circle.", "happens": [does("pie", "grows")]}])
+    ask = "Make a pie chart of my pocket money: 50 percent savings, 30 percent snacks, 20 percent games."
+    board = director.asked_pie(ask, wrong)
+    assert board.steps[0]["chart"] == {"kind": "pie", "labels": ["Savings", "Snacks", "Games"], "values": [50, 30, 20]} and "Savings is the largest" in board.steps[1]["say"]
+    assert not director.faults(ask, director.cast(board), is_known)
+    assert director.asked_pie("Pie chart: work 60%, sleep 40%", wrong).steps[0]["chart"]["labels"] == ["Work", "Sleep"]
+    for no in ("How do I bake a pie?", "A pie chart of my week", "Pie chart: 50 percent cats, 20 percent dogs"):  # not asked for, or the numbers are not enough
+        assert director.asked_pie(no, wrong) is wrong
+
+
+def test_a_name_that_is_in_the_chart_is_no_card():
+    rain = {"kind": "bars", "labels": ["April", "May", "June"], "values": [60, 45, 20]}
+    steps = _cast({"chart": rain, "say": "It rained."}, {"new": [thing("june", "june")], "chart": rain, "say": "June is the driest month.", "happens": [does("June", "glows")]})
+    assert steps[0]["chart"] and steps[1] == {**steps[1], "new": [], "chart": None} and [h["does"] for h in steps[1]["happens"]] == ["lights"]
+
+
+def test_popcorn_is_no_cloud_and_a_clock_shows_its_time(check):
+    steps = [{"new": [thing("popcorn", "fluffy white cloud", words="Popcorn"), thing("clock", "clock", "left", words="9:15")], "chart": None, "say": "Popcorn at 9:15.", "happens": []}]
+    code = director.Scene(director.cast(Storyboard("x", steps))).code()
+    assert "s.add('popcorn', 'popcorn'" in code and "clock('9:15')" in code and check(code)["ok"]
+
+
+def test_a_timeline_goes_on_in_its_place(check):
+    events = [{"when": "2010", "what": "Planted"}, {"when": "2016", "what": "First apples"}, {"when": "2024", "what": "Taller than the house"}]
+    steps = [{"new": [], "chart": {"kind": "timeline", "events": events[:n]}, "say": f"Event {n}.", "happens": []} for n in (1, 2, 3)]
+    result = check(director.Scene(Storyboard("Tree", steps)).code(), True)
+    assert result["ok"] and result["issues"] == [] and len(result["stills"]) == 3, result

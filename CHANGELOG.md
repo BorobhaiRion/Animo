@@ -16,7 +16,8 @@
 - Animals and vehicles look where they go, and something that moves alone really crosses the screen.
 - Things go to what the sentence names: a finger touches the stove, and rabbits stop at the carrot. Boats sail apart and have their colours.
 - "Why is the sky blue?" no longer stops with an error.
-- Two new tests with 26 ideas that nobody had tried before: about one video in three was good. The older "9 of 15" below had mostly
+- Clocks show the time of their label, a pie chart that was asked for is always one, and timelines grow in place. A lightning bolt is no screw, and a web is no globe.
+- Three new tests with 46 ideas that nobody had tried before: about one video in three was good. The older "9 of 15" below had mostly
   ideas that were also used to improve the app.
 
 ## 0.1.0, beta

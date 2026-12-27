@@ -13,7 +13,7 @@ from functools import partial
 
 import numpy as np
 from manim import (
-    DOWN, LEFT, ORIGIN, PI, RIGHT, UP, Arrow, Circle, Create, CurvedArrow, Dot, Ellipse, FadeIn, FadeOut, Flash, ImageMobject, LaggedStart, Line, ManimColor, Mobject, MoveAlongPath, Polygon, Rectangle, RegularPolygon, Rotate, Square,
+    DOWN, LEFT, ORIGIN, PI, RIGHT, UP, Arrow, Circle, Create, CurvedArrow, Dot, Ellipse, FadeIn, FadeOut, Flash, ImageMobject, LaggedStart, Line, ManimColor, Mobject, MoveAlongPath, Polygon, Rectangle, RegularPolygon, ReplacementTransform, Rotate, Square,
     Text, Triangle, VGroup, Wiggle, interpolate_color, linear, there_and_back,
 )
 
@@ -22,7 +22,7 @@ from clawkit_words import SIZES, colour_in, drawing_for, is_shape, scenery_for
 from . import theme
 from .geometry import contrast
 from .icons import icon
-from .layout import regions, wrapped_text
+from .layout import fit_picture, regions, wrapped_text
 
 _CELLS = {"left": (-1, 0), "right": (1, 0), "middle": (0, 0), "center": (0, 0), "top": (0, 1), "bottom": (0, -1), "top left": (-1, 1), "top right": (1, 1),
           "bottom left": (-1, -1), "bottom right": (1, -1)}
@@ -657,6 +657,14 @@ class Stage:
         self.actors.clear()
         self._links.clear()
         self._waiting.clear()
+        events, before = getattr(picture, "claw_events", None), getattr(self._board, "claw_events", None)
+        if events and before and len(events) > len(before) and events[:len(before)] == before:  # the timeline goes on
+            old, self._board = self._board, picture
+            fit_picture(picture, regions()["main"])
+            stay = len(before)
+            self.scene.play(*(ReplacementTransform(a, b) for a, b in zip(old.events, picture.events)), *([ReplacementTransform(old.line, picture.line)] if len(old.line.points) else [Create(picture.line)]), run_time=0.8)
+            self.scene.play(*(FadeIn(e) for e in picture.events[stay:]), run_time=0.6)
+            return picture
         self._board = self.scene.show(picture)
         return picture
 

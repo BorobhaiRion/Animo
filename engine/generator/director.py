@@ -92,6 +92,9 @@ class Scene:
             if part := _FRACTION.fullmatch(new["words"].strip()):
                 lines.append(f"s.add({new['name']!r}, equal_parts({part[2]}, filled={part[1]}), at={new['at']!r}, size='large', words={words!r})")
                 continue
+            if drawing_for(new["draw"]) in ("alarm-clock", "mantelpiece-clock") and (time := _TIME.fullmatch(new["words"].strip())):  # the hands show what the label says
+                lines.append(f"s.add({new['name']!r}, clock({time[1]!r}), at={new['at']!r}, size={new['size'] or 'medium'!r}, words={words!r})")
+                continue
             if _is_text(new) and 0 < len(new["words"].strip()) <= 40:
                 size = "small" if new["size"] in ("tiny", "small") or len(new["words"].strip()) > 5 else "medium"
                 lines.append(f"s.add({new['name']!r}, s.number({new['words'].strip()!r}), at={new['at']!r}, size={size!r})")
@@ -156,6 +159,7 @@ _COORDINATES = re.compile(r"\(\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)\s*
 _FRACTION = re.compile(r"(1?\d) ?/ ?([2-9]|1[0-6])")  # "3/4" is a circle with 3 of its 4 parts in colour
 
 
+_TIME = re.compile(r"((?:[01]?\d|2[0-3])[:.][0-5]\d)(?: ?(?:am|pm|a\.m\.|p\.m\.|o'clock))?", re.I)
 _NOTHING = re.compile(r"(simple)?(grid|gap|background|area|darkarea|marker|chart|diagram|symbol|div|space|scene|half|side|part|screen)s?")
 
 
@@ -305,7 +309,7 @@ def calculation(say: str) -> tuple[str, str] | None:
 
 
 _HIGHLIGHT = re.compile(r"\b(highlight\w*|glow|marker|spotlight)\b", re.I)
-_MOST = re.compile(r"\b(highlight\w*|most|highest|longest|largest|biggest|tallest|best|winner|wins|least|lowest|smallest|shortest)\b", re.I)
+_MOST = re.compile(r"\b(highlight\w*|most|highest|longest|largest|biggest|tallest|best|winner|wins|least|lowest|smallest|shortest|driest|wettest|hottest|coldest|warmest|fastest|slowest|cheapest|heaviest|lightest|fewest)\b", re.I)
 _BAR = re.compile(r"\b(bars?|columns?)\b", re.I)
 
 
@@ -359,10 +363,22 @@ def _light_up(steps: list[dict]) -> list[dict]:
     return result
 
 
+def _labels(chart: dict | None) -> set[str]:
+    return {name.lower() for name in chart["labels"]} if chart and chart.get("labels") else set()
+
+
 def _keep_the_chart(steps: list[dict]) -> list[dict]:
     """An arrow or a line that should only point at the chart would take its place, so it is left out and the chart stays."""
-    result, chart, dropped = [], False, set()
+    result, chart, dropped, last = [], False, set(), None
     for step in steps:
+        shown = step["chart"] or (last if not step["new"] or chart and all(n["name"].lower() in _labels(last) for n in step["new"]) else None)
+        if shown and (again := {n["name"].lower() for n in step["new"]} & _labels(shown)):  # "June" is in the chart already
+            step = {**step, "new": [n for n in step["new"] if n["name"].lower() not in again]}
+        if shown:
+            step = {**step, "happens": [h for h in step["happens"] if h["who"].lower() not in _labels(shown)]}
+        if chart and step["chart"] and step["chart"] == last and not step["new"]:
+            step = {**step, "chart": None}  # the same chart is not drawn again
+        last = shown
         if chart and step["new"] and not step["chart"] and all(is_shape(n["draw"]) or _HIGHLIGHT.search(f'{n["name"]} {n["draw"]}') for n in step["new"]):
             dropped |= {n["name"].lower() for n in step["new"]}
             step = {**step, "new": []}
@@ -487,6 +503,8 @@ def _by_name(steps: list[dict], photos: dict[str, str]) -> list[dict]:
         if wish in known:
             return {**n, "draw": known[wish]}
         label = n["words"].lower().strip()
+        if wish not in photos and label == n["name"].lower().strip() and label not in _TOO_GENERAL and label not in wish and find(label, exact=True) == label != drawing_for(wish):
+            return {**n, "draw": " ".join(filter(None, [colour_in(wish) if colour_in(wish) not in ("white", "grey", "brown") else "", label]))}  # popcorn is no "fluffy white cloud"
         if wish not in photos and len(label.split()) > 1 and find(label, exact=True) and wish.split()[-1:] == label.split()[-1:]:
             known[wish] = label
             return {**n, "draw": label}  # a grey plate called "Tectonic plate" is none to eat from
@@ -967,6 +985,25 @@ class NoDrawing(ValueError):
 
 _IN_WORDS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
 _QUOTED = re.compile(r"[\"“”]([^\"“”]{3,40})[\"“”]|\bwords? ([A-Z][\w' ]{2,40}?)(?=[.!?,]|$)")
+
+
+_SHARES = (re.compile(rf"({_NUMBER}) ?(?:%|percent)(?: (?:for|of|on|is|are))? ([A-Za-z][A-Za-z ]{{1,20}}?)(?=\s*(?:,|\.|;|$| and ))", re.I),
+           re.compile(rf"([A-Za-z][A-Za-z ]{{1,20}}?):? ({_NUMBER}) ?(?:%|percent)", re.I))
+
+
+def asked_pie(prompt: str, board: Storyboard) -> Storyboard:
+    """Somebody asked for a pie chart and gave its numbers, but the plan has none, or a pie to eat. Then the program makes it from the request."""
+    if not re.search(r"\bpie (chart|graph)\b", prompt, re.I) or any(s["chart"] and s["chart"]["kind"] == "pie" for s in board.steps):
+        return board
+    told = prompt.split(":", 1)[-1]
+    parts = [(name.strip(), float(n)) for n, name in _SHARES[0].findall(told)] or [(name.strip(), float(n)) for name, n in _SHARES[1].findall(told)]
+    names = [name[:1].upper() + name[1:] for name, _ in parts]
+    if not 2 <= len(parts) <= 8 or len(set(names)) < len(names) or not 99 <= sum(v for _, v in parts) <= 101:
+        return board
+    values = [int(v) if v == int(v) else v for _, v in parts]
+    first, last = names[values.index(max(values))], names[values.index(min(values))]
+    says = ["Each slice shows a share of the whole.", *([f"{first} is the largest part, with {max(values)} percent.", f"{last} is the smallest part, with {min(values)} percent."] if values.count(max(values)) == values.count(min(values)) == 1 else [])]
+    return Storyboard(board.title, [{"new": [], "chart": {"kind": "pie", "labels": names, "values": values} if i == 0 else None, "say": say, "happens": []} for i, say in enumerate(says)], board.facts, board.seconds)
 
 
 def faults(prompt: str, board: Storyboard, is_known: Callable[[str], bool]) -> list[str]:

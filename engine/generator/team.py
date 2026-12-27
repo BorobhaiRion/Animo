@@ -86,14 +86,18 @@ class Team:
         def look(board: Storyboard) -> list[str]:
             return director.faults(prompt, director.cast(board, photos), lambda w: w.lower() in photos or is_known(w))
 
-        best = self._plan_once(prompt, shape, seconds, seed, pictures, cancel, extra, brief, on_step)
+        def once(seed: int, extra: str) -> Storyboard | None:
+            board = self._plan_once(prompt, shape, seconds, seed, pictures, cancel, extra, brief, on_step)
+            return board and director.asked_pie(prompt, board)
+
+        best = once(seed, extra)
         wrong = look(best) if best else ["no plan"]
         for number in range(1, tries):
             if not wrong:
                 break
             on_step("Looking for a better plan")
             hint = f"\nAn earlier plan had these faults: {'; '.join(wrong[:4])}. Show something else that everybody knows, and keep every detail of the request." if best else ""
-            other = self._plan_once(prompt, shape, seconds, seed + 11 * number, pictures, cancel, extra + hint, brief, on_step)
+            other = once(seed + 11 * number, extra + hint)
             if other and len(now := look(other)) < len(wrong):
                 best, wrong = other, now
         return best

@@ -3,7 +3,8 @@
 Type an idea, get a Manim animation. Everything runs on your own PC: no account, no cloud, no coding.
 
 > **Status: beta.** The app works on Windows and opens in its own window.
-> In our last two tests, with 26 new ideas, about one video in three was good. Simple ideas work best. Try again, ask for a change,
+> In our last three tests, with 46 new ideas, about one video in three was good. Charts, timelines and exact requests work best,
+> "why" and "how" questions often go wrong. Try again, ask for a change,
 > and always check the facts before you share a video.
 > See [docs/status.md](docs/status.md).
 > Manim-Claw is an independent project. It is not made or endorsed by the Manim Community.

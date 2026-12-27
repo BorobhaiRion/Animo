@@ -1,6 +1,6 @@
 # Status
 
-Last updated on 27 December 2026. The [build plan](plan.md) lists all stages.
+Last updated on 28 December 2026. The [build plan](plan.md) lists all stages.
 
 ## Works
 
@@ -95,12 +95,17 @@ Judged by looking at frames: facts correct, easy to read, matches the prompt.
 | 6, the team (Thorough), each once | 9 of 15 | 3 of 6 new questions that nobody had tried before. 6 of the 9 questions of run 5, but those were also used to improve the rules |
 | 7, Thorough, 14 new ideas made twice, judged without knowing which way | 9 of 28 | 5 of 14 with a strict brief for the planner, 4 of 14 without. Exact details kept: 19 of 28 with it, 24 of 28 without. So the brief was taken out again |
 | 8, Thorough, 12 newer ideas made twice, judged the same way | 8 of 24 | 5 of 12 with the new drawings, rules and the first 20 example plans, 3 of 12 with the version before. Too few to be sure of a difference |
+| 9, Thorough, 20 newer ideas made once, with 50 example plans | 6 of 20 | 5 of 9 requests with exact details, but only 1 of 11 "why" and "how" questions. One version only, so the judge knew which it was |
 
 The target is 80 percent for new prompts. **It is not reached.** Fifteen videos are also too few for an exact number.
 
 Run 6 had the optional JanusCoder as artist and mostly familiar questions, so run 7 says more about a new idea.
 The mistakes of run 7 led to about eight more general rules, and the plans were drawn again with them. That is no new measurement.
-The mistakes of run 8 led to more rules, five drawings, and 50 example plans. That is not measured yet either.
+**Run 9 shows no progress we could prove.** About a third of the videos were good in run 7, 8 and 9, in spite of the new example plans and rules.
+Good in run 9: a submarine, a bar chart, a timeline, a square and a circle, two fish, recycling glass. A video took about 3 minutes, from 1.6 to 6.5.
+Close, with one clear mistake each: the balloon on the wall (a wrong fact), popcorn (drawn as a cloud), a train (clocks with the wrong time), trees (a wrong fact).
+Not good: goosebumps, fridge, spider (a globe as its web), ears, key, lightning (a screw as its bolt), budget, pizza, a pie chart (a pie to eat), a bird (its nest was only a word).
+The AI itself approved most of them. The mistakes that came from the program are fixed, and eight of the plans were drawn again without them. That is no new measurement.
 Good in run 7: Wi-Fi and a triangle with a square (both times), 9 times 6, evaporation, a timeline, floating ships, rising bread.
 Not good either time: a price with a discount, fireflies, a thermos, yawning, a bar chart, balloons, two cars.
 
