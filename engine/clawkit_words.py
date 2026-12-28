@@ -31,7 +31,7 @@ _SAME = {word: name for words, name in (
     ("letter mail post message", "envelope"), ("email", "e-mail"), ("clock time hour watch", "alarm-clock"), ("date day-planner schedule", "calendar"),
     ("lock security secure password safe vault", "locked"), ("sword fight", "dagger"), ("tool tools repair fix", "wrench"), ("germ virus bacteria bacterium germs microbes", "microbe"),
     ("vaccine vaccination injection", "syringe"), ("medicine drug tablet", "pill"), ("doctor nurse", "health-worker"), ("patient", "face-with-thermometer"),
-    ("love", "red-heart"), ("heart human-heart", "anatomical-heart"), ("lung", "lungs"), ("blood", "drop-of-blood"), ("hand", "raised-hand"), ("finger fingertip", "index-pointing-up"), ("people users customers crowd team", "busts-in-silhouette"),
+    ("love", "red-heart"), ("heart human-heart", "anatomical-heart"), ("lung", "lungs"), ("blood blood-drop drop-of-blood", "drop-of-blood"), ("hand", "raised-hand"), ("finger fingertip", "index-pointing-up"), ("people users customers crowd team", "busts-in-silhouette"),
     ("user profile somebody customer", "bust-in-silhouette"), ("family parents", "people-hugging"), ("agreement deal partnership", "handshake"), ("friend", "person"), ("worker builder", "construction-worker"),
     ("king queen", "crown"), ("ball football", "soccer-ball"), ("music song", "musical-notes"), ("game gaming", "video-game"), ("dice", "game-die"), ("medal", "sports-medal"), ("chess", "chess-pawn"), ("puzzle", "puzzle-piece"), ("piano", "musical-keyboard"),
     ("flag goal finish", "chequered-flag"), ("map", "world-map"), ("bath", "bathtub"), ("clean wash", "sponge"), ("trash rubbish bin garbage waste", "wastebasket"),
@@ -64,7 +64,7 @@ _SAME = {word: name for words, name in (
     ("head", "human-head"), ("arm", "human-arm"), ("transformers voltage-transformer electrical-transformer", "transformer"), ("eclipse", "solar-eclipse"), ("circuit-board electric-circuit electrical-circuit", "circuit"), ("chip computer-chip cpu processor semiconductor", "microchip"),
     ("cylinder-piston engine-piston", "piston"), ("pump hand-pump", "water-pump"), ("bee-hive hive", "beehive"), ("ammonite", "fossil"), ("pupa chrysalis", "cocoon"), ("mineral quartz", "crystal"), ("politician speaker-podium podium", "speech-podium"), ("ancestry family-history", "family-tree"),
     ("stocks stock-price", "stock-chart"), ("biomass biogas", "biofuel"), ("vegetable", "vegetables"), ("hair", "hair-root"),
-    ("rain-cloud storm-cloud", "cloud-with-rain"), ("coil", "spring"), ("wave sound-wave light-wave radio-wave vibration", "sine-wave"), ("ocean-wave sea-wave", "water-wave"), ("metal-ball heavy-ball steel-ball iron-ball bowling-ball cannonball", "metal-ball"),
+    ("rain-cloud storm-cloud", "cloud-with-rain"), ("coil", "spring"), ("wave sound-wave light-wave radio-wave earthquake-wave microwave-wave microwave-radiation infrared-wave heat-wave shock-wave ground-wave seismic-wave vibration", "sine-wave"), ("ocean-wave sea-wave", "water-wave"), ("metal-ball heavy-ball steel-ball iron-ball bowling-ball cannonball", "metal-ball"),
     ("root plant-roots tree-roots", "roots"), ("wing airplane-wing plane-wing aircraft-wing aerofoil", "airfoil"), ("bird-wing", "wing"), ("light-ray white-light white-beam beam-of-light ray-of-light beam ray sunbeam laser laser-beam", "light-beam"), ("stem stalk shoot sapling", "seedling"), ("branch twig", "herb"), ("tectonic-plate crust rock-layer slab", "rock-slab"), ("sugar-cube glucose", "sugar"), ("solar-energy solar-power", "sun"), ("piggy-bank savings", "money-bag"),
     ("children kids kid", "child"), ("swimmer", "person-swimming"), ("skater", "ice-skate"), ("baker chef", "cook"), ("soldier", "guard"), ("loaf", "bread"), ("teeth", "tooth"), ("chick", "baby-chick"), ("honey", "honey-pot"),
     ("fisherman", "fishing-pole"), ("hacker programmer", "technologist"), ("plankton", "microbe"), ("bakery", "convenience-store"), ("trunk", "tree-trunk"), ("plastic-pellets pellets flakes granules", "plastic-chips"), ("traffic-light traffic-lights stoplight", "traffic-signal"), ("fire-truck", "fire-engine"), ("tennis-ball", "tennis"), ("bag-of-money", "money-bag"), ("bottle-of-milk milk-bottle", "glass-of-milk"),
@@ -132,6 +132,8 @@ def drawing_for(wish: str) -> str | None:
     words = [w for w in re.findall(r"[a-z]+\d?", said) if w not in ("a", "an", "the", "with", "some")]
     if _SPECIAL.search(said) and len(words) < 8 and (inside := next((_INSIDE[w] for w in words if w in _INSIDE), None)):
         return inside
+    if words[-1:] == ["head"] and words[:-1] and words[-2] in ("match", "matchstick", "pin", "screw", "shower", "bolt", "drill"):  # nobody has this head
+        return None
     if words and re.fullmatch(r"arrows?", words[-1]):  # the collection only has arrows on blue signs
         return None
     while len(words) > 1 and words[-1] in _STATES:
@@ -187,6 +189,30 @@ def is_shape(wish: str) -> bool:
     """ "red circle" is a shape and needs no drawing, and so is "red arrow pointing up"."""
     words = [w for w in re.findall(r"[a-z]+", str(wish).lower()) if w not in ("pointing", "to", "the", "up", "down", "left", "right", "upwards", "downwards")]
     return len(words) <= 3 and any(re.sub(r"s$", "", w) in SHAPES for w in words)
+
+
+# Words with two meanings. If one of the words after it is said nearby, the second drawing is meant.
+_SENSES = {
+    "bed": ("garden vegetable vegetables flower flowers plants raised soil seeds", "seedling"), "pot": ("plant plants soil flower flowers roots houseplant houseplants", "potted-plant"),
+    "plate": ("earth rock continents tectonic earthquake earthquakes ocean crust", "rock-slab"), "can": ("watering plants plant garden", "droplet"), "mouse": ("computer click screen cursor keyboard", "computer-mouse"),
+    "bat": ("ball baseball cricket hit player", "cricket-game"), "crane": ("build building construction lift site heavy", "building-construction"), "nail": ("hammer wood wall carpenter", "hammer"),
+    "bark": ("tree trees trunk wood", "wood"), "trunk": ("tree trees branches leaves wood", "wood"), "match": ("fire flame light burn candle", "fire"), "star": ("film movie famous actor singer", "performing-arts"),
+    "ring": ("phone call bell doorbell", "bell"), "bank": ("river water shore flood", "water-wave"), "cell": ("body blood skin plant living tissue nucleus", "microbe"), "cells": ("body blood skin plant living tissue nucleus", "microbe"),
+    "plant": ("factory workers power electricity nuclear", "factory"), "seal": ("letter envelope stamp wax", "envelope"), "fly": ("fishing hook", "fishing-pole"), "current": ("electric wire battery circuit", "high-voltage"),
+    "mole": ("skin body doctor", "health-worker"), "tank": ("fish aquarium", "tropical-fish"), "gym": ("school class sports hall building garden", "school"), "notes": ("music song piano sing melody", "musical-notes"),
+    "bug": ("computer software program code", "laptop"), "virus": ("computer software password email", "laptop"), "shell": ("earth crust core mantle", "globe-showing-europe-africa"), "waves": ("sound ear music voice", "speaker-high-volume"),
+}
+
+
+def meant(wish: str, around: str) -> str:
+    """What to draw for a wish, if a word in it has two meanings and the words around it tell which one: a garden bed is not for sleeping."""
+    words = re.findall(r"[a-z]+", str(wish).lower())
+    last = words[-1] if words else ""
+    if len(words) > 3 or last not in _SENSES or len(words) > 1 and find("-".join(words), exact=True):  # "computer mouse" says it already
+        return wish
+    near, drawing = _SENSES[last]
+    said = set(re.findall(r"[a-z]+", around.lower()))
+    return drawing.replace("-", " ") if said & set(near.split()) and drawing in _names() else wish
 
 
 _SCENERY = {"water": "water sea ocean lake river liquid lava magma", "ground": "ground soil earth-ground land field grass meadow", "sky": "sky", "road": "road street runway track lane"}

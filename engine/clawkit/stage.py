@@ -672,12 +672,17 @@ class Stage:
             works.change_sides(self.scene, old, picture)
         else:
             self._board = self.scene.show(picture)
+        if hasattr(picture, "claw_placed"):
+            picture.claw_placed()
         if sides:
             works.bounce(self.scene, picture)
         return picture
 
     def light_up(self, label: str) -> None:
         """One bar of the chart stands out, and the others step back. The chart stays. In a round trip, the way from that place to the next one."""
+        if hasattr(self._board, "claw_go"):  # one of the ready-made ways to explain, at its next moment
+            self._board.claw_go(self.scene, int(label) if str(label).isdigit() else 0)
+            return
         if hasattr(self._board, "claw_rows") or hasattr(self._board, "claw_series"):
             numbers.mark(self.scene, self._board, label)
             return

@@ -95,11 +95,42 @@ function Film({ project, version, latest, fresh, player }: { project: Project; v
   );
 }
 
+const REASONS = [{ id: "facts", name: "Something isn't true" }, { id: "unclear", name: "Hard to follow" }, { id: "dull", name: "Boring to look at" }, { id: "other", name: "Not what I asked for" }];
+
+/** What was wrong. One click is enough, and the next version gets better by it. */
+function WhatWasWrong({ project, version, busy, run, onClose }: { project: Project; version: Version; busy: boolean; run: Run; onClose: () => void }) {
+  const old = version.feedback, drawn = version.drawn ?? [];
+  const [wrong, setWrong] = useState(old?.wrong ?? []), [reasons, setReasons] = useState(old?.reasons ?? []), [text, setText] = useState(old?.text ?? "");
+  const flip = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  const said = wrong.length + reasons.length > 0 || text.trim().length > 2;
+  const send = async (again: boolean) => {
+    if (await run(() => api.judge(project.id, version.id, { good: false, wrong, reasons, text })) && (!again || await run(() => api.add(project.id, { kind: "retry" })))) onClose();
+  };
+  return (
+    <form className="ask" onSubmit={(e) => { e.preventDefault(); void send(true); }}>
+      {drawn.length > 0 && <fieldset><legend>Is a picture wrong?</legend><div className="line">
+        {drawn.map((name) => <button key={name} type="button" aria-pressed={wrong.includes(name)} onClick={() => setWrong(flip(wrong, name))}>{name}</button>)}
+      </div></fieldset>}
+      <fieldset><legend>{drawn.length > 0 ? "Or something else?" : "What was wrong?"}</legend><div className="line">
+        {REASONS.map((r) => <button key={r.id} type="button" aria-pressed={reasons.includes(r.id)} onClick={() => setReasons(flip(reasons, r.id))}>{r.name}</button>)}
+      </div>
+        <input {...PRIVATE} aria-label="What should be better" placeholder="Say what should be better, if you like" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} />
+      </fieldset>
+      <div className="line">
+        <button type="submit" className="main" disabled={busy || !said}>Make a better one</button>
+        <button type="button" className="quiet" disabled={busy || !said} onClick={() => void send(false)}>Only remember it</button>
+      </div>
+    </form>
+  );
+}
+
 function Finished({ project, version, latest, fresh, busy, state, run, onBase }: {
   project: Project; version: Version; latest: boolean; fresh: boolean; busy: boolean; state: State; run: Run; onBase: () => void;
 }) {
   const [open, setOpen] = useState<"words" | "look" | "save" | null>(null);
   const [saved, setSaved] = useState<{ name: string; about: string } | null>(null);  // a file next to the video
+  const [asking, setAsking] = useState(false);
+  const opinion = version.feedback, judge = (good: boolean | undefined) => void run(() => api.judge(project.id, version.id, { good }));
   const player = useRef<HTMLVideoElement>(null);
   const moments = (version.said ?? []).filter((s) => s.start !== undefined && s.kind !== "title");
   const dialog = { project, version, run, onClose: () => setOpen(null) };
@@ -113,6 +144,8 @@ function Finished({ project, version, latest, fresh, busy, state, run, onBase }:
         <button type="button" disabled={busy || !version.texts.length} onClick={() => setOpen("words")}><Icon name="text" />Edit words</button>
         <button type="button" disabled={busy} onClick={() => setOpen("look")}><Icon name="sliders" />Change look</button>
         {latest && <button type="button" disabled={busy} onClick={() => run(() => api.add(project.id, { kind: "retry" }))}><Icon name="again" />Try again</button>}
+        <button type="button" className="bare" aria-label="Good video" title="Good video" aria-pressed={opinion?.good === true} disabled={busy} onClick={() => { setAsking(false); judge(opinion?.good ? undefined : true); }}><Icon name="good" /></button>
+        <button type="button" className="bare" aria-label="Not good" title="Not good" aria-pressed={opinion?.good === false} aria-expanded={asking} disabled={busy} onClick={() => setAsking(!asking)}><Icon name="bad" /></button>
         <Menu name="More" icon={<Icon name="dots" />} className="bare" arrow={false}>
           {!latest && <Item icon={<Icon name="pen" />} disabled={busy} onChoose={onBase}>Ask for a change to this one</Item>}
           <Item icon={<Icon name="captions" />} hint="A file for YouTube" onChoose={() => void run(async () => setSaved({ ...await api.subtitles(project.id, version.id), about: "YouTube accepts this file as subtitles." }))}>Save subtitles</Item>
@@ -120,6 +153,8 @@ function Finished({ project, version, latest, fresh, busy, state, run, onBase }:
           <Item icon={<Icon name="save" />} hint={state.job ? "Possible when no video is being made" : "Up to 4K"} disabled={state.job !== null} onChoose={() => setOpen("save")}>Save in another quality</Item>
         </Menu>
       </div>
+      {asking && <WhatWasWrong key={version.id} project={project} version={version} busy={busy} run={run} onClose={() => setAsking(false)} />}
+      {!asking && opinion && state.settings.defaults.learn && <p className="fact" role="status">{opinion.good ? (project.document ? "Thank you." : "Thank you. Videos about similar ideas will follow this one.") : opinion.wrong.length ? "Thank you. This picture will not be used for that again." : "Thank you. Try again uses what you said."}</p>}
       {saved && <p className="fact" role="status"><strong>{saved.name}</strong> is in the output folder. {saved.about}</p>}
       {moments.length > 1 && (
         <details className="moments"><summary>Jump to a moment</summary><ul>

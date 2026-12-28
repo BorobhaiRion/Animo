@@ -1,63 +1,252 @@
 [
  {
-  "like": "pressure push air balloon ear pop airplane plane inside outside squeeze blow burst pump hard tyre tire ball bubble can stick suction vacuum suck straw drink sip high mountain bag puff",
-  "question": "Why does a balloon get bigger when I blow into it?",
+  "question": "Why does ice melt?",
   "answer": {
    "facts": [
-    "Blowing brings more air into the balloon.",
-    "More air pushes harder on the rubber from inside than the air outside does."
+    "In ice, water molecules stand in fixed places.",
+    "Heat makes them move faster until they come loose."
    ],
-   "part": "pressure",
-   "title": "Why a balloon grows",
-   "left": {
-    "name": "Air inside",
-    "draw": "balloon",
-    "particles": [
-     "some",
-     "many",
-     "many",
-     "many"
-    ]
-   },
-   "right": {
-    "name": "Air outside",
-    "draw": "cloud",
-    "particles": [
-     "some",
-     "some",
-     "some",
-     "some"
-    ]
-   },
-   "wall": "Rubber",
-   "steps": [
+   "see": "The tiny parts of the ice begin to shake and then run around.",
+   "part": "zoom",
+   "title": "From ice to water",
+   "name": "Ice",
+   "draw": "ice",
+   "inside": "Water molecules",
+   "color": "blue",
+   "other": "",
+   "other_color": "",
+   "moments": [
     {
-     "open": false,
-     "say": "The air inside and outside pushes on the rubber just as hard."
+     "does": "in rows",
+     "say": "In ice, the water molecules stand in rows."
     },
     {
-     "open": false,
-     "say": "You blow, so there is much more air inside."
+     "does": "shake",
+     "say": "Warm air makes them shake more and more."
     },
     {
-     "open": false,
-     "say": "It pushes harder than the air outside, so the rubber moves out."
-    },
-    {
-     "open": false,
-     "say": "That is why the balloon gets bigger."
+     "does": "around",
+     "say": "Then they come loose and slide around. The ice is water now."
     }
    ]
   }
  },
  {
-  "like": "suck suction syringe straw stick cup vacuum sip pull in",
+  "question": "How does an email reach my friend?",
+  "answer": {
+   "facts": [
+    "The computer cuts the email into small packets.",
+    "They travel through cables to a mail server, and from there to the friend."
+   ],
+   "see": "The message travels from computer to computer.",
+   "part": "way",
+   "title": "The way of an email",
+   "moves": true,
+   "places": [
+    {
+     "name": "You",
+     "draw": "laptop",
+     "say": "You write an email and click on send.",
+     "sends": "small packets"
+    },
+    {
+     "name": "Router",
+     "draw": "satellite antenna",
+     "say": "Your router sends it out in small packets.",
+     "sends": "small packets"
+    },
+    {
+     "name": "Mail server",
+     "draw": "desktop computer",
+     "say": "A mail server keeps it until your friend looks.",
+     "sends": "the email"
+    },
+    {
+     "name": "Friend",
+     "draw": "mobile phone",
+     "say": "Then it appears on the phone of your friend.",
+     "sends": ""
+    }
+   ]
+  }
+ },
+ {
+  "question": "Why does iron rust?",
+  "answer": {
+   "facts": [
+    "Iron, water and the oxygen in the air react with each other.",
+    "The result is iron oxide, called rust."
+   ],
+   "see": "Iron, water and air come together and become rust.",
+   "part": "mix",
+   "title": "What rust needs",
+   "things": [
+    {
+     "name": "Iron",
+     "draw": "wrench",
+     "say": "Iron is grey, hard and shiny."
+    },
+    {
+     "name": "Water",
+     "draw": "droplet",
+     "say": "If it gets wet, water sits on the iron."
+    },
+    {
+     "name": "Oxygen",
+     "draw": "wind",
+     "say": "Oxygen comes from the air."
+    }
+   ],
+   "needs": "time",
+   "result": {
+    "name": "Rust",
+    "draw": "brick"
+   },
+   "says": [
+    "Together they slowly become something new: red rust.",
+    "Without water or air, iron does not rust."
+   ]
+  }
+ },
+ {
+  "question": "Why do cats purr?",
+  "answer": {
+   "facts": [
+    "Cats purr with quick movements of the muscles in their throat, often when they feel safe."
+   ],
+   "see": "A cat that feels safe and purrs.",
+   "part": "none"
+  }
+ },
+ {
+  "question": "How does sunscreen protect my skin?",
+  "answer": {
+   "facts": [
+    "Ultraviolet rays of the sun damage the skin.",
+    "Sunscreen takes them up before they reach it."
+   ],
+   "see": "Rays reach the skin, then the cream stops them.",
+   "part": "barrier",
+   "title": "A wall of cream",
+   "source": {
+    "name": "Sun",
+    "draw": "sun"
+   },
+   "target": {
+    "name": "Skin",
+    "draw": "person"
+   },
+   "wall": {
+    "name": "Sunscreen",
+    "draw": "lotion bottle"
+   },
+   "what": "yellow rays",
+   "moments": [
+    {
+     "wall": false,
+     "through": "many",
+     "say": "The sun sends rays that you cannot see."
+    },
+    {
+     "wall": false,
+     "through": "many",
+     "say": "They reach your skin and burn it."
+    },
+    {
+     "wall": true,
+     "through": "few",
+     "say": "Sunscreen lies on the skin like a thin wall."
+    },
+    {
+     "wall": true,
+     "through": "few",
+     "say": "It catches the rays, so only a few get through."
+    }
+   ]
+  }
+ },
+ {
+  "question": "Why do ships float but stones sink?",
+  "answer": {
+   "facts": [
+    "Water pushes up on everything in it.",
+    "If this push is stronger than the weight, the thing floats."
+   ],
+   "see": "The push of the water and the weight fight each other.",
+   "part": "forces",
+   "title": "Two pushes on a ship",
+   "name": "Ship",
+   "draw": "ship",
+   "pushes": [
+    {
+     "name": "Push of the water",
+     "toward": "up",
+     "strength": [
+      "few",
+      "many",
+      "some"
+     ]
+    },
+    {
+     "name": "Weight",
+     "toward": "down",
+     "strength": [
+      "many",
+      "some",
+      "some"
+     ]
+    }
+   ],
+   "water": true,
+   "says": [
+    "The weight of a ship pulls it down.",
+    "But its wide body pushes a lot of water away, and the water pushes back.",
+    "Both are the same now, so the ship floats."
+   ]
+  }
+ },
+ {
+  "question": "Why do we see lightning before we hear thunder?",
+  "answer": {
+   "facts": [
+    "Light needs almost no time.",
+    "Sound travels about one kilometre in three seconds."
+   ],
+   "see": "Light and sound start together, and the light is there first.",
+   "part": "race",
+   "title": "Light wins the race",
+   "fast": {
+    "name": "Light",
+    "draw": "high voltage"
+   },
+   "slow": {
+    "name": "Sound",
+    "draw": "speaker"
+   },
+   "start": {
+    "name": "Storm",
+    "draw": "cloud with lightning"
+   },
+   "goal": {
+    "name": "You",
+    "draw": "person"
+   },
+   "says": [
+    "Lightning and thunder start at the same moment.",
+    "The light reaches your eyes at once.",
+    "The sound is much slower and comes seconds later.",
+    "The longer you wait, the further away the storm is."
+   ]
+  }
+ },
+ {
   "question": "How does a syringe suck up water?",
   "answer": {
    "facts": [
     "Pulling the plunger makes more room, so the air in the syringe gets thin.",
     "The air outside still pushes on the water, so the water goes into the syringe."
    ],
+   "see": "The air outside pushes the water into the syringe.",
    "part": "pressure",
    "title": "The air pushes it in",
    "left": {
@@ -96,58 +285,6 @@
   }
  },
  {
-  "like": "pressure steam boil pot kettle lid shake shaken fizz soda bottle gas spray open pop popcorn burst explode cork champagne",
-  "question": "Why does the lid of a boiling pot jump?",
-  "answer": {
-   "facts": [
-    "Boiling water becomes steam, which needs much more room.",
-    "The steam pushes on the lid until it lifts and lets some steam out."
-   ],
-   "part": "pressure",
-   "title": "The jumping lid",
-   "left": {
-    "name": "Steam in the pot",
-    "draw": "pot of food",
-    "particles": [
-     "few",
-     "many",
-     "many",
-     "many"
-    ]
-   },
-   "right": {
-    "name": "Air in the kitchen",
-    "draw": "house",
-    "particles": [
-     "some",
-     "some",
-     "some",
-     "some"
-    ]
-   },
-   "wall": "Lid",
-   "steps": [
-    {
-     "open": false,
-     "say": "At first there is only a little steam in the pot."
-    },
-    {
-     "open": false,
-     "say": "The water boils, and more and more steam pushes on the lid."
-    },
-    {
-     "open": true,
-     "say": "The lid jumps up, and the steam gets out."
-    },
-    {
-     "open": true,
-     "say": "Now both sides push the same, and the lid falls back."
-    }
-   ]
-  }
- },
- {
-  "like": "fridge refrigerator cold cool cooling keep food air conditioner conditioning freezer round loop cycle pump engine coolant room heat",
   "question": "How does a freezer keep ice cream cold?",
   "answer": {
    "facts": [
@@ -155,6 +292,7 @@
     "A pump presses the gas together, which makes it hot.",
     "At the back, it gives the heat to the kitchen and becomes a cold liquid again."
    ],
+   "see": "Something carries the heat from the ice cream to the back.",
    "part": "loop",
    "title": "Carrying the heat away",
    "intro": "A liquid goes round and round in the pipes of the freezer.",
@@ -181,46 +319,52 @@
   }
  },
  {
-  "like": "round circle circulate circulation travel body blood heart vein lung heating heater radiator boiler house warm water pipe pump filter clean aquarium pool fish tank fountain cycle loop again",
-  "question": "How does the water in a swimming pool stay clean?",
+  "question": "Why is the week seven days long?",
   "answer": {
    "facts": [
-    "A pump sucks dirty water out of the pool.",
-    "A filter holds the dirt back, and the clean water flows into the pool again."
+    "The Babylonians counted seven bodies in the sky and gave each a day."
    ],
-   "part": "loop",
-   "title": "Water on a round trip",
-   "intro": "The water of the pool goes round all day.",
-   "places": [
-    {
-     "name": "Pool",
-     "draw": "person swimming",
-     "does": "Dirty water leaves the pool.",
-     "sends": "brown dirty water"
-    },
-    {
-     "name": "Pump",
-     "draw": "gear",
-     "does": "The pump pushes it on to the filter.",
-     "sends": "brown dirty water"
-    },
-    {
-     "name": "Filter",
-     "draw": "filter",
-     "does": "The filter keeps the dirt, and clean water flows back.",
-     "sends": "blue clean water"
-    }
-   ]
+   "see": "Seven things in the sky, one for each day.",
+   "part": "none"
   }
  },
  {
-  "like": "",
-  "question": "Why do cats purr?",
+  "question": "Why do I sweat when I run?",
   "answer": {
    "facts": [
-    "Cats purr with quick movements of the muscles in their throat."
+    "Muscles that work make heat.",
+    "Sweat dries on the skin and takes the heat with it."
    ],
-   "part": "none"
+   "see": "One thing causes the next: run, heat, sweat, cool.",
+   "part": "way",
+   "title": "Why you sweat",
+   "moves": false,
+   "places": [
+    {
+     "name": "Running",
+     "draw": "person running",
+     "say": "You run, and your muscles work hard.",
+     "sends": ""
+    },
+    {
+     "name": "Heat",
+     "draw": "fire",
+     "say": "Working muscles make a lot of heat.",
+     "sends": ""
+    },
+    {
+     "name": "Sweat",
+     "draw": "sweat droplets",
+     "say": "Your brain notices it and lets water out through the skin.",
+     "sends": ""
+    },
+    {
+     "name": "Cool skin",
+     "draw": "snowflake",
+     "say": "The water dries, takes the heat away, and you cool down.",
+     "sends": ""
+    }
+   ]
   }
  }
 ]

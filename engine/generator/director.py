@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
-from clawkit_words import _STATES, COLOURS, SIZES, colour_in, drawing_for, find, is_known, is_shape, scenery_for
+from clawkit_words import _STATES, COLOURS, SIZES, colour_in, drawing_for, find, is_known, is_shape, meant, scenery_for
 
 from .llm import ROOT
 from .planner import Storyboard
@@ -153,6 +153,8 @@ class Scene:
             return f"s.board(timeline({[(e['when'], e['what']) for e in c['events']]!r}))"
         if c["kind"] == "grid":
             return f"s.board(grid({c['rows']}, {c['columns']}))"
+        if c["kind"] == "show":
+            return f"s.board({c['part']}({', '.join(f'{key}={value!r}' for key, value in c['with'].items())}))"
         if c["kind"] == "loop":
             names, draws, sends = ([p[key] for p in c["places"]] for key in ("name", "draw", "sends"))
             return f"s.board(round_trip({names!r}, draws={draws!r}, carries={sends!r}))"
@@ -362,7 +364,12 @@ def _real_bars(steps: list[dict]) -> list[dict]:
 def _light_up(steps: list[dict]) -> list[dict]:
     """ "Tuesday has the most hours" makes the bar of Tuesday stand out, while the chart stays."""
     result, labels, trip, table, lines = [], [], [], None, []
+    moment = -1  # of a ready-made way to explain
     for step in steps:
+        moment = 0 if (step["chart"] or {}).get("kind") == "show" else -1 if step["chart"] or step["new"] else moment + 1 if moment >= 0 else -1
+        if moment >= 0:
+            result.append({**step, "happens": [{"who": str(moment), "does": "lights", "to": "", "with": ""}]})
+            continue
         trip = [p["name"] for p in step["chart"].get("places", [])] if step["chart"] else [] if step["new"] else trip
         if trip:  # the way that starts at the place the sentence names first, or all of it
             named_first = sorted((m.start(), name) for name in trip if (m := re.search(rf"\b{re.escape(name)}", step["say"], re.I)))
@@ -935,9 +942,12 @@ def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
     """Planners sometimes let something act that never came on the stage. Then it comes on by itself, right before.
     The user's own pictures are always there, because people added them on purpose."""
     steps = [{**s, "happens": [h for h in s["happens"] if h["does"] != "lights"]} for s in board.steps]  # from an earlier time; it is worked out again below
+    around = " ".join([board.title, *board.facts, *(s["say"] for s in steps)])
+    steps = [{**s, "new": [n if n["draw"].lower() in (photos or {}) else {**n, "draw": meant(n["draw"], around)} for n in s["new"]]} for s in steps]
     steps = _with_charts(steps, board.title)
     steps = _points_on_paper(_orbits(_start_elsewhere(_come_from_afar(_wires(_as_said(_touch(_to_what_is_said(_meet(_part(_said_colours(_no_backdrop(steps))), board.facts)))))))))
     steps = _true_sizes(_likely_counts(_by_name(steps, photos or {}), " ".join(board.facts)))
+    form = board.form
     board = Storyboard(board.title, _show_calculations(_keep_the_chart(_show_rows(_show_equal_parts(steps)))), board.facts, board.seconds)
     there: set[str] = set()
     before: dict[str, dict] = {}  # everybody who has been on the stage
@@ -995,7 +1005,7 @@ def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
         if step["chart"]:  # it takes the whole stage
             there.clear()
         steps.append({**step, "new": new, "happens": acts})
-    return Storyboard(board.title, _light_up(_never_still(_really_fall(_really_rise(steps)))), board.facts, board.seconds)
+    return Storyboard(board.title, _light_up(_never_still(_really_fall(_really_rise(steps)))), board.facts, board.seconds, form)
 
 
 def reworded(board: dict, words: dict[str, str]) -> dict:

@@ -13,6 +13,7 @@ from .parts import (
 )
 from .pictures import picture
 from .scene import ClawScene
+from .explain import barrier, forces, mix, race, way, zoom
 from .numbers import groups, table, trend
 from .works import round_trip, two_sides
 from .things import atom, funnel, machine, outcomes, pairs, spin

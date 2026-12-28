@@ -68,6 +68,10 @@ export function Settings({ state, run, start, onOpen, onClose }: { state: State;
               <Row title="Ask when something is unclear" text="Up to three quick questions before the work starts. Otherwise the AI decides.">
                 <Switch label="Ask when something is unclear" on={now.ask} onChange={(ask) => set({ ask })} />
               </Row>
+              <Row title="Learn from my opinion" text={state.learned.liked + state.learned.wrong ? `So far: ${state.learned.liked} liked ${state.learned.liked === 1 ? "video" : "videos"} and ${state.learned.wrong} wrong ${state.learned.wrong === 1 ? "picture" : "pictures"}. This stays on your PC.` : "Use the thumbs under a video. New videos then follow what you liked. This stays on your PC."}>
+                {state.learned.liked + state.learned.wrong > 0 && <button type="button" className="quiet" onClick={() => void run(api.forgetLessons)}>Forget it all</button>}
+                <Switch label="Learn from my opinion" on={now.learn} onChange={(learn) => set({ learn })} />
+              </Row>
               <Row title="Show the storyboard first" text="You can change the steps before the video is made.">
                 <Switch label="Show the storyboard first" on={now.check_plan} onChange={(check_plan) => set({ check_plan })} />
               </Row>

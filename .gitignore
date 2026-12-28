@@ -27,3 +27,6 @@ Thumbs.db
 
 # Local tool settings
 .claude/
+
+# The finished setup program (tools/build_installer.py)
+installer/out/

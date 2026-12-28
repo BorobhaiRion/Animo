@@ -35,6 +35,8 @@ def _tint(what: str, index: int):
 
 
 def _picture(draw: str, name: str, height: float):
+    if draw == "-":  # the user said that the drawing for this name was wrong
+        return None
     found = next((w for w in (draw, name) if w and drawing_for(w)), None)
     return icon(drawing_for(found), height=height) if found else None
 

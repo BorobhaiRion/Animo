@@ -112,3 +112,28 @@ def test_tables_and_figures_are_tidy(tmp_path, text, shape):
     result = run_worker({"action": "check", "code": code, "shape": shape}, tmp_path, 90)
     assert result["ok"] and result["issues"] == [], result
     assert "light_up" in code
+
+
+def test_the_ai_names_sentences_and_cannot_change_them():
+    doc = data.read("# Power\n\nHello and welcome to my blog! Old fridges need the most power, because they run day and night. Dr. Miller measured it for a year. Do you want more? A pot with a lid needs half as much power. "
+                    "Lights need very little power today.\n\n## Install\n\n```\npip install power\n```\n\nSee https://x.org for the numbers.")
+    found = data.candidates(doc)
+    assert [s for _, s in found] == ["Old fridges need the most power, because they run day and night.", "Dr. Miller measured it for a year.", "A pot with a lid needs half as much power.", "Lights need very little power today."]
+
+    class Model:
+        def __init__(self, answer):
+            self.answer = answer
+
+        def chat(self, messages, **_):
+            return type("R", (), {"text": self.answer})()
+    assert planner.points(Model('{"numbers": [3, 1, 3]}'), "Power", "main idea", found, 3) == [found[0][1], found[2][1]]
+    assert planner.points(Model('{"numbers": '), "Power", "main idea", found, 3) == []
+    board = planner.Storyboard("Power", [{"say": "Old fridges run day and night."}])
+    assert data.missing([found[0][1], found[2][1]], board) == [found[2][1]]
+
+
+def test_a_long_text_offers_its_best_sentences_in_order():
+    text = "# Whales\n\n" + "\n\n".join(f"## Part {n}\n\n" + " ".join(f"Sentence {n} {i} says something about nothing special here." for i in range(12)) for n in range(6))
+    text += "\n\n## Food\n\nWhales eat krill, because these tiny animals live in huge swarms."
+    found = data.candidates(data.read(text), "What do whales eat?")
+    assert len(found) == 36 and found[-1][1].startswith("Whales eat krill")

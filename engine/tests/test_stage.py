@@ -406,3 +406,30 @@ def test_a_shadow_lies_on_the_earth_and_stays_dark(tmp_path):
     assert earth.get_bottom()[1] < spot.get_bottom()[1] and spot.get_top()[1] < earth.get_top()[1]
     red, green, blue = s.actors["shadow"].thing.get_color().to_rgb()
     assert max(red, green, blue) - min(red, green, blue) < 0.15
+
+
+@pytest.mark.parametrize("wish, around, name", [("raised bed", "our school garden", "seedling"), ("bed", "I sleep at night", "bed"), ("pot", "roots in the soil", "potted-plant"), ("pot", "we cook soup", "pot-of-food"),
+                                                ("Earth plate", "rock floats", "rock-slab"), ("computer mouse", "click", "computer-mouse"), ("mouse", "the cat", "mouse"), ("earthquake waves", "the ground shakes", "sine-wave"), ("ocean waves", "the beach", "water-wave")])
+def test_words_with_two_meanings(wish, around, name):
+    from clawkit_words import meant
+
+    assert drawing_for(meant(wish, around)) == name
+
+
+def test_two_kinds_of_dots_have_two_colours():
+    from clawkit.explain import zoom
+
+    seen = {str(m.get_color()) for m in zoom("Blood", "blood drop", "Cells", ["mix"], "red", "Oxygen", "red").family_members_with_points() if type(m).__name__ == "Dot"}
+    assert len(seen) == 2
+
+
+@pytest.mark.parametrize("wish, name", [("blood drop", "drop-of-blood"), ("match head", None), ("human head", "human-head"), ("microwave waves", "sine-wave")])
+def test_words_that_were_drawn_wrong(wish, name):
+    assert drawing_for(wish) == name
+
+
+def test_a_wide_drawing_stays_on_its_plate():
+    from clawkit.explain import way
+
+    for plate, drawn, _ in way(["Pieces of the Earth", "Bus", "Stone"], ["tectonic plates", "school bus", "stone"])[1]:
+        assert (drawn.width ** 2 + drawn.height ** 2) ** 0.5 < plate.width

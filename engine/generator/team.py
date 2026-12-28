@@ -12,7 +12,7 @@ from pathlib import Path
 
 from clawkit_words import colour_in, is_known
 
-from . import director, mechanism, modules, planner, reader, reviewer
+from . import data, director, lessons, mechanism, modules, planner, reader, reviewer
 from .director import Scene
 from .models import MAIN, ModelError
 from .pipeline import Attempt, Result, add_voice, run_worker
@@ -35,6 +35,7 @@ class Team:
     thinker: str = ""  # who plans. Without one, the helper does it
     reader: str = ""  # who reads the idea
     builder: str = ""  # who builds the modules of the scene
+    learned: lessons.Lessons | None = None  # from what the user liked and did not like
 
     def _who(self, job: str, start: list[dict]):
         """The model for a step. If it does not fit into the memory right now, the helper is good enough."""
@@ -69,28 +70,29 @@ class Team:
         return self.room.enter(self.writer, eyes=self.writer == self.helper, instructions=director.START, on_load=self.on_load)
 
     def _think(self, *question) -> Storyboard | None:
+        liked = self.learned.example(question[0], form=False) if self.learned else []
         try:
-            return planner.plan(self.planner(), *question)
+            return planner.plan(self.planner(), *question, liked=liked)
         except (OSError, RuntimeError, http.client.HTTPException):
             if not self.thinker:
                 raise
             traceback.print_exc()  # the larger planner stopped in the middle, for example because the memory ran out
             self.thinker = ""
-            return planner.plan(self.director(planner.START), *question)
+            return planner.plan(self.director(planner.START), *question, liked=liked)
 
     def plan(self, prompt: str, shape: str, seconds: int, seed: int, pictures: list[dict] | None, cancel: Cancel | None = None, extra: str = "",
-             brief: reader.Brief | None = None, on_step: Callable[[str], None] = lambda text: None, tries: int = 3) -> Storyboard | None:
+             brief: reader.Brief | None = None, on_step: Callable[[str], None] = lambda text: None, tries: int = 3, points: list[str] | None = None) -> Storyboard | None:
         """A plan. If the program finds a fault in it, the AI hears about it and plans again, and the plan with the fewest faults wins."""
         photos = {p["name"].lower(): p["use"] for p in pictures or []}
-        if tries > 1 and not extra and not photos and not self.thinker and mechanism.may_fit(prompt):  # a ready-made moving part explains more than loose things
+        if tries > 1 and not extra and not photos and mechanism.may_fit(prompt):  # a ready-made way to explain is better than loose things
             try:
-                if ready := mechanism.plan(self.director(mechanism.START), prompt, seed, cancel):
+                if ready := mechanism.plan(self._who("thinker", mechanism.START), prompt, seed, cancel, liked=self.learned.example(prompt, form=True) if self.learned else []):
                     return ready
             except (OSError, RuntimeError, http.client.HTTPException):
                 traceback.print_exc()
 
         def look(board: Storyboard) -> list[str]:
-            return director.faults(prompt, director.cast(board, photos), lambda w: w.lower() in photos or is_known(w))
+            return director.faults(prompt, director.cast(board, photos), lambda w: w.lower() in photos or is_known(w)) + [f"this point is missing: {p}" for p in data.missing(points or [], board)]
 
         def once(seed: int, extra: str) -> Storyboard | None:
             board = self._plan_once(prompt, shape, seconds, seed, pictures, cancel, extra, brief, on_step)
@@ -184,7 +186,8 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
 
     def stage(board: Storyboard, known: Scene | None = None) -> tuple[Scene, dict]:
         """The plan as a scene that was really tried out."""
-        scene = Scene(director.cast(board, photos), *((dict(known.drawings), dict(known.chosen), set(known.cards)) if known else ({}, {}, set())), photos)
+        cast, cards = lessons.without(director.cast(board, photos), team.learned.wrong() if team.learned else [])
+        scene = Scene(cast, *((dict(known.drawings), dict(known.chosen), known.cards | cards) if known else ({}, {}, cards)), photos)
         draw_missing(scene)
         on_step("Setting the stage")
         return scene, check(scene.code(), stills=True)
@@ -274,12 +277,20 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
         video = drawn.get("video")
         if not drawn["ok"]:
             raise ValueError(drawn["error"])
-    final = Result("team", team.writer, [best], 0, video, drawn.get("seconds", 0), round(time.monotonic() - started, 1), drawn.get("said", []), drawn.get("duration", 0), note, asdict(scene.board))
+    final = Result("team", team.writer, [best], 0, video, drawn.get("seconds", 0), round(time.monotonic() - started, 1), drawn.get("said", []), drawn.get("duration", 0), note, _as_shown(scene))
     (out / "scene.py").write_text(code, "utf-8")
     (out / "result.json").write_text(json.dumps(final.to_json(), ensure_ascii=False, indent=1), "utf-8")
     (out / "team.json").write_text(json.dumps({"facts": board.facts, "title": board.title, "steps": scene.board.steps, "drawings": [d.wish for d in scene.drawings.values()], "chosen": scene.chosen, "cards": sorted(scene.cards),
                                                "kept": kept, "verdicts": verdicts, "times": clock}, ensure_ascii=False, indent=1), "utf-8")
     return final
+
+
+def _as_shown(scene: Scene) -> dict:
+    """The plan with the drawings that were really used, so a change keeps them and people can say which one was wrong."""
+    board = asdict(scene.board)
+    for thing in (n for s in board["steps"] for n in s["new"]):
+        thing["draw"] = scene.chosen.get(thing["draw"], thing["draw"])
+    return board
 
 
 def _stills(result: dict) -> list[tuple[Path, str]]:

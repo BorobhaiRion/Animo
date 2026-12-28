@@ -337,6 +337,46 @@ def excerpt(doc: Document, wish: str, most: int = 2600) -> str:
     return "\n".join(chosen[i] for i in sorted(chosen))
 
 
+_SHORTENED = re.compile(r"(?:^|\s|\()(?:[A-Z]|Mr|Mrs|Ms|Dr|St|No|ca|bzw|z\.B|e\.g|i\.e|etc)\.$")
+_EXPLAINS = re.compile(r"\b(because|so|therefore|that is why|means|cause[sd]?|leads? to|is called|instead|most|only|if|when|weil|deshalb|darum|wenn|damit|sodass|nur)\b", re.I)
+_ASIDE = re.compile(r"\b(welcome|hello|hi|please|click|subscribe|thanks?|licen[cs]e|copyright|my (friend|blog|favou?rite)|present:|date:)\b|^(see|note)\b|https?:|\?$", re.I)
+
+
+def _terms(text: str) -> set[str]:
+    """The words that carry the meaning, in any language: the longer ones, without their endings."""
+    return {w[:6] for w in re.findall(r"[^\W\d_]{4,}", text.lower())} - {w[:6] for w in _ENGLISH}
+
+
+def _sentences(text: str) -> list[str]:
+    found: list[str] = []
+    for part in re.split(r"(?<=[.!?…])\s+", text.strip()):
+        if found and (_SHORTENED.search(found[-1]) or part[:1].islower()):  # "Dr. Meier" is not the end of a sentence
+            found[-1] += f" {part}"
+        elif part:
+            found.append(part)
+    return found
+
+
+def candidates(doc: Document, wish: str = "", most: int = 36) -> list[tuple[str, str]]:
+    """Whole sentences with their headings, without greetings, links and questions. In a long text, those about its main words and those that explain something."""
+    rows = [(n, i, s.strip(), heading) for n, (heading, body) in enumerate(doc.sections) for i, s in enumerate(_sentences(body))]
+    rows = [r for r in rows if 5 <= len(r[2].split()) <= 34 and r[2][-1:] in ".!…" and not _ASIDE.search(r[2])]
+    if len(rows) > most:
+        used: dict[str, int] = {}
+        for _, _, s, _ in rows:
+            for w in _terms(s):
+                used[w] = used.get(w, 0) + 1
+        title, said = _terms(doc.title), _terms("" if _PLAIN_WISH.search(wish) else wish)
+
+        def worth(row: tuple) -> float:
+            n, i, s, heading = row
+            words = _terms(s)
+            return (sum(min(used[w], 5) for w in words) / max(4, len(words)) ** 0.6 + 2 * len(words & title) + 10 * len(words & said) + 6 * len(_terms(heading) & said)
+                    + 1.5 * bool(_EXPLAINS.search(s)) + 1.5 * (i == 0) + 2 * (1 - n / len(doc.sections)))
+        rows = sorted(sorted(rows, key=worth, reverse=True)[:most])
+    return [(heading, s) for _, _, s, heading in rows]
+
+
 _ENGLISH = frozenset("the of and to in is are was for on with that this it as by from at be have has not or an which their they we you can more most than when how what each per".split())
 
 
@@ -349,6 +389,12 @@ def same_numbers(one: str, other: str) -> bool:
     """A sentence in another language may write 12,000 as 12.000, but it has to be the same number."""
     digits = lambda text: sorted(re.sub(r"\D", "", n) for n in re.findall(r"\d[\d.,\u00a0\u202f ]*\d|\d", text))  # noqa: E731
     return digits(one) == digits(other)
+
+
+def missing(said: list[str], board: Storyboard) -> list[str]:
+    """The points of a text that a plan does not talk about."""
+    told = _terms(" ".join(s["say"] for s in board.steps))
+    return [p for p in said if len(_terms(p) & told) < max(1, min(3, len(_terms(p)) // 3))]
 
 
 def with_figure(board: Storyboard, table: Table, wish: str, english: bool = True) -> Storyboard:

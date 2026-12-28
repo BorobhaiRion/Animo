@@ -1,6 +1,9 @@
 # Changes
 
-## Not released yet
+## 0.2.0, beta
+
+**Please read first:** the AI is small. In our last test, 3 of 12 videos about new "how" and "why" questions were good. Requests with exact details work better, 5 of 9 in the test before.
+Use the thumbs and **Try again**, and check the facts before you share a video.
 
 - The app asks before it starts if an idea is unclear, with answers to click. This can be switched off in the settings.
 - Each step can have its own AI model: reading, planning, building and drawing. The settings list models by how strong a PC they need.
@@ -8,7 +11,12 @@
   drive towards each other meet, and a sad boy no longer smiles.
 - New drawings: puddle, firefly, thermos, server, stove, wall socket, charger, filter, roof, 15 more of our own for science, and 49 organs and technical things from two open collections.
 - **Files as input:** Markdown, text and CSV, or a table pasted from a spreadsheet. The app shows at once what is in it and what a video could show.
-- **Moving parts for "how" and "why":** air that pushes harder on one side, and things that go round, such as blood or the water of a heating.
+- **A real setup program.** One file to open, with shortcuts, updates that keep the AI, and a clean way to remove it. No administrator rights.
+- **The app learns from you.** Thumbs under every video. A picture you call wrong is not used for that word again, and a video you like becomes the example
+  for similar ideas. It stays on your PC, and you can switch it off or delete it.
+- **Eight ready-made ways to explain "how" and "why":** a look inside, a way with stations, things that come together, something that holds things back, two forces,
+  a race, pressure, and a round trip. The AI chooses one and fills in a short form.
+- Videos from longer texts show the key sentences word for word, each with one clear picture. A bed in a garden is no longer a bed to sleep in.
 - **Tables and figures:** a table comes row by row, then the figure that fits: a line through time, bars side by side, bars or a pie. What the sentence
   names stands out. The program copies and calculates every number, not the AI.
 - **A new look.** Frosted glass over a soft glow of colours, round headlines, and a curve that draws itself, moves while you type and shows how far a video is. Everything glides to its place, and the app opens

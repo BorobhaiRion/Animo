@@ -17,8 +17,8 @@ export type Listed = { id: string; title: string; changed: number; missing: bool
 /** Two plans of which the better one stays, one plan with every picture checked, or everything in one go. */
 export type Mode = "best" | "thorough" | "fast";
 /** What new videos start with, and how the app looks. */
-export type Defaults = { theme: "system" | "light" | "dark"; shape: string; seconds: number; quality: string; style: string; voice: string; check_plan: boolean; ask: boolean; mode: Mode };
-export type State = { settings: { model: string; planner: string; steps: Record<Step, string>; place: string; defaults: Defaults }; models: Model[]; job: Job | null; waiting: string[]; usual: number | null; team: { helper: string; ready: boolean }; download: Download | null; projects: Listed[];
+export type Defaults = { theme: "system" | "light" | "dark"; shape: string; seconds: number; quality: string; style: string; voice: string; check_plan: boolean; ask: boolean; learn: boolean; mode: Mode };
+export type State = { settings: { model: string; planner: string; steps: Record<Step, string>; place: string; defaults: Defaults }; models: Model[]; job: Job | null; waiting: string[]; usual: number | null; team: { helper: string; ready: boolean }; download: Download | null; projects: Listed[]; learned: { liked: number; wrong: number };
   voice: { installed: boolean; size: number; voices: { id: string; name: string; language: string }[] } };
 /** A head goes on a stick figure. "data" is a PNG as a data address. */
 export type NewPicture = { name: string; use: "head" | "picture"; data: string };
@@ -27,11 +27,13 @@ export type NewDocument = { name: string; text: string };
 export type Found = { title: string; words: number; tables: { title: string; rows: number; columns: number; figure: string }[]; ideas: { text: string; kind: string }[] };
 export type NewVideo = { document?: NewDocument;  prompt: string; shape: string; seconds: number; quality: string; name: string; pictures: NewPicture[]; style: string; voice: string; check_plan: boolean; mode: Mode };
 export type Words = { id: number; kind: string; text: string };
+/** What the user thinks of a video. "wrong" are names of pictures, "reasons" are ids. */
+export type Opinion = { good: boolean; wrong: string[]; reasons: string[]; text: string };
 export type Version = {
   id: string; kind: string; request: string; shape: string; quality: string; status: "waiting" | "working" | "questions" | "plan" | "done" | "failed" | "stopped"; style?: string; voice?: string;
   questions?: { question: string; answers: string[] }[]; answers?: { question: string; answer: string }[];
   plan: string[]; video: string | null; message: string | null; details: string | null; took: number | null;
-  duration?: number; poster: boolean; texts: Words[]; said?: { kind: string; text: string; start?: number }[];
+  duration?: number; feedback?: Opinion | null; drawn?: string[]; poster: boolean; texts: Words[]; said?: { kind: string; text: string; start?: number }[];
 };
 export type Project = { id: string; title: string; prompt: string; seconds: number; folder: string; versions: Version[]; pictures?: { name: string; use: "head" | "picture" }[]; document?: { name: string } };
 
@@ -66,6 +68,8 @@ export const api = {
   code: (project: string, version: string) => call<{ name: string }>(`/api/projects/${project}/code`, { version }),
   subtitles: (project: string, version: string) => call<{ name: string }>(`/api/projects/${project}/subtitles`, { version }),
   answer: (project: string, version: string, answers: string[]) => call(`/api/projects/${project}/answers`, { version, answers }),
+  judge: (project: string, version: string, opinion: Partial<Opinion>) => call(`/api/projects/${project}/opinion`, { version, ...opinion }),
+  forgetLessons: () => call("/api/lessons/forget", {}),
   useFor: (step: Step, id: string) => call("/api/step", { step, id }),
   downloadVoice: () => call("/api/voice/download", {}),
   addPicture: (project: string, picture: NewPicture) => call(`/api/projects/${project}/pictures`, picture),

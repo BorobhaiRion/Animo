@@ -46,20 +46,45 @@ jobs:
           rem Show the failures on the page of the run
           for /f "delims=" %%l in ('findstr /b /c:"FAILED" /c:"ERROR" /c:"E  " tests.txt') do echo ::error::%%l
           exit /b 1
+  setup-program:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - name: Make it, install the app, start it, install over it, and remove it
+        shell: pwsh
+        run: |
+          python tools/build_installer.py out
+          $setup = (Get-ChildItem out/*.exe).FullName; $home2 = "C:\Claw test\Manim-Claw"
+          function Run($file, $words) { $p = Start-Process $file $words -Wait -PassThru; if ($p.ExitCode) { throw "$file $words ended with $($p.ExitCode)" } }
+          Run $setup "/quiet `"$home2`""
+          & "$home2\.runtime\python\python.exe" -c "import sys; sys.path.insert(0, r'$home2\engine'); import app, clawkit"
+          if ($LASTEXITCODE) { throw "the app does not start" }
+          New-Item "$home2\.runtime\app" -ItemType Directory -Force | Out-Null; Set-Content "$home2\.runtime\app\settings.json" "{}"; Set-Content "$home2\mine.txt" "mine"
+          Run $setup "/quiet `"$home2`""
+          if (-not (Test-Path "$home2\.runtime\app\settings.json")) { throw "an update must keep the settings" }
+          Run "$home2\Uninstall Manim-Claw.exe" "/remove /quiet"
+          for ($i = 0; $i -lt 60 -and (Test-Path "$home2\.runtime"); $i++) { Start-Sleep 1 }
+          if ((Get-ChildItem $home2 -Force).Name -ne "mine.txt") { throw "only the user's own file should be left" }
+      - uses: actions/upload-artifact@v7
+        with: { name: setup-program, path: out/*.exe }
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: first-start
+    needs: [first-start, setup-program]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: setup-program }
       - name: Make a draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           name="Manim-Claw-${GITHUB_REF_NAME#v}"
           git archive --format=zip --prefix="$name/" -o "$name.zip" HEAD
-          sha256sum "$name.zip" > "$name.zip.sha256"
+          sha256sum "$name.zip" Manim-Claw-Setup-*.exe > sha256.txt
           { echo "**New here?** Read the [install guide](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/install.md)."; echo; sed -n '/^## /,$p' CHANGELOG.md | sed '1d' | sed '/^## /,$d'; } > notes.md
-          gh release create "$GITHUB_REF_NAME" "$name.zip" "$name.zip.sha256" --draft --prerelease --title "Manim-Claw ${GITHUB_REF_NAME#v} (beta)" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" Manim-Claw-Setup-*.exe "$name.zip" sha256.txt --draft --prerelease --title "Manim-Claw ${GITHUB_REF_NAME#v} (beta)" --notes-file notes.md

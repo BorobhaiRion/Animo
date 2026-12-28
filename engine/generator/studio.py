@@ -29,7 +29,7 @@ from pathlib import Path
 
 from clawkit_shapes import check_shape
 
-from . import data, director, files, models, planner, reader, team, voice
+from . import data, director, files, lessons, mechanism, models, planner, reader, team, voice
 from .llm import DATA, LocalModel
 from .pipeline import add_voice, make_video, run_worker, write_plan
 from .process import Cancel, Cancelled
@@ -43,7 +43,7 @@ MOST_PICTURES = 6
 LOOK = {"ratio": "shape", "style": "style", "voice": "voice"}  # kind of version: what it changes. "look" can change all three
 REDRAWN = ("words", "look", *LOOK)  # new versions that do not need the model
 STYLES = ("night", "paper", "chalkboard", "blueprint")
-DEFAULTS = {"theme": "system", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "mode": "thorough"}
+DEFAULTS = {"theme": "system", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "learn": True, "mode": "thorough"}
 MODES = ("best", "thorough", "fast")  # two plans of which the better one stays, one plan with every picture checked, or everything in one go
 
 
@@ -64,6 +64,7 @@ class Studio:
         self.home.mkdir(parents=True, exist_ok=True)
         self._settings_file = self.home / "settings.json"
         self._list_file = self.home / "projects.json"
+        self._lessons = lessons.Lessons(self.home / "lessons.json")
         self._lock = threading.RLock()
         self._times: dict[str, list] = {}
         self._room = Room()
@@ -101,7 +102,7 @@ class Studio:
         """What new videos start with, and how the app looks."""
         wanted = {**self.settings()["defaults"], **{k: v for k, v in changes.items() if k in DEFAULTS}}
         wanted["shape"] = check_shape(str(wanted["shape"]))
-        wanted["check_plan"], wanted["ask"] = bool(wanted["check_plan"]), bool(wanted["ask"])
+        wanted |= {k: bool(wanted[k]) for k in ("check_plan", "ask", "learn")}
         if wanted["mode"] not in MODES or wanted["seconds"] not in LENGTHS or wanted["quality"] not in QUALITIES or wanted["theme"] not in ("system", "light", "dark"):
             raise UserError("Choose one of the options in the list.")
         self._check_look(wanted["style"], wanted["voice"])
@@ -116,7 +117,7 @@ class Studio:
                     "team": {"helper": team.HELPER, "ready": self._has_helper()},
                     "waiting": [project for project, _ in self._waiting],
                     "download": dict(self._download) if self._download else None, "projects": projects,
-                    "voice": voice.overview()}
+                    "learned": self._lessons.count(), "voice": voice.overview()}
 
     def _known(self) -> dict[str, str]:
         """Project id to folder."""
@@ -155,6 +156,7 @@ class Studio:
         for version in project["versions"]:
             version["texts"] = list_texts(self._words_of(version)) if version.get("code") else []
             version["poster"] = self._poster_of(folder, version["id"]).exists()
+            version["drawn"] = lessons.pictures(version.get("made"))
             if version["video"] and not (folder / version["video"]).exists():
                 version.update(video=None, message="This video was moved or deleted from the output folder.")
         return {**project, "folder": str(folder)}
@@ -343,8 +345,9 @@ class Studio:
 
     def _crew(self) -> team.Team:
         """Who does which step."""
-        steps = self.settings()["steps"]
-        return team.Team(self._room, self.settings()["model"], steps["check"] or team.HELPER, on_load=self._loading, thinker=steps["plan"], reader=steps["read"], builder=steps["build"])
+        settings = self.settings()
+        steps = settings["steps"]
+        return team.Team(self._room, self.settings()["model"], steps["check"] or team.HELPER, on_load=self._loading, thinker=steps["plan"], reader=steps["read"], builder=steps["build"], learned=self._lessons if settings["defaults"]["learn"] else None)
 
     def _ready_model(self) -> LocalModel:
         return self._room.enter(self.settings()["model"], on_load=self._loading)
@@ -420,7 +423,12 @@ class Studio:
         else:
             self._stage("Reading your file")
             wish = f"Explain the main idea of: {doc.title}" if doc.title and data._PLAIN_WISH.search(idea) else idea
-            board = crew.plan(wish, extra=f"\nThe user gave this text. Say only what it says:\n{data.excerpt(doc, idea)}", brief=brief, on_step=self._stage, **given)
+            most = 3 if kind == "both" or given["seconds"] <= 10 else 5 if given["seconds"] <= 20 else 6
+            points = planner.points(crew.director(planner.START), doc.title, wish, data.candidates(doc, idea), most, given["cancel"])
+            text = (f"\nThe user gave a text. These are its most important points, in this order. Make one step for each, say only what they say, in simple words, and show each one with things "
+                    "that everybody recognises:\n" + "\n".join(f"{i}. {p}" for i, p in enumerate(points, 1))) if len(points) > 1 else f"\nThe user gave this text. Say only what it says:\n{data.excerpt(doc, idea)}"
+            board = mechanism.from_points(crew.planner(), doc.title, points, given["seed"], given["cancel"]) if len(points) > 1 else None
+            board = board or crew.plan(wish, extra=text, points=points, brief=brief, on_step=self._stage, **given)
             if board and kind == "both":
                 board = data.with_figure(board, table, idea, data.is_english(sample))
         if board and kind != "text" and not data.is_english(sample):
@@ -473,7 +481,14 @@ class Studio:
             version |= {k: source.get(k) for k in ("style", "voice")}
         if kind == "retry":
             version["request"] = "Make a different version"
-            if checked := next((v for v in reversed(project["versions"]) if v.get("checked")), None):
+            seen = next((v for v in reversed(project["versions"]) if v.get("video")), {})
+            if (opinion := seen.get("feedback")) and not opinion["good"]:
+                version |= {"request": "Make a better version", "opinion": opinion}
+                if opinion["wrong"] and not opinion["reasons"] and not opinion["text"] and seen.get("made"):  # only pictures were wrong, so everything else stays
+                    pairs = (lessons.lesson(project["prompt"], seen["made"], False, opinion["wrong"]) or {}).get("wrong", [])
+                    version |= {"request": f"The same without the wrong picture{'s' if len(opinion['wrong']) > 1 else ''}", "mode": "thorough",
+                                "board": asdict(lessons.without(planner.Storyboard(**seen["made"]), pairs)[0])}
+            if "board" not in version and (checked := next((v for v in reversed(project["versions"]) if v.get("checked")), None)):
                 version |= {"plan": checked["plan"], "checked": True, "board": checked.get("board")}  # keep the storyboard the user has corrected
         elif source is None:
             raise UserError("There is no finished video to change yet.")
@@ -517,6 +532,25 @@ class Studio:
         parts = [words[k] for k in words if k in wanted]
         text = " and ".join([", ".join(parts[:-1]), parts[-1]] if len(parts) > 1 else parts)
         return text[0].upper() + text[1:]
+
+    def judge(self, project_id: str, version_id: str, good: bool | None, wrong: list, reasons: list, text: str) -> None:
+        """What the user thinks of a video. None takes it back."""
+        with self._lock:
+            if self._job and self._job["project"] == project_id:
+                raise UserError("Wait until this video is finished, then say what you think.")
+            project = self._load(project_id)
+            version = next((v for v in project["versions"] if v["id"] == version_id and v.get("video")), None)
+            if version is None:
+                raise UserError("There is no video to judge here.")
+            made = version.get("made")
+            named = [w for w in lessons.pictures(made) if w in {str(x) for x in wrong}]
+            version["feedback"] = None if good is None else {"good": good, "wrong": [] if good else named, "reasons": [] if good else [r for r in lessons.REASONS if r in reasons], "text": "" if good else " ".join(text.split())[:200]}
+            self._save(project)
+            if self.settings()["defaults"]["learn"] or good is None:
+                self._lessons.put(f"{project_id}-{version_id}", None if good is None or good and project.get("document") else lessons.lesson(project["prompt"], made, good, named))  # texts all have the same request
+
+    def forget_lessons(self) -> None:
+        self._lessons.forget()
 
     def rename(self, project_id: str, title: str) -> None:
         """Only the title changes. The folder and finished videos keep their names, so nothing gets lost."""
@@ -697,7 +731,7 @@ class Studio:
                            message=None if lines else "The storyboard didn't work this time. Try again.")
             return
         result = make_video(
-            model, team.with_answers(project["prompt"], project.get("answers")), out, shape=version["shape"], seconds=project["seconds"], seed=len(project["versions"]) * 100,
+            model, lessons.told(team.with_answers(project["prompt"], project.get("answers")), version.get("opinion")), out, shape=version["shape"], seconds=project["seconds"], seed=len(project["versions"]) * 100,
             quality=version["quality"], previous=base["code"] if base else None, change=version["request"] if base else None,
             pictures=self._pictures(project), style=version["style"], voice=version["voice"], plan=version["plan"] if version.get("checked") else None,
             cancel=cancel, on_step=self._stage, on_plan=self._plan,
@@ -710,7 +744,7 @@ class Studio:
         brief = self._read_idea(project, version, crew, cancel)
         if version["status"] == "questions":
             return True
-        idea = team.with_answers(project["prompt"], project.get("answers"))
+        idea = lessons.told(team.with_answers(project["prompt"], project.get("answers")), version.get("opinion"))
         given = {"pictures": self._pictures(project), "seconds": project["seconds"], "shape": version["shape"], "seed": len(project["versions"]) * 100, "cancel": cancel}
         board = planner.Storyboard(**version["board"]) if version.get("board") else None
         doc, sure = self._document(project), False

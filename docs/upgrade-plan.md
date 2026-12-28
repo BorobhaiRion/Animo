@@ -31,7 +31,7 @@ Newer ones exist only as previews. Two things to do:
 | **b. More example plans** | [ManimAgent](https://arxiv.org/abs/2606.30296): with 200 remembered lessons, 85 percent of first videos were good instead of 62, and a fixed collection of examples reached 83. It used a far larger AI, so we should expect less | **Built, from 20 to 50.** All were drawn and looked at. That showed five faults of the program, which are fixed |
 | **Two videos, the better one stays** | A perfect choice between two videos would have given 7 good ones of 12 instead of 4.5 in the last blind test | **Built** as "Best of two". Our main AI judged better than a model made for judging, and chose the better video in 37 of 50 cases. Whether it really gives more good videos is not measured yet. Details: [study](research/08-judging-videos.md) |
 | **c. Look at the layout while things move** | [EcoVid](https://arxiv.org/abs/2611.40472): checking 8 times a second found 94 percent of the faults, stills found 34 | **Put off.** None of the 28 judged videos was bad because of it. Their AI writes coordinates, our program does the layout |
-| **d. Ready-made parts for how things work** | Rules for charts and timelines helped wherever they fit | **Two are built:** pressure and a round trip. Offered as one more chart, the AI used them in 0 of 10 questions. With a short form of their own, it used them in 6 of 10 new ones, and 4 of 10 videos were good instead of 1. One pushed the wrong way, so each side now has its own amounts in the form. Next could be electric charges and a close-up |
+| **d. Ready-made parts for how things work** | Rules for charts and timelines helped wherever they fit | **Eight are built,** see the [study](research/10-ways-to-explain-and-learning.md): 3 of 12 new questions were good with them, 1 of 12 without. The first two were pressure and a round trip. Offered as one more chart, the AI used them in 0 of 10 questions. With a short form of their own, it used them in 6 of 10 new ones, and 4 of 10 videos were good instead of 1. One pushed the wrong way, so each side now has its own amounts in the form |
 | **e. Tables, figures and files** | People have data, and small AI models lose numbers | **Built.** The program does all of it: [study](research/09-tables-and-figures.md) |
 
 **First measurement, 28 December 2026: 6 of 20.** The goal is missed. Requests with exact details went well (5 of 9), questions that begin with why or how did not (1 of 11).
@@ -45,6 +45,7 @@ More example plans and rules did not change that, so the next gain has to come f
 |---|---|---|
 | [Nemotron 3.5 Bolt E4B](https://huggingface.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF), about 5 GB | Gemma 4 E4B, trained further to follow instructions. Own licence (OpenMDW), to be read first | Can be tested now. Gemma itself was not better than our main AI |
 | [Nemotron Dory 2.0 4B](https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-GGUF), 2.8 GB | 22 December 2026. Its makers report clearly better results than Qwen3.5 4B in most tests. English only, no eyes | Wait. llama.cpp does not support it yet ([open](https://github.com/ggml-org/llama.cpp/pull/32766)) |
+| Ternary Nemotron 30B and Ternary Bonsai 27B, 9.5 and 7.7 GB | Large models made very small | **Tried, no.** Nemotron was fast, but none of its 12 plans was good. Bonsai is far too slow without a graphics card: [study](research/10-ways-to-explain-and-learning.md) |
 | Loyal 6GB, a 27B model made very small | Good at following instructions | No. It needs a changed llama.cpp and is too much work for a laptop |
 | Models trained for Manim on Hugging Face | They write code. Our AI plans, and the program writes the code | No |
 
@@ -54,6 +55,7 @@ A model has to beat Qwen3.5 4B on 20 new ideas. Without eyes, it can only plan, 
 
 | Upgrade | Note |
 |---|---|
+| Learning from the user | **Built:** thumbs under a video. A regression that guesses what people like was tried and dropped: it was as good as a coin |
 | Two versions side by side, "Which one is better?" | Comes almost for free with step 1a. The choice stays on the PC |
 | An honest hint before the start if an idea is hard for the AI | For example long texts or real people |
 | Prompts in other languages, tested | We have not measured any language other than English |
@@ -63,7 +65,7 @@ A model has to beat Qwen3.5 4B on 20 new ideas. Without eyes, it can only plan, 
 
 | Upgrade | Needs from you |
 |---|---|
-| Installer and window with Tauri | Your yes to installing Rust and Microsoft's build tools, which take several GB |
+| Installer | Nothing. **Built** with the C# compiler that is part of Windows, so Rust and Tauri are not needed (`tools/build_installer.py`) |
 | Updates from inside the app | |
 | Signed files, so Windows does not warn | An application at [SignPath Foundation](https://signpath.org/terms), after the first release |
 | Test on Windows 10 and on a PC with 8 GB | Another PC, or somebody who has one |

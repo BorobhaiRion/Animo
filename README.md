@@ -45,10 +45,9 @@ The [install guide](docs/install.md) shows every step, also for people who have 
 (Windows 10 should work too, but is not tested), 8 GB of memory (16 GB is better) and about 6 GB of free disk space. No other
 program is needed.
 
-1. Download the ZIP file from [Releases](https://github.com/BorobhaiRion/Animo/releases). If there is none yet, click **Code**,
-   then **Download ZIP** at the top of this page. Right-click the file and choose **Extract All**.
-2. Open the new folder and double-click **Manim-Claw**. The first start gets everything that the app needs (about 200 MB)
-   and takes a few minutes. After that, the app opens in its own window.
+1. Download `Manim-Claw-Setup` from [Releases](https://github.com/BorobhaiRion/Animo/releases). If there is none yet, the install guide
+   shows how it works with the ZIP file.
+2. Open it and click **Install**. It gets everything that the app needs (about 200 MB) and takes a few minutes.
 3. Click **Download** in the app to get the AI (3.4 GB). You can stop and continue it at any time.
 4. Type an idea.
 
@@ -65,11 +64,10 @@ or 64 GB of memory. The app marks those that we could not test ourselves. A larg
 tests on a laptop, [no other model beat the main AI](docs/research/06-a-model-for-each-step.md). If there is not enough free memory for
 the one you chose, the main AI does its step.
 
-**To remove the app,** delete its folder. The engine and the AI are inside, in `.runtime`. Your videos are not: each project
+**To remove the app,** uninstall it in the Windows settings. The AI goes too. Your videos stay: each project
 is a normal folder, by default in `Documents\Manim-Claw`, with finished videos in `output`.
 
-**To get a newer version,** download the ZIP again and move the folder `.runtime` from the old folder into the new one. Then
-the AI does not have to be downloaded again. Set `CLAW_DATA` to keep models and settings in another place.
+**To get a newer version,** download and open the new setup program. The AI and your settings stay. Set `CLAW_DATA` to keep models and settings in another place.
 
 ## For developers
 

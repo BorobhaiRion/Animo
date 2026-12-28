@@ -53,7 +53,9 @@ STEP = _object(
     new=_list(_object(("words", "count"), name=_text(18, 1), draw=_text(110, 2), at=_text(36, 2), size={"enum": list(SIZES)}, words=_text(28), count={"type": "integer", "minimum": 2, "maximum": 12}), 0, 4),
     chart=_CHART, say=_text(120, 4),
     happens=_list(_object(("to", "with"), who=_text(18, 1), does={"enum": list(DOES)}, to=_text(40, 1), **{"with": _text(20, 1)}), 1, 3))
-SCHEMA = _object(facts=_list(_text(170, 3), 1, 4), title=_text(50, 3), steps=_list(STEP, 3, 6))
+_ANY_CHART = {"anyOf": [*_CHART["anyOf"], _object(kind={"const": "show"}, part={"enum": ["way", "mix", "forces", "barrier", "race", "zoom"]}, **{"with": {"type": "object"}})]}
+_ANY_STEP = {**STEP, "properties": {**STEP["properties"], "chart": _ANY_CHART}}
+SCHEMA = _object(facts=_list(_text(170, 3), 1, 4), title=_text(50, 3), steps=_list(_ANY_STEP, 2, 6))
 _FIRST = _object(facts=_list(_text(170, 3), 1, 4), picture=_text(220, 20), title=_text(50, 3), steps=_list(STEP, 3, 6))  # what one sees is decided before the steps
 _COMMON = frozenset("a an the and or of to in on at is are do does did how what why when who which i my me you your we it its they this that with for from by as be can could would should happens happen work works make makes "
                     "video about seconds explain show simply simple please".split())
@@ -71,6 +73,7 @@ class Storyboard:
     steps: list[dict]
     facts: list[str] = field(default_factory=list)
     seconds: float = 0
+    form: dict | None = None  # the filled-in form, if it is a ready-made way to explain
 
     def lines(self) -> list[str]:
         """What people read while they wait, and can change before the video is made."""
@@ -100,9 +103,9 @@ def closest(prompt: str, most: int = 2) -> list[dict]:
     return [LIBRARY[-number] for mark, number in best if mark > 0] or [LIBRARY[0], LIBRARY[2]]  # one why and one how
 
 
-def plan(model, prompt: str, shape: str = "16:9", seconds: int = 20, seed: int = 0, extra: str = "", cancel: Cancel | None = None) -> Storyboard | None:
+def plan(model, prompt: str, shape: str = "16:9", seconds: int = 20, seed: int = 0, extra: str = "", cancel: Cancel | None = None, liked: list[dict] | None = None) -> Storyboard | None:
     """None if the answer is unusable. The video is then made without a planner."""
-    similar = [message for e in reversed(closest(prompt)) for message in (  # the closest one last, right before the question
+    similar = [message for e in reversed([*(liked or []), *closest(prompt)][:2]) for message in (  # the closest one last, right before the question. What the user liked is best
         {"role": "user", "content": e["question"]}, {"role": "assistant", "content": json.dumps(e["answer"], ensure_ascii=False)})]
     messages = [*START, *similar, {"role": "user", "content": f"{prompt} ({shape} video, about {seconds} seconds){extra}"}]
     reply = model.chat(messages, seed=seed, temperature=0.3, max_tokens=1600, schema=_FIRST, cancel=cancel)
@@ -125,6 +128,28 @@ def change(model, board: Storyboard, wish: str, prompt: str, shape: str, seed: i
     except json.JSONDecodeError:
         return None
     return Storyboard(data["title"], [_complete(s) for s in data["steps"]], data["facts"], round(reply.seconds, 1))
+
+
+def points(model, title: str, wish: str, sentences: list[tuple[str, str]], most: int, cancel: Cancel | None = None) -> list[str]:
+    """The sentences of a text that a video needs. The model only names their numbers, so every one stays as the author wrote it."""
+    if len(sentences) <= 2:
+        return [s for _, s in sentences]
+    lines, before = [], None
+    for i, (heading, sentence) in enumerate(sentences, 1):
+        if heading and heading != before:
+            lines.append(f"[{heading}]")
+        before = heading
+        lines.append(f"{i}. {sentence}")
+    ask = ("\n".join(lines) + f'\n\nThese are sentences from the text "{title}". A teacher makes a short animated video about it. The task: {wish}\n'
+           f"Which {min(most, len(sentences))} sentences tell the whole story, from the beginning to the answer? Choose sentences that explain what, why and how, that a picture can show, "
+           "and that can be understood without the others. Leave out how to install, contact or pay for something, opinions, and details. Answer with their numbers in order.")
+    schema = _object(numbers=_list({"type": "integer", "minimum": 1, "maximum": len(sentences)}, 2, most))
+    reply = model.chat([{"role": "user", "content": ask}], temperature=0, max_tokens=60, schema=schema, cancel=cancel)
+    try:
+        chosen = sorted({n for n in json.loads(reply.text)["numbers"] if 1 <= n <= len(sentences)})
+    except json.JSONDecodeError:
+        return []
+    return [sentences[n - 1][1] for n in chosen]
 
 
 def in_language(model, board: Storyboard, sample: str, cancel: Cancel | None = None) -> Storyboard:

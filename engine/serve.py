@@ -164,7 +164,7 @@ class Handler(BaseHTTPRequestHandler):
             answer = studio.look_into(data)
         elif match := re.fullmatch(r"/api/projects/(\w+)/pictures", path):
             studio.add_picture(match[1], data)
-        elif match := re.fullmatch(r"/api/projects/(\w+)/(versions|save|forget|show|plan|answers|subtitles|code|rename)", path):
+        elif match := re.fullmatch(r"/api/projects/(\w+)/(versions|save|forget|show|plan|answers|subtitles|code|rename|opinion)", path):
             project = match[1]
             if match[2] == "versions":
                 studio.add_version(project, str(data.get("kind")), data.get("base"), text=data.get("text", ""),
@@ -173,6 +173,8 @@ class Handler(BaseHTTPRequestHandler):
                 studio.rename(project, str(data.get("title", "")))
             elif match[2] == "plan":
                 studio.continue_plan(project, str(data.get("version")), list(data.get("plan") or []))
+            elif match[2] == "opinion":
+                studio.judge(project, str(data.get("version")), data.get("good") if isinstance(data.get("good"), bool) else None, list(data.get("wrong") or []), list(data.get("reasons") or []), str(data.get("text") or ""))
             elif match[2] == "answers":
                 studio.answer(project, str(data.get("version")), list(data.get("answers") or []))
             elif match[2] == "subtitles":
@@ -189,6 +191,8 @@ class Handler(BaseHTTPRequestHandler):
             studio.stop(data.get("project"))
         elif path == "/api/defaults":
             studio.set_defaults(data)
+        elif path == "/api/lessons/forget":
+            studio.forget_lessons()
         elif path == "/api/place":
             studio.choose_place()
         elif path == "/api/page":

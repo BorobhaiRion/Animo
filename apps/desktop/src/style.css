@@ -284,6 +284,7 @@ button.send:disabled { background: var(--fill-more); border-color: transparent; 
 .status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; font-weight: 560; }
 .status .now { animation: arrive 0.36s var(--out); }
 .status .left { color: var(--soft); font-weight: 400; font-variant-numeric: tabular-nums; }
+.actions .bare[aria-pressed="true"] { color: var(--go); background: var(--tint); }
 .fact { color: var(--soft); overflow-wrap: anywhere; }
 .steps { display: grid; gap: 0.6rem; counter-reset: step; }
 .steps li { counter-increment: step; display: flex; line-height: 1.4; gap: 0.7rem; animation: arrive 0.42s calc(var(--i, 0) * 60ms) var(--out) both; }

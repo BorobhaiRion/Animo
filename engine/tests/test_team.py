@@ -810,7 +810,7 @@ def test_a_plan_with_faults_is_made_again_and_the_best_one_wins(monkeypatch):
     for made, name, number in (([best], "best", 1), ([bad, best], "best", 2), ([bad, better, bad], "better", 3), ([None, best], "best", 2), ([None, None, None], None, 3)):
         asked, plans = [], list(made)
         monkeypatch.setattr(team.Team, "_think", lambda self, prompt, shape, seconds, seed, extra, cancel: asked.append(extra) or plans.pop(0))
-        found = team.Team(None, "x").plan("Why does it rain?", "16:9", 20, 0, None)
+        found = team.Team(None, "x").plan("It rains on a field", "16:9", 20, 0, None)
         assert (found and found.title) == name and len(asked) == number, (name, asked)
     assert "rusty flux gate" not in asked[0]
 
@@ -930,7 +930,7 @@ def test_a_question_about_pressure_gets_the_moving_part(check):
     assert check(director.Scene(director.cast(board)).code())["issues"] == []
     assert mechanism.plan(Model(json.dumps({**form, "left": side("Air inside", "balloon", ["some"] * 3)})), "?") is None and mechanism.plan(Model('{"facts": [], "part": "none"}'), "?") is None
     assert mechanism._one_way(["some", "few", "many"]) == ["some", "many", "many"] and mechanism._one_way(["many", "some", "few"]) == ["many", "some", "few"]
-    assert mechanism.may_fit("Why does a tyre get hard when I pump it up?") and not mechanism.may_fit("Show a tyre and a pump") and not mechanism.may_fit("Why is the sky blue?")
+    assert mechanism.may_fit("Why does a tyre get hard when I pump it up?") and not mechanism.may_fit("Show a tyre and a pump") and not mechanism.may_fit("How many legs has a spider?")
 
 
 @pytest.mark.parametrize("shape", ["16:9", "9:16", "1:1"])
@@ -943,3 +943,60 @@ def test_a_round_trip_lights_up_where_the_sentence_is(check, tmp_path, shape):
     assert "s.light_up('Boiler')" in code and "Radiator: the room gets warm." in code and "s.light_up('Radiator')" in code
     result = run_worker({"action": "check", "code": code, "shape": shape}, tmp_path / "round", 90)
     assert result["ok"] and result["issues"] == [], result
+
+
+def _filled(answer: dict, question: str = "?"):
+    from generator import mechanism
+
+    return mechanism.plan(Model(json.dumps(answer)), question)
+
+
+def _thought_out() -> list[dict]:
+    from generator import mechanism
+
+    return [e for e in [*mechanism.EXAMPLES, *mechanism.LIBRARY] if e["answer"]["part"] != "none"]
+
+
+@pytest.mark.parametrize("entry", _thought_out(), ids=lambda e: e["question"][:40])
+def test_every_thought_out_explanation_is_drawn_well(check, entry):
+    board = director.cast(_filled(entry["answer"]))
+    scene = director.Scene(board)
+    result = check(scene.code())
+    assert result["ok"] and result["issues"] == [], (result.get("error"), result["issues"])
+    assert not director.faults(entry["question"], board, is_known) and all(len(s["say"].split()) <= 16 for s in board.steps)
+
+
+@pytest.mark.parametrize("part", ["zoom", "way", "mix", "barrier", "forces", "race"])
+@pytest.mark.parametrize("shape", ["9:16", "1:1"])
+def test_ways_to_explain_fit_into_every_shape(tmp_path, part, shape):
+    entry = next(e for e in _thought_out() if e["answer"]["part"] == part)
+    result = run_worker({"action": "check", "code": director.Scene(director.cast(_filled(entry["answer"]))).code(), "shape": shape}, tmp_path, 90)
+    assert result["ok"] and result["issues"] == [], result
+
+
+def test_a_form_that_shows_nothing_is_no_plan():
+    forms = {e["answer"]["part"]: e["answer"] for e in _thought_out()}
+    still = {**forms["zoom"], "moments": [{"does": "still", "say": "One thing."}, {"does": "still", "say": "The same."}]}
+    alike = {**forms["forces"], "pushes": [{**p, "strength": ["some", "some"]} for p in forms["forces"]["pushes"]]}
+    turned = _filled({**forms["forces"], "pushes": forms["forces"]["pushes"][::-1]}).steps[0]["chart"]["with"]
+    assert turned["one"].startswith("Push of the") and turned["other"] in ("Weight", "Gravity")  # whatever the order, what pushes up is drawn below
+    no_wall = {**forms["barrier"], "moments": [{"wall": False, "through": "none", "say": "One thing."}] * 2}
+    twice = {**forms["way"], "places": [forms["way"]["places"][0]] * 3}
+    assert [_filled(f) for f in (still, alike, no_wall, twice)] == [None] * 4
+    strange = {**forms["way"], "places": [{**p, "draw": "quantum foam"} for p in forms["way"]["places"]]}
+    assert _filled(strange).steps[0]["chart"]["with"]["draws"] == [""] * len(strange["places"])  # its name is better than a wrong picture
+
+
+def test_the_points_of_a_text_get_one_picture_each(check):
+    from generator import mechanism
+
+    class Talker(Model):
+        def use(self, instructions):
+            pass
+    points = ["We build three raised beds behind the gym in April.", "It costs 380 euros.", "A barrel collects the rain."]
+    places = [{"say": "We build three beds behind the gym.", "name": "Beds", "draw": "bed"}, {"say": "It costs 390 euros.", "name": "Money", "draw": "coin"}, {"say": "A barrel collects rain.", "name": "Barrel", "draw": "blorb"}]
+    board = mechanism.from_points(Talker(json.dumps({"title": "Our garden with raised beds", "places": places})), "Garden", points)
+    given = board.steps[0]["chart"]["with"]
+    assert board.steps[1]["say"] == points[1] and given["draws"] == ["seedling", "coin", ""] and board.facts == points  # another number is not taken over
+    result = check(director.Scene(director.cast(board)).code())
+    assert result["ok"] and result["issues"] == []

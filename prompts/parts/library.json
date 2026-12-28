@@ -1,0 +1,819 @@
+[
+ {
+  "question": "How does salt dissolve in water?",
+  "answer": {
+   "facts": [
+    "Water molecules always move.",
+    "They pull the salt apart and carry it everywhere."
+   ],
+   "see": "Water molecules move the salt grains apart.",
+   "part": "zoom",
+   "title": "Where the salt goes",
+   "name": "Glass of water",
+   "draw": "glass of water",
+   "inside": "Water molecules",
+   "color": "blue",
+   "other": "Salt",
+   "other_color": "white",
+   "moments": [
+    {
+     "does": "around",
+     "say": "Water molecules never stand still."
+    },
+    {
+     "does": "mix",
+     "say": "They bump into the salt and pull it apart."
+    },
+    {
+     "does": "mix",
+     "say": "Now the salt is everywhere, so you taste it but cannot see it."
+    }
+   ]
+  }
+ },
+ {
+  "question": "Why can I smell a cake from the next room?",
+  "answer": {
+   "facts": [
+    "Heat makes tiny parts of the cake fly away.",
+    "They spread through the air until they reach the nose."
+   ],
+   "see": "Tiny parts leave the cake and spread out.",
+   "part": "zoom",
+   "title": "The smell of cake",
+   "name": "Cake",
+   "draw": "birthday cake",
+   "inside": "Tiny parts of the cake",
+   "color": "orange",
+   "other": "",
+   "other_color": "",
+   "moments": [
+    {
+     "does": "together",
+     "say": "The smell is made of tiny parts of the cake."
+    },
+    {
+     "does": "around",
+     "say": "The warm oven makes them fly off into the air."
+    },
+    {
+     "does": "apart",
+     "say": "They spread out through the rooms until they reach your nose."
+    }
+   ]
+  }
+ },
+ {
+  "question": "Why does butter get soft in the sun?",
+  "answer": {
+   "facts": [
+    "In cold butter, the fat molecules hold on to each other.",
+    "Warmth makes them move and slide."
+   ],
+   "see": "The tiny parts first stand close, then begin to slide.",
+   "part": "zoom",
+   "title": "Soft butter",
+   "name": "Butter",
+   "draw": "butter",
+   "inside": "Tiny parts of the fat",
+   "color": "yellow",
+   "other": "",
+   "other_color": "",
+   "moments": [
+    {
+     "does": "together",
+     "say": "In cold butter, the tiny parts hold on to each other."
+    },
+    {
+     "does": "shake",
+     "say": "The sun makes them warm, so they begin to shake."
+    },
+    {
+     "does": "around",
+     "say": "They slide past each other, and the butter gets soft."
+    }
+   ]
+  }
+ },
+ {
+  "question": "Why does a wet shirt dry on the line?",
+  "answer": {
+   "facts": [
+    "Water molecules move all the time.",
+    "The fastest ones fly off into the air, until all are gone."
+   ],
+   "see": "Water molecules leave the shirt one after the other.",
+   "part": "zoom",
+   "title": "How a shirt dries",
+   "name": "Wet shirt",
+   "draw": "t-shirt",
+   "inside": "Water molecules",
+   "color": "blue",
+   "other": "",
+   "other_color": "",
+   "moments": [
+    {
+     "does": "together",
+     "say": "The wet shirt is full of water molecules."
+    },
+    {
+     "does": "shake",
+     "say": "Sun and wind make them move faster."
+    },
+    {
+     "does": "apart",
+     "say": "One after the other flies off into the air, and the shirt is dry."
+    }
+   ]
+  }
+ },
+ {
+  "question": "What happens to food after I eat it?",
+  "answer": {
+   "facts": [
+    "Teeth cut the food, the stomach makes it liquid.",
+    "The gut takes out what the body needs."
+   ],
+   "see": "Food goes from the mouth to the gut and gets smaller.",
+   "part": "way",
+   "title": "The way of an apple",
+   "moves": true,
+   "places": [
+    {
+     "name": "Mouth",
+     "draw": "mouth",
+     "say": "Your teeth cut the apple into small pieces.",
+     "sends": "small pieces"
+    },
+    {
+     "name": "Stomach",
+     "draw": "stomach",
+     "say": "The stomach turns the pieces into a thick soup.",
+     "sends": "soup"
+    },
+    {
+     "name": "Gut",
+     "draw": "intestine",
+     "say": "The gut takes the good things out of the soup.",
+     "sends": "energy"
+    },
+    {
+     "name": "Body",
+     "draw": "person",
+     "say": "Your blood brings them to the whole body.",
+     "sends": ""
+    }
+   ]
+  }
+ },
+ {
+  "question": "How do I hear music?",
+  "answer": {
+   "facts": [
+    "Sound is a shaking of the air.",
+    "The ear turns it into signals for the brain."
+   ],
+   "see": "The shaking travels from the speaker into the brain.",
+   "part": "way",
+   "title": "From the speaker to the brain",
+   "moves": true,
+   "places": [
+    {
+     "name": "Speaker",
+     "draw": "speaker",
+     "say": "The speaker shakes the air.",
+     "sends": "shaking air"
+    },
+    {
+     "name": "Ear",
+     "draw": "ear",
+     "say": "The shaking air makes your eardrum move.",
+     "sends": "signals"
+    },
+    {
+     "name": "Nerve",
+     "draw": "dna",
+     "say": "A nerve sends signals to the brain.",
+     "sends": "signals"
+    },
+    {
+     "name": "Brain",
+     "draw": "brain",
+     "say": "Your brain understands them as music.",
+     "sends": ""
+    }
+   ]
+  }
+ },
+ {
+  "question": "Why do leaves fall in autumn?",
+  "answer": {
+   "facts": [
+    "Leaves lose water all the time.",
+    "In winter the tree gets too little water from the cold ground, so it lets the leaves go."
+   ],
+   "see": "Less light and water lead to leaves that fall.",
+   "part": "way",
+   "title": "The tree saves water",
+   "moves": false,
+   "places": [
+    {
+     "name": "Short days",
+     "draw": "sunrise",
+     "say": "In autumn the days get shorter and colder.",
+     "sends": ""
+    },
+    {
+     "name": "Cold ground",
+     "draw": "ice",
+     "say": "Soon the roots can get no water from the frozen ground.",
+     "sends": ""
+    },
+    {
+     "name": "Closed door",
+     "draw": "door",
+     "say": "So the tree closes the way to each leaf.",
+     "sends": ""
+    },
+    {
+     "name": "Falling leaves",
+     "draw": "fallen leaf",
+     "say": "The leaves dry out and fall, and the tree saves its water.",
+     "sends": ""
+    }
+   ]
+  }
+ },
+ {
+  "question": "How is paper made?",
+  "answer": {
+   "facts": [
+    "Wood is cut into tiny fibres and cooked in water.",
+    "The wet pulp is pressed flat and dried."
+   ],
+   "see": "Wood changes step by step into paper.",
+   "part": "way",
+   "title": "From tree to paper",
+   "moves": true,
+   "places": [
+    {
+     "name": "Tree",
+     "draw": "tree",
+     "say": "Paper begins as wood from trees.",
+     "sends": "wood"
+    },
+    {
+     "name": "Machine",
+     "draw": "gear",
+     "say": "A machine cuts the wood into tiny fibres.",
+     "sends": "fibres"
+    },
+    {
+     "name": "Water",
+     "draw": "droplet",
+     "say": "In warm water, they become a thick soup.",
+     "sends": "wet pulp"
+    },
+    {
+     "name": "Paper",
+     "draw": "page facing up",
+     "say": "The soup is pressed flat and dried, and it is paper.",
+     "sends": ""
+    }
+   ]
+  }
+ },
+ {
+  "question": "Why does bread rise?",
+  "answer": {
+   "facts": [
+    "Yeast eats the sugar in the dough and makes gas.",
+    "The gas bubbles make the dough grow."
+   ],
+   "see": "Yeast and sugar make bubbles that lift the dough.",
+   "part": "mix",
+   "title": "Bubbles in the dough",
+   "things": [
+    {
+     "name": "Flour and water",
+     "draw": "sheaf of rice",
+     "say": "Flour and water make a sticky dough."
+    },
+    {
+     "name": "Yeast",
+     "draw": "microbe",
+     "say": "Yeast is a tiny living thing."
+    },
+    {
+     "name": "Sugar",
+     "draw": "candy",
+     "say": "It loves to eat the sugar in the dough."
+    }
+   ],
+   "needs": "warmth",
+   "result": {
+    "name": "Big dough",
+    "draw": "bread"
+   },
+   "says": [
+    "The yeast makes gas, and its bubbles blow up the dough.",
+    "In the oven, the bubbles stay as small holes in the bread."
+   ]
+  }
+ },
+ {
+  "question": "How does a plant make its food?",
+  "answer": {
+   "facts": [
+    "Plants use sunlight to make sugar from water and carbon dioxide.",
+    "They give off oxygen."
+   ],
+   "see": "Light, water and air become sugar in the leaf.",
+   "part": "mix",
+   "title": "A kitchen in the leaf",
+   "things": [
+    {
+     "name": "Sunlight",
+     "draw": "sun",
+     "say": "The leaf catches the light of the sun."
+    },
+    {
+     "name": "Water",
+     "draw": "droplet",
+     "say": "The roots bring water from the ground."
+    },
+    {
+     "name": "Air",
+     "draw": "wind",
+     "say": "Carbon dioxide comes in from the air."
+    }
+   ],
+   "needs": "",
+   "result": {
+    "name": "Sugar",
+    "draw": "candy"
+   },
+   "says": [
+    "With the power of light, the leaf turns them into sugar.",
+    "The plant uses the sugar to live and grow."
+   ]
+  }
+ },
+ {
+  "question": "Why does a candle need air?",
+  "answer": {
+   "facts": [
+    "Fire needs fuel, heat and oxygen.",
+    "Without oxygen it goes out."
+   ],
+   "see": "Wax, heat and oxygen together make the flame.",
+   "part": "mix",
+   "title": "What a flame needs",
+   "things": [
+    {
+     "name": "Wax",
+     "draw": "candle",
+     "say": "The wax is the fuel of the candle."
+    },
+    {
+     "name": "Heat",
+     "draw": "fire",
+     "say": "Heat turns it into a gas that can burn."
+    },
+    {
+     "name": "Oxygen",
+     "draw": "wind",
+     "say": "The gas burns only with oxygen from the air."
+    }
+   ],
+   "needs": "",
+   "result": {
+    "name": "Flame",
+    "draw": "fire"
+   },
+   "says": [
+    "All three together make the flame.",
+    "Under a glass the oxygen is soon used up, and the flame goes out."
+   ]
+  }
+ },
+ {
+  "question": "Why does a coat keep me warm?",
+  "answer": {
+   "facts": [
+    "The body gives off heat.",
+    "A coat holds still air, which lets hardly any heat through."
+   ],
+   "see": "Heat leaves the body until a coat stops it.",
+   "part": "barrier",
+   "title": "The heat stays in",
+   "source": {
+    "name": "You",
+    "draw": "person"
+   },
+   "target": {
+    "name": "Cold air",
+    "draw": "snowflake"
+   },
+   "wall": {
+    "name": "Coat",
+    "draw": "coat"
+   },
+   "what": "red heat",
+   "moments": [
+    {
+     "wall": false,
+     "through": "many",
+     "say": "Your body always gives off heat."
+    },
+    {
+     "wall": false,
+     "through": "many",
+     "say": "Without a coat, the heat goes into the cold air."
+    },
+    {
+     "wall": true,
+     "through": "few",
+     "say": "The still air in a coat lets hardly any heat through."
+    },
+    {
+     "wall": true,
+     "through": "few",
+     "say": "So the coat is not warm. It keeps your own heat in."
+    }
+   ]
+  }
+ },
+ {
+  "question": "How does a password protect my account?",
+  "answer": {
+   "facts": [
+    "Everybody can open the login page.",
+    "Only who knows the password gets in."
+   ],
+   "see": "Strangers are stopped, and only the owner gets through.",
+   "part": "barrier",
+   "title": "A door with a secret",
+   "source": {
+    "name": "Strangers",
+    "draw": "detective"
+   },
+   "target": {
+    "name": "Your photos",
+    "draw": "framed picture"
+   },
+   "wall": {
+    "name": "Password",
+    "draw": "locked"
+   },
+   "what": "red tries",
+   "moments": [
+    {
+     "wall": false,
+     "through": "many",
+     "say": "Without a password, everybody could see your photos."
+    },
+    {
+     "wall": true,
+     "through": "none",
+     "say": "A password is like a locked door."
+    },
+    {
+     "wall": true,
+     "through": "none",
+     "say": "Strangers try many words, but the door stays closed."
+    }
+   ]
+  }
+ },
+ {
+  "question": "Why do we wash our hands before eating?",
+  "answer": {
+   "facts": [
+    "Germs stick to dirty hands.",
+    "Soap takes them off before they reach the mouth."
+   ],
+   "see": "Germs go from hand to mouth until soap stops them.",
+   "part": "barrier",
+   "title": "Stop the germs",
+   "source": {
+    "name": "Dirty hands",
+    "draw": "raised hand"
+   },
+   "target": {
+    "name": "Mouth",
+    "draw": "mouth"
+   },
+   "wall": {
+    "name": "Soap",
+    "draw": "soap"
+   },
+   "what": "green germs",
+   "moments": [
+    {
+     "wall": false,
+     "through": "many",
+     "say": "Tiny germs sit on your hands."
+    },
+    {
+     "wall": false,
+     "through": "many",
+     "say": "When you eat, they get into your mouth."
+    },
+    {
+     "wall": true,
+     "through": "none",
+     "say": "Soap and water wash them away first."
+    }
+   ]
+  }
+ },
+ {
+  "question": "How does an airplane stay in the air?",
+  "answer": {
+   "facts": [
+    "The wings push air down, so the air pushes the plane up.",
+    "This lift has to be as strong as the weight."
+   ],
+   "see": "The lift grows until it is stronger than the weight.",
+   "part": "forces",
+   "title": "Lift against weight",
+   "name": "Airplane",
+   "draw": "airplane",
+   "pushes": [
+    {
+     "name": "Lift",
+     "toward": "up",
+     "strength": [
+      "none",
+      "many",
+      "some"
+     ]
+    },
+    {
+     "name": "Weight",
+     "toward": "down",
+     "strength": [
+      "many",
+      "some",
+      "some"
+     ]
+    }
+   ],
+   "water": false,
+   "says": [
+    "On the ground, the weight holds the plane down.",
+    "The fast wings push air down, and the air pushes the plane up.",
+    "High up, lift and weight are the same, so it stays there."
+   ]
+  }
+ },
+ {
+  "question": "Why does a ball stop rolling?",
+  "answer": {
+   "facts": [
+    "The grass rubs against the ball.",
+    "This friction works against the movement."
+   ],
+   "see": "The push gets weaker and the rubbing wins.",
+   "part": "forces",
+   "title": "The grass slows it down",
+   "name": "Ball",
+   "draw": "soccer ball",
+   "pushes": [
+    {
+     "name": "Your kick",
+     "toward": "right",
+     "strength": [
+      "many",
+      "some",
+      "none"
+     ]
+    },
+    {
+     "name": "Rubbing of the grass",
+     "toward": "left",
+     "strength": [
+      "few",
+      "some",
+      "some"
+     ]
+    }
+   ],
+   "water": false,
+   "says": [
+    "Your kick sends the ball across the grass.",
+    "But the grass rubs against the ball all the time.",
+    "The push is used up, and the rubbing stops the ball."
+   ]
+  }
+ },
+ {
+  "question": "Why does a parachute slow me down?",
+  "answer": {
+   "facts": [
+    "Gravity pulls down.",
+    "The big parachute has to push a lot of air away, and the air pushes back."
+   ],
+   "see": "The push of the air grows when the parachute opens.",
+   "part": "forces",
+   "title": "Air holds you",
+   "name": "You",
+   "draw": "parachute",
+   "pushes": [
+    {
+     "name": "Push of the air",
+     "toward": "up",
+     "strength": [
+      "few",
+      "some",
+      "some"
+     ]
+    },
+    {
+     "name": "Gravity",
+     "toward": "down",
+     "strength": [
+      "many",
+      "some",
+      "some"
+     ]
+    }
+   ],
+   "water": false,
+   "says": [
+    "Gravity pulls you down fast.",
+    "The parachute opens and catches a lot of air.",
+    "Now the air pushes back just as hard, so you fall slowly."
+   ]
+  }
+ },
+ {
+  "question": "Why is fibre internet faster than an old phone cable?",
+  "answer": {
+   "facts": [
+    "In glass fibre, data travels as light with many signals at once.",
+    "Old copper cables carry far less."
+   ],
+   "see": "The same film arrives much earlier through the fibre.",
+   "part": "race",
+   "title": "Glass against copper",
+   "fast": {
+    "name": "Glass fibre",
+    "draw": "high voltage"
+   },
+   "slow": {
+    "name": "Copper cable",
+    "draw": "snail"
+   },
+   "start": {
+    "name": "Server",
+    "draw": "desktop computer"
+   },
+   "goal": {
+    "name": "You",
+    "draw": "laptop"
+   },
+   "says": [
+    "The same film starts in both cables.",
+    "In the glass fibre it travels as light and is there quickly.",
+    "The copper cable carries much less at a time, so it takes long."
+   ]
+  }
+ },
+ {
+  "question": "Why does a balloon get bigger when I blow into it?",
+  "answer": {
+   "facts": [
+    "Blowing brings more air into the balloon.",
+    "More air pushes harder on the rubber from inside than the air outside does."
+   ],
+   "see": "More and more air pushes the rubber out.",
+   "part": "pressure",
+   "title": "Why a balloon grows",
+   "left": {
+    "name": "Air inside",
+    "draw": "balloon",
+    "particles": [
+     "some",
+     "many",
+     "many",
+     "many"
+    ]
+   },
+   "right": {
+    "name": "Air outside",
+    "draw": "cloud",
+    "particles": [
+     "some",
+     "some",
+     "some",
+     "some"
+    ]
+   },
+   "wall": "Rubber",
+   "steps": [
+    {
+     "open": false,
+     "say": "The air inside and outside pushes on the rubber just as hard."
+    },
+    {
+     "open": false,
+     "say": "You blow, so there is much more air inside."
+    },
+    {
+     "open": false,
+     "say": "It pushes harder than the air outside, so the rubber moves out."
+    },
+    {
+     "open": false,
+     "say": "That is why the balloon gets bigger."
+    }
+   ]
+  }
+ },
+ {
+  "question": "Why does the lid of a boiling pot jump?",
+  "answer": {
+   "facts": [
+    "Boiling water becomes steam, which needs much more room.",
+    "The steam pushes on the lid until it lifts and lets some steam out."
+   ],
+   "see": "Steam gets more and pushes the lid open.",
+   "part": "pressure",
+   "title": "The jumping lid",
+   "left": {
+    "name": "Steam in the pot",
+    "draw": "pot of food",
+    "particles": [
+     "few",
+     "many",
+     "many",
+     "many"
+    ]
+   },
+   "right": {
+    "name": "Air in the kitchen",
+    "draw": "house",
+    "particles": [
+     "some",
+     "some",
+     "some",
+     "some"
+    ]
+   },
+   "wall": "Lid",
+   "steps": [
+    {
+     "open": false,
+     "say": "At first there is only a little steam in the pot."
+    },
+    {
+     "open": false,
+     "say": "The water boils, and more and more steam pushes on the lid."
+    },
+    {
+     "open": true,
+     "say": "The lid jumps up, and the steam gets out."
+    },
+    {
+     "open": true,
+     "say": "Now both sides push the same, and the lid falls back."
+    }
+   ]
+  }
+ },
+ {
+  "question": "How does the water in a swimming pool stay clean?",
+  "answer": {
+   "facts": [
+    "A pump sucks dirty water out of the pool.",
+    "A filter holds the dirt back, and the clean water flows into the pool again."
+   ],
+   "see": "Water goes round and leaves its dirt in the filter.",
+   "part": "loop",
+   "title": "Water on a round trip",
+   "intro": "The water of the pool goes round all day.",
+   "places": [
+    {
+     "name": "Pool",
+     "draw": "person swimming",
+     "does": "Dirty water leaves the pool.",
+     "sends": "brown dirty water"
+    },
+    {
+     "name": "Pump",
+     "draw": "gear",
+     "does": "The pump pushes it on to the filter.",
+     "sends": "brown dirty water"
+    },
+    {
+     "name": "Filter",
+     "draw": "filter",
+     "does": "The filter keeps the dirt, and clean water flows back.",
+     "sends": "blue clean water"
+    }
+   ]
+  }
+ }
+]

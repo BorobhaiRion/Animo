@@ -31,7 +31,10 @@ Last updated on 28 December 2026. The [build plan](plan.md) lists all stages.
 - The storyboard can be checked and changed before the video is made.
 - Markdown, text and CSV files, and tables pasted from a spreadsheet. The app finds the texts and tables in them, chooses the figure, and works out the highest,
   the lowest and the change. The AI never copies a number. See the [study](research/09-tables-and-figures.md).
-- Two ready-made moving parts for "how" and "why" questions: two sides that push on a wall, and something that goes round between 2 to 4 places.
+- Eight ready-made ways to explain "how" and "why" questions. See the [study](research/10-ways-to-explain-and-learning.md).
+- The app learns from thumbs under a video: wrong pictures stay away, and liked videos become examples. Whether the examples make videos better is not measured yet.
+- A setup program with shortcuts, updates and removal. It is made with the compiler that is part of Windows. Tested on the test laptop: installing took 2:15 minutes
+  with some files already there, the app started, and removing left nothing behind.
 - Pictures: a photo becomes the head of a stick figure, or stands on the stage as it is. Photos can be dropped or pasted
   into the message box.
 - The app opens in its own window with a double-click on `Manim-Claw.cmd`. A second start brings that window to the front.
@@ -81,6 +84,7 @@ Last updated on 28 December 2026. The [build plan](plan.md) lists all stages.
 
 ## Not measured yet
 
+- How good the larger models for strong PCs are. Two squeezed ones were tried on the test laptop, and neither helped: [study](research/10-ways-to-explain-and-learning.md).
 - The comparison of kit, plain Manim and plan format. Only the kit has been tested on several prompts.
 - The prompts of the test set whose results nobody has looked at yet.
 
@@ -100,6 +104,8 @@ Judged by looking at frames: facts correct, easy to read, matches the prompt.
 | 8, Thorough, 12 newer ideas made twice, judged the same way | 8 of 24 | 5 of 12 with the new drawings, rules and the first 20 example plans, 3 of 12 with the version before. Too few to be sure of a difference |
 | 9, Thorough, 20 newer ideas made once, with 50 example plans | 6 of 20 | 5 of 9 requests with exact details, but only 1 of 11 "why" and "how" questions. One version only, so the judge knew which it was |
 | 10, Thorough, 10 new "how" and "why" questions about pressure and round trips, once with the new moving parts and once without | 4 of 10 with, 1 of 10 without | The parts were used in 6 of the 10. The judge could see which videos had them, so this was not blind |
+| 11, Thorough, 12 new "how" and "why" questions, once with the eight ways to explain and once without | 3 of 12 with, 1 of 12 without | Good with them: dreams, a mirror, a microwave. The style of the pictures gave away which was which, so this was not really blind |
+| 12, five texts as input | 2 of 5 good, 1 acceptable | 0 of 10 with the version before. Two had one wrong picture each |
 
 The target is 80 percent for new prompts. **It is not reached.** Fifteen videos are also too few for an exact number.
 
@@ -165,4 +171,4 @@ The order and the tests for all of this are in the [upgrade plan](upgrade-plan.m
    on four questions. It took twice as long and was clearly better only once, so the 4B stays the standard and the 9B is an
    optional extra. Details are in the [study](research/05-several-models.md).
 2. Try the app on a second PC, on Windows 10 and with 8 GB of memory. Try the folder window and "Open project".
-3. Tauri window and installer. Rust has to be installed first, ask before doing that.
+3. Signed files, so Windows does not warn. The setup program does not need Tauri or Rust any more.

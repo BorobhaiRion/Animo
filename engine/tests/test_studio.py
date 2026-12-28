@@ -595,3 +595,27 @@ def test_a_video_about_a_file(studio, monkeypatch):
     for text in ("", "Hello", "x" * 400_000):
         with pytest.raises(UserError):
             studio.create("Explain this", document={"name": "a.md", "text": text})
+
+
+def test_an_opinion_is_kept_used_and_can_be_taken_back(studio):
+    project = studio.create("Explain our garden plan")
+    finish(studio, project)
+    row = {"kind": "show", "part": "way", "with": {"names": ["Garden beds", "Class duty"], "draws": ["seedling", "school bus"], "travels": False, "link": False}}
+    saved = studio._load(project)
+    saved["versions"][0]["made"] = {"title": "Garden", "steps": [{"new": [], "chart": row, "say": "We build beds.", "happens": []}], "facts": [], "seconds": 0}
+    studio._save(saved)
+    assert studio.project(project)["versions"][0]["drawn"] == ["Garden beds", "Class duty"]
+
+    studio.judge(project, "v1", False, ["Class duty", "not there"], ["nonsense"], "")
+    assert studio.project(project)["versions"][0]["feedback"] == {"good": False, "wrong": ["Class duty"], "reasons": [], "text": ""} and studio.state()["learned"] == {"liked": 0, "wrong": 1}
+    studio.add_version(project, "retry")
+    again = finish(studio, project)
+    assert again["request"] == "The same without the wrong picture" and again["board"]["steps"][0]["chart"]["with"]["draws"] == ["seedling", "-"]
+
+    studio.judge(project, "v1", None, [], [], "")
+    assert studio.project(project)["versions"][0]["feedback"] is None and studio.state()["learned"]["wrong"] == 0
+    studio.set_defaults({"learn": False})
+    studio.judge(project, "v1", False, ["Class duty"], [], "")
+    assert studio.state()["learned"]["wrong"] == 0 and studio._crew().learned is None
+    with pytest.raises(UserError, match="no video"):
+        studio.judge(project, "v9", True, [], [], "")

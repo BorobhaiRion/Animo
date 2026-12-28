@@ -1,0 +1,53 @@
+[
+ {
+  "question": "Bees and us\n1. Bees visit flowers to drink nectar, and the yellow pollen sticks to their hair.\n2. At the next flower some of it falls off, so that the flower can make a fruit.\n3. Without bees, 75 percent of our plants would give smaller harvests.\n4. You can help them with a pot of wild flowers on the balcony.",
+  "answer": {
+   "title": "Why bees matter",
+   "places": [
+    {
+     "say": "Bees drink nectar, and yellow pollen sticks to their hair.",
+     "name": "Pollen",
+     "draw": "honeybee"
+    },
+    {
+     "say": "At the next flower, some pollen falls off, and a fruit can grow.",
+     "name": "Fruit",
+     "draw": "cherries"
+    },
+    {
+     "say": "Without bees, 75 percent of our plants would give smaller harvests.",
+     "name": "Harvest",
+     "draw": "basket"
+    },
+    {
+     "say": "You can help with a pot of wild flowers on the balcony.",
+     "name": "Your help",
+     "draw": "potted plant"
+    }
+   ]
+  }
+ },
+ {
+  "question": "Office news\n1. From 1 May the kitchen on the second floor is closed, because it gets new pipes.\n2. Lunch will be served in the garden tent during that time.\n3. Everybody has to bring a cup, since there are no dishwashers.",
+  "answer": {
+   "title": "The kitchen gets new pipes",
+   "places": [
+    {
+     "say": "From 1 May the kitchen is closed, because it gets new pipes.",
+     "name": "New pipes",
+     "draw": "wrench"
+    },
+    {
+     "say": "During that time, lunch is served in the garden tent.",
+     "name": "Lunch outside",
+     "draw": "tent"
+    },
+    {
+     "say": "Bring your own cup, because there are no dishwashers.",
+     "name": "Your cup",
+     "draw": "cup"
+    }
+   ]
+  }
+ }
+]

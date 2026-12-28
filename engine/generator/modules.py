@@ -55,6 +55,8 @@ def in_words(step: dict) -> str:
         said.append(f"New: {many}{n['size']} {n['draw']} ({n['name']}), {n['at']}" + (f', with the words "{n["words"]}"' if n["words"] else ""))
     if (chart := step["chart"]) and chart["kind"] == "loop":
         said.append("A round trip: " + ", then ".join(f"{p['name']} sends {p['sends']}" for p in chart["places"]))
+    elif chart and chart["kind"] == "show":
+        said.append(f"A moving picture of the kind {chart['part']}")
     elif chart and chart["kind"] == "pressure":
         said.append(f"Two sides push on {chart['wall']}: {chart['left']['push']} particles in {chart['left']['name']}, {chart['right']['push']} in {chart['right']['name']}" + (", and the wall is open" if chart["open"] else ""))
     elif chart and chart["kind"] in ("trend", "groups"):
