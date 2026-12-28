@@ -138,8 +138,14 @@ def _screen(scene, draw, more=()):
 
     camera = scene.renderer.camera
     camera.reset()
+    view = getattr(camera, "view", None)
+    near = (view.centre, view.close) if view is not None else None
+    if near:
+        view.rest()  # the checker sees the whole picture, however it is filmed
     around = [m for m in (getattr(scene, "_title", None), getattr(scene, "_caption", None)) if m is not None]
     draw(camera, [*(m for m in scene.mobjects if not any(m is a for a in around)), *more])
+    if near:
+        view.centre, view.close = near
     picture = Image.fromarray(camera.pixel_array).convert("RGB")
     main, scale = regions()["main"], picture.height / config.frame_height
     top, bottom = ((config.frame_height / 2 - y) * scale for y in (main.top + 0.1, main.bottom - 0.1))

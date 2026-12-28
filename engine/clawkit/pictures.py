@@ -58,7 +58,7 @@ def _fill(camera: Camera, ctx: cairo.Context, shape: VMobject):
     filling = getattr(shape, "claw_filling", None)
     if filling is None:
         return _plain_fill(camera, ctx, shape)
-    matrix, opacity = filling.matrix(shape.points[:, :2]), float(shape.get_fill_opacity())
+    matrix, opacity = filling.matrix(camera.transform_points_pre_display(shape, shape.points)[:, :2]), float(shape.get_fill_opacity())
     if matrix is not None and opacity > 0:
         pattern = cairo.SurfacePattern(filling.surface)
         pattern.set_filter(cairo.FILTER_BEST)

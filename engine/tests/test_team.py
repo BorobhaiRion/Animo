@@ -574,7 +574,7 @@ def test_all_of_that_can_be_drawn(check):
 
 def test_things_really_fall():
     from clawkit.stage import Stage
-    from manim import Scene as Plain
+    from clawkit import ClawScene as Plain
 
     stage = Stage(Plain())
     stage.scene.play = lambda *a, **k: None

@@ -6,7 +6,7 @@ The AI only says what is in them. What moves, how, and where it stands is worked
 from __future__ import annotations
 
 import numpy as np
-from manim import DOWN, LEFT, ORIGIN, RIGHT, UP, Arrow, Circle, Create, DashedLine, Dot, FadeIn, FadeOut, Flash, LaggedStart, Line, MoveAlongPath, Rectangle, RoundedRectangle, Text, VGroup, linear, smooth
+from manim import DOWN, LEFT, ORIGIN, RIGHT, UP, Arrow, Circle, Create, DashedLine, Dot, FadeIn, FadeOut, Flash, GrowFromPoint, LaggedStart, Line, MoveAlongPath, Rectangle, RoundedRectangle, Text, VGroup, linear, smooth
 
 from clawkit_words import COLOURS, colour_in
 
@@ -54,8 +54,10 @@ def _fly(scene, start, end, color, count: int = 5, time: float = 1.6, fade: bool
         scene.play(*(FadeOut(d) for d in dots), run_time=0.25)
 
 
-def _ready(group: VGroup, go) -> VGroup:
+def _ready(group: VGroup, go, aim=None) -> VGroup:
     group.claw_go = go
+    if aim:  # where the camera looks at each moment: things and how close, one after the other. No things: everything
+        group.claw_aim = aim
     return group
 
 
@@ -94,7 +96,11 @@ def way(names, draws=(), carries=(), travels=True, link=True) -> VGroup:
                 _fly(scene, line.get_start(), line.get_end(), theme.INK, 4, 1.2)
         scene.play(places[n].animate.set_opacity(1), run_time=0.5)
         scene.play(_lit(places[n], True), run_time=0.4)
-    return _ready(group.center(), go)
+
+    def aim(n: int) -> list:  # along the way, always with the place before
+        n = min(n, count - 1)
+        return [([*places[max(0, n - 1):n + 1], *notes[max(0, n - 1):n]], 1.7)]
+    return _ready(group.center(), go, aim)
 
 
 def mix(names, draws=(), result="", result_draw="", what="") -> VGroup:
@@ -141,7 +147,7 @@ def mix(names, draws=(), result="", result_draw="", what="") -> VGroup:
         else:
             scene.play(new[0].animate.scale(1.12), run_time=0.4)
             scene.play(new[0].animate.scale(1 / 1.12), run_time=0.4)
-    return _ready(group.center(), go)
+    return _ready(group.center(), go, lambda n: [([parts[n]], 1.5)] if n < count else [([], 1)] if n == count else [([new], 1.5)])
 
 
 def forces(name, draw="", one="", other="", steps=(), around="", sideways=False) -> VGroup:
@@ -204,7 +210,7 @@ def forces(name, draw="", one="", other="", steps=(), around="", sideways=False)
     def ready() -> None:
         group.claw_scale = frame.width / width
     group.claw_placed = ready
-    return _ready(group, go)
+    return _ready(group, go, lambda n: [([], 1)] if n else [([body, held["arrows"]], 1.35)])
 
 
 def barrier(source, source_draw="", target="", target_draw="", wall="", wall_draw="", what="", steps=()) -> VGroup:
@@ -334,10 +340,23 @@ def zoom(name, draw="", inside="", steps=(), color="", other="", other_color="")
     for d, p in zip(guests, within if does[0] == "mix" else outside):
         d.move_to(lens.get_center() + p)
     group = VGroup(thing, spot, rays, lens, dots, guests, title, key)
-    state = {"now": does[0]}
+    state, inside_ = {"now": does[0], "open": False}, VGroup(rays, lens, dots, guests, title, key)
+    inside_.set_opacity(0)  # first one sees the thing alone, and then what is in it comes out of it
+    group.claw_hidden = True
+
+    def open_up(scene) -> None:
+        state["open"] = True
+        lens.set_stroke(opacity=1).set_fill(theme.PANEL, 1)
+        rays.set_stroke(opacity=0.7)
+        for m in (dots, guests, title, key):
+            m.set_opacity(1)
+        scene.play(GrowFromPoint(VGroup(lens, dots, guests), spot.get_center()), *(Create(ray) for ray in rays), *scene.film.whole(1.3), run_time=1.3)
+        scene.play(FadeIn(title), *([FadeIn(key)] if len(key) else []), run_time=0.4)
 
     def go(scene, n: int) -> None:
         what = does[min(n, len(does) - 1)]
+        if not state["open"]:
+            open_up(scene)
         scale, centre = lens.width / 2 / big, lens.get_center()
         if what != state["now"]:
             scene.play(*(d.animate.move_to(centre + p * scale) for d, p in zip(dots, forms[what])), *(d.animate.move_to(centre + p * scale) for d, p in zip(guests, within if what == "mix" else outside)), run_time=1.2)
@@ -354,4 +373,4 @@ def zoom(name, draw="", inside="", steps=(), color="", other="", other_color="")
             scene.play(*moves, run_time=0.3 if what == "shake" else 0.8)
         if what in ("still", "in rows", "together"):
             scene.play(LaggedStart(*(d.animate(rate_func=lambda t: np.sin(np.pi * t)).scale(1.25) for d in dots), lag_ratio=0.05, run_time=1.0))
-    return _ready(group.center(), go)
+    return _ready(group.center(), go, lambda n: [([thing], 1.8)] if n == 0 and not state["open"] else [])

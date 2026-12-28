@@ -15,6 +15,7 @@ from manim.mobject.mobject import _AnimationBuilder
 
 from . import known, theme
 from .figures import Act, StickFigure, figures_in, speech, walk
+from .film import Film, FilmCamera, View
 from .geometry import Item, is_visible, items_on, shared_area, text_of, words_in
 from .layout import fit, fit_picture, is_square, regions, side_by_side, wrapped_text
 from .parts import Listed
@@ -50,7 +51,14 @@ class ClawScene(Scene):
     on_caption = None  # called when a sentence has just appeared
     travels = None  # a list for the small things on their way, which only the still pictures of a check show
 
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("camera_class", FilmCamera)
+        super().__init__(*args, **kwargs)
+        self.view = self.camera.view = View()
+        self.film = Film(self)
+
     def setup(self) -> None:
+        self.view.rest()
         self.camera.background_color = theme.BACKGROUND
         known.forget()
         known.presenter = False
@@ -128,6 +136,12 @@ class ClawScene(Scene):
         self._last_words = max((i.positions.lineno or 0 for i in calls if i.argval in ("say", "talk")), default=0)
         order = [i.argval for i in calls]
         return bool(order) and order[0] == "say" and order[-1] != "say"
+
+    def get_moving_mobjects(self, *animations) -> list[Mobject]:
+        """If the camera moves or is close, everything has to be drawn again for every picture."""
+        if not self.view.whole or any(a.mobject is self.view for a in self._flatten(animations)):
+            return list(self.mobjects)
+        return super().get_moving_mobjects(*animations)
 
     def play(self, *animations, **kwargs) -> None:
         """Manim's ``play``, plus three safety nets: new labels avoid old ones, nothing leaves before
@@ -222,7 +236,7 @@ class ClawScene(Scene):
         """Show or replace the title."""
         self._remember_words(content, "title")
         area = regions()["title"]
-        new = fit(wrapped_text(content, theme.TITLE * (0.8 if is_square() else 1), area.width, color=theme.INK, font=theme.FONT, weight="BOLD"), area)
+        new = self._fixed(fit(wrapped_text(content, theme.TITLE * (0.8 if is_square() else 1), area.width, color=theme.INK, font=theme.FONT, weight="BOLD"), area))
         old, self._title = self._title, new
         self._swap_words(old, new)
         return new
@@ -235,7 +249,7 @@ class ClawScene(Scene):
         if self._captions_lead:
             self._wait_until(self._seen_until)
         area = regions()["caption"]
-        new = fit(wrapped_text(content, theme.BODY * (0.85 if is_square() else 1), area.width, color=theme.INK, font=theme.FONT), area)
+        new = self._fixed(fit(wrapped_text(content, theme.BODY * (0.85 if is_square() else 1), area.width, color=theme.INK, font=theme.FONT), area))
         old, self._caption = self._caption, new
         spoken = self.time + self._speak()
         self._swap_words(old, new)
@@ -244,6 +258,13 @@ class ClawScene(Scene):
         if self.on_caption:
             self.on_caption()
         return new
+
+    @staticmethod
+    def _fixed(words: Mobject) -> Mobject:
+        """The camera does not move these."""
+        for part in words.get_family():
+            part.claw_fixed = True
+        return words
 
     def _swap_words(self, old: Mobject | None, new: Mobject) -> None:
         """One text leaves before the next arrives, so two sentences never blur together."""
@@ -257,8 +278,11 @@ class ClawScene(Scene):
         self._seen_until = max(self._seen_until, self.time + max(at_least, min(4.0, 0.25 * count)))
 
     def _wait_until(self, moment: float) -> None:
-        if moment - self.time > 0.05:
-            self.wait(moment - self.time)
+        left = moment - self.time
+        if left > 0.7 and self._stage is not None and self._stage.can_drift():
+            super().play(self.film.drift(left))
+        elif left > 0.05:
+            self.wait(left)
 
     def finish_reading(self) -> None:
         self._wait_until(self._read_until)
@@ -469,6 +493,8 @@ class ClawScene(Scene):
         if missing := self._half_shown():
             words = ", ".join(f'"{w}"' for w in missing[:6])
             self.claw_notes.append(f"These parts of a picture are never shown: {words}. Bring in every part, or show the whole picture with self.show(...).")
+        if shot := self.film.whole(1.4):  # at the end, one sees everything once more
+            super().play(*shot)
         self._wait_until(max(self._read_until, self._seen_until))
         self._moment(self._sentences() - 1)
         self.wait(1)

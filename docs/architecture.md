@@ -97,6 +97,14 @@ Before a model is loaded, the room checks that there is enough free memory. The 
 free for everything else. `models/registry.json` says for each model which steps it can do (`jobs`), how much of a PC it needs (`level`), and whether we have made
 videos with it (`tested`).
 
+### Camera and motion
+
+`clawkit/film.py` films the scene. The camera only changes how things are drawn: everything keeps its place, so the layout and the checks do not notice it, and what is
+marked as `claw_fixed` (title and caption) stays where it is. Close to them, the picture fades out softly. `Film.on(things)` comes closer, `whole()` steps back.
+The stage decides when, not the AI: once for each sentence at most, never twice for the same things, and never for tables. The ready-made ways to explain say themselves
+where to look (`claw_aim`). The AI that checks the pictures always gets the whole picture.
+`enter`, `travel` and `become` give things their own way to appear, to go and to change, by the name of their drawing.
+
 ### Files and tables
 
 `generator/data.py` reads Markdown, text and CSV files. It finds the tables, chooses the figure, works out the findings and writes the plan, without any model.

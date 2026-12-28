@@ -32,6 +32,8 @@ Last updated on 28 December 2026. The [build plan](plan.md) lists all stages.
 - Markdown, text and CSV files, and tables pasted from a spreadsheet. The app finds the texts and tables in them, chooses the figure, and works out the highest,
   the lowest and the change. The AI never copies a number. See the [study](research/09-tables-and-figures.md).
 - Eight ready-made ways to explain "how" and "why" questions. See the [study](research/10-ways-to-explain-and-learning.md).
+- A camera that comes closer, travels along and steps back, and motion that fits the thing: cars drive in, rabbits hop, a circle becomes a square. It is flat: there are no
+  camera angles in 3D. Drawing a video takes 5 to 15 seconds longer on the test laptop.
 - The app learns from thumbs under a video: wrong pictures stay away, and liked videos become examples. Whether the examples make videos better is not measured yet.
 - A setup program with shortcuts, updates and removal. It is made with the compiler that is part of Windows. Tested on the test laptop: installing took 2:15 minutes
   with some files already there, the app started, and removing left nothing behind.
