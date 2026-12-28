@@ -16,7 +16,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LEAVE_OUT = ("bench/", ".github/", "installer/", "engine/tests/", "docs/research/", "apps/desktop/src/", "apps/desktop/public/", ".gitignore", ".gitattributes")  # people who use the app do not need them
+LEAVE_OUT = ("bench/", ".github/", "installer/", "engine/tests/", "docs/research/", "docs/images/", "apps/desktop/src/", "apps/desktop/public/", ".gitignore", ".gitattributes")  # people who use the app do not need them
 
 
 def files(working_copy: bool) -> dict[str, bytes]:

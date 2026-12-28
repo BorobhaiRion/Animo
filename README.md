@@ -11,7 +11,11 @@ Type an idea, get a Manim animation. Everything runs on your own PC: no account,
 
 | Start with an idea | Get a video, then ask for changes |
 |---|---|
-| ![Start screen with a message box and three example videos](docs/images/start.jpg) | ![A finished bar chart video in the chat, with buttons to edit it](docs/images/conversation.jpg) |
+| ![Start screen with a message box and three example videos on a black, starry background](docs/images/start.jpg) | ![A finished video about how a mirror works, with buttons to change it](docs/images/conversation.jpg) |
+
+| Drop a PDF or a table on the box | Watch it being planned |
+|---|---|
+| ![A PDF in the message box, with ideas for videos to click on](docs/images/file.jpg) | ![A star turns while the AI plans the video](docs/images/making.jpg) |
 
 ## How it works
 
@@ -36,12 +40,14 @@ styles and subtitle files. If you like, you check the storyboard first.
 **Have a PDF, a table or a Markdown file?** Drop it on the message box. The app reads it on your PC, shows what is in it, and makes a video with the table and the
 figure that fits. The numbers are copied by the program, not by the AI.
 
+**Rather speak than type?** Click the microphone. The words appear while you talk, and nothing leaves your PC.
+
 You can add pictures too. Crop your head out of a photo, call it "me", and ask for "me waving and explaining
 gravity". The model only learns the name. The photo stays in your project folder.
 
 ## Install
 
-The [install guide](docs/install.md) shows every step, also for people who have never done this. In short: you need Windows 11
+**New to this?** The [guide for beginners](docs/beginners-guide.md) shows every click, with pictures. The [install guide](docs/install.md) is shorter. In short: you need Windows 11
 (Windows 10 should work too, but is not tested), 8 GB of memory (16 GB is better) and about 6 GB of free disk space. No other
 program is needed.
 

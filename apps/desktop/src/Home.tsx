@@ -70,6 +70,7 @@ function FirstModel({ state, onMore }: { state: State; onMore: () => void }) {
 
 const base64 = (f: File) => new Promise<string>((done, wrong) => { const r = new FileReader(); r.onload = () => done(String(r.result).split(",")[1] ?? ""); r.onerror = () => wrong(new Error("This file can't be opened.")); r.readAsDataURL(f); });
 
+let picked: Partial<Defaults> = {};  // choices that were not sent yet survive as well
 let file: Attached | null = null, draft = "";  // an unfinished idea survives a look at another project
 
 export function Home({ state, run, onModels, onMake, onShowJob }: {
@@ -88,7 +89,8 @@ export function Home({ state, run, onModels, onMake, onShowJob }: {
     const found = await api.lookInto(given);
     setDocument({ name: f.name, text: found.text, found });
   });
-  const [own, setOwn] = useState<Partial<Defaults>>({});  // only what differs from the settings
+  const [own, setOwn] = useState(picked);  // only what differs from the settings
+  picked = own;
   const now = { ...state.settings.defaults, ...own };
   const set = (changes: Partial<Defaults>) => setOwn({ ...own, ...changes });
   const ready = isReady(state), line = state.waiting.length + (state.job ? 1 : 0);
@@ -102,7 +104,7 @@ export function Home({ state, run, onModels, onMake, onShowJob }: {
         {!ready && <FirstModel state={state} onMore={onModels} />}
         <Composer value={prompt} onChange={setPrompt} label="Your idea" placeholder={document_ ? "What should the video show? Choose above, or write it" : "Describe one idea in your own words"} most={600} focus={ready} onPhoto={setDropped} onDocument={read}
           ready={ready && (prompt.trim().length > 3 || !!document_)}
-          onSend={async () => { if (await onMake({ prompt, name: "", pictures, shape: now.shape, seconds: now.seconds, quality: now.quality, style: now.style, voice: now.voice, check_plan: now.check_plan, mode: realMode(state, now.mode), document: document_ ? { name: document_.name, text: document_.text } : undefined })) { draft = ""; file = null; } }}
+          onSend={async () => { if (await onMake({ prompt, name: "", pictures, shape: now.shape, seconds: now.seconds, quality: now.quality, style: now.style, voice: now.voice, check_plan: now.check_plan, mode: realMode(state, now.mode), document: document_ ? { name: document_.name, text: document_.text } : undefined })) { draft = ""; file = null; picked = {}; if (Object.keys(own).length) void api.setDefaults(own).catch(() => undefined); } }}  // the next video begins with the same choices
           above={<>
             <PictureChips items={pictures.map((p) => ({ ...p, src: p.data }))} onRemove={(i) => setPictures(pictures.filter((_, j) => j !== i))} />
             {document_ && <DocumentCard item={document_} chosen={prompt} onIdea={setPrompt} onRemove={() => { setDocument(null); if (document_.found.ideas.some((i) => i.text === prompt)) setPrompt(""); }} />}

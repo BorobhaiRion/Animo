@@ -1,5 +1,7 @@
 # Install Manim-Claw
 
+**First time?** The [guide for beginners](beginners-guide.md) shows every click, with pictures.
+
 You don't need to know anything about programming. It takes about 15 minutes, and most of it is waiting for downloads.
 
 ## What you need

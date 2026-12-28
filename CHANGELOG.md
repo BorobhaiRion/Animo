@@ -1,5 +1,11 @@
 # Changes
 
+## Not released yet
+
+- What you pick in the message box, such as the style, the ratio or a voice, stays for the next video.
+- A guide for beginners with pictures.
+- The setup window no longer starts by itself if a key is pressed just as it opens.
+
 ## 0.2.0, beta
 
 Type or say an idea and get an animated video, made on your own PC. Free, open source, without an account and without tracking.

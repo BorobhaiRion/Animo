@@ -236,8 +236,11 @@ class Window : Form
 
     void Say(string words) { BeginInvoke((Action)(() => text.Text = words)); }
 
+    readonly DateTime opened = DateTime.Now;
+
     void Begin()
     {
+        if ((DateTime.Now - opened).TotalMilliseconds < 1500) return;  // a key that was meant for another window
         if (done) { if (!removing) OpenApp(); Close(); return; }
         if (!removing)
         {
