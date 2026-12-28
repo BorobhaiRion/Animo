@@ -1,14 +1,10 @@
 # Changes
 
-## Not released yet
-
-- What you pick in the message box, such as the style, the ratio or a voice, stays for the next video.
-- A guide for beginners with pictures.
-- The setup window no longer starts by itself if a key is pressed just as it opens.
-
 ## 0.2.0, beta
 
 Type or say an idea and get an animated video, made on your own PC. Free, open source, without an account and without tracking.
+
+The [guide for beginners](https://github.com/BorobhaiRion/Animo/blob/main/docs/beginners-guide.md) shows every step with pictures.
 
 **Please read first:** the AI is small. In our last test, 3 of 12 videos about new "how" and "why" questions were good. Requests with exact details did better, 5 of 9 in the test before.
 Use the thumbs and **Try again**, and check the facts before you share a video.
@@ -34,6 +30,7 @@ Use the thumbs and **Try again**, and check the facts before you share a video.
 - **A setup program** with shortcuts, updates that keep the AI, and a clean way to remove it. No administrator rights.
 - **It learns from you.** A picture you call wrong is not used for that word again, and a video you like becomes the example for similar ideas. It stays on your PC.
 - **A new look:** a night sky in black and white, with a little colour now and then.
+- What you pick in the message box, such as the style, the ratio or a voice, stays for the next video.
 - Each step can have its own AI model. The settings list them by how strong a PC they need.
 
 ### Known limits
