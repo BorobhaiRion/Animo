@@ -12,7 +12,7 @@ from pathlib import Path
 
 from clawkit_words import colour_in, is_known
 
-from . import director, modules, planner, reader, reviewer
+from . import director, mechanism, modules, planner, reader, reviewer
 from .director import Scene
 from .models import MAIN, ModelError
 from .pipeline import Attempt, Result, add_voice, run_worker
@@ -82,6 +82,12 @@ class Team:
              brief: reader.Brief | None = None, on_step: Callable[[str], None] = lambda text: None, tries: int = 3) -> Storyboard | None:
         """A plan. If the program finds a fault in it, the AI hears about it and plans again, and the plan with the fewest faults wins."""
         photos = {p["name"].lower(): p["use"] for p in pictures or []}
+        if tries > 1 and not extra and not photos and not self.thinker and mechanism.may_fit(prompt):  # a ready-made moving part explains more than loose things
+            try:
+                if ready := mechanism.plan(self.director(mechanism.START), prompt, seed, cancel):
+                    return ready
+            except (OSError, RuntimeError, http.client.HTTPException):
+                traceback.print_exc()
 
         def look(board: Storyboard) -> list[str]:
             return director.faults(prompt, director.cast(board, photos), lambda w: w.lower() in photos or is_known(w))

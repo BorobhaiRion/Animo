@@ -29,7 +29,7 @@ from pathlib import Path
 
 from clawkit_shapes import check_shape
 
-from . import director, files, models, planner, reader, team, voice
+from . import data, director, files, models, planner, reader, team, voice
 from .llm import DATA, LocalModel
 from .pipeline import add_voice, make_video, run_worker, write_plan
 from .process import Cancel, Cancelled
@@ -353,8 +353,11 @@ class Studio:
 
     def create(self, prompt: str, shape: str = "16:9", seconds: int = 20, name: str = "",
                quality: str = "720p", pictures: list | None = None, style: str = "night", speaker: str = "",
-               check_plan: bool = False, mode: str = "thorough") -> str:
+               check_plan: bool = False, mode: str = "thorough", document: dict | None = None) -> str:
         prompt = " ".join(prompt.split())
+        source, found = self._check_document(document) if document else (None, None)
+        if found and len(prompt) < 4:
+            prompt = data.ideas(found)[0]["text"]
         if len(prompt) < 4:
             raise UserError("Describe what the video should show.")
         if len(prompt) > 600:
@@ -370,15 +373,60 @@ class Studio:
         place = Path(self.settings()["place"])
         if not files.can_write(place):
             raise UserError("The project folder can't be used right now. Choose another folder and try again.")
-        title = " ".join(name.split())[:60] or (prompt if len(prompt) <= 60 else prompt[:57].rsplit(" ", 1)[0] + "…")
+        title = " ".join(name.split())[:60] or (found.title[:60].strip() if found else "") or (prompt if len(prompt) <= 60 else prompt[:57].rsplit(" ", 1)[0] + "…")
         project_id = secrets.token_hex(6)
         folder = files.free_path(place, files.safe_name(title))
         (folder / "output").mkdir(parents=True)
         self._remember(project_id, folder)
         project = {"id": project_id, "title": title, "prompt": prompt, "seconds": seconds if seconds in LENGTHS else 20, "quality": quality, "style": style, "voice": speaker, "mode": mode,
                    "created": time.time(), "pictures": self._save_pictures(folder, checked), "versions": []}
+        if source:
+            (folder / source["file"]).write_text(source.pop("text"), "utf-8")
+            project["document"] = source
         self._start(project, {"kind": "new", "request": prompt, "shape": shape, "check_plan": bool(check_plan)})
         return project_id
+
+    @staticmethod
+    def _check_document(given: dict) -> tuple[dict, data.Document]:
+        name, text = " ".join(str(given.get("name") or "Text").split())[:80], str(given.get("text") or "")
+        if len(text) > data.MOST:
+            raise UserError("This file is too long. Use one with up to about 100 pages, or copy the part you need.")
+        found = data.read(text, name)
+        if "\x00" in text or not data.ideas(found):
+            raise UserError("There is too little to read in this file. It needs a few sentences or a table.")
+        ending = next((e for e in (".md", ".csv", ".txt") if name.lower().endswith(e)), ".md")
+        return {"name": name, "file": f"document{ending}", "text": text}, found
+
+    def look_into(self, given: dict) -> dict:
+        """What is in a file, and what a video about it could show. The AI is not needed for this."""
+        _, found = self._check_document(given)
+        return {"title": found.title, "words": found.words, "tables": [{"title": t.title, "rows": len(t.rows), "columns": len(t.headers), "figure": data.view(t).kind} for t in found.tables], "ideas": data.ideas(found)}
+
+    def _document(self, project: dict) -> data.Document | None:
+        if not (saved := project.get("document")):
+            return None
+        try:
+            return data.read((self._path_of(project) / Path(saved["file"]).name).read_text("utf-8"), saved["name"])
+        except (OSError, UnicodeDecodeError):
+            raise UserError("The file of this project can't be read any more. Start a new video with it.") from None
+
+    def _from_document(self, doc: data.Document, crew: team.Team, idea: str, version: dict, brief, given: dict) -> tuple[planner.Storyboard | None, bool]:
+        """The plan for a file, and whether the program made all of it. Tables are never planned by the AI, because small models change numbers."""
+        kind, table = data.choose(doc, idea)
+        sample = " ".join(text for _, text in doc.sections) or " ".join(" ".join(r) for t in doc.tables for r in t.rows)
+        if kind == "data":
+            self._stage("Reading the numbers")
+            board = data.story(table, idea, given["seconds"], data.is_english(sample))
+        else:
+            self._stage("Reading your file")
+            wish = f"Explain the main idea of: {doc.title}" if doc.title and data._PLAIN_WISH.search(idea) else idea
+            board = crew.plan(wish, extra=f"\nThe user gave this text. Say only what it says:\n{data.excerpt(doc, idea)}", brief=brief, on_step=self._stage, **given)
+            if board and kind == "both":
+                board = data.with_figure(board, table, idea, data.is_english(sample))
+        if board and kind != "text" and not data.is_english(sample):
+            self._stage("Writing the sentences")
+            board = planner.in_language(crew.director(planner.START), board, sample, given["cancel"])
+        return board, kind == "data"
 
     @staticmethod
     def _check_look(style: str, speaker: str) -> None:
@@ -665,6 +713,16 @@ class Studio:
         idea = team.with_answers(project["prompt"], project.get("answers"))
         given = {"pictures": self._pictures(project), "seconds": project["seconds"], "shape": version["shape"], "seed": len(project["versions"]) * 100, "cancel": cancel}
         board = planner.Storyboard(**version["board"]) if version.get("board") else None
+        doc, sure = self._document(project), False
+        if doc and board and version.get("checked") and len(board.steps) == len(version["plan"]):  # the user changed sentences, and the numbers stay
+            board = planner.Storyboard(board.title, [{**s, "say": say} for s, say in zip(board.steps, version["plan"])], board.facts)
+        elif doc and board is None:
+            board, sure = self._from_document(doc, crew, idea, version, brief, given)
+            if board is None:
+                return False
+            if version.pop("check_plan", False):
+                version.update(board=asdict(board), status="plan", plan=board.lines(), model=self.settings()["model"], message=None)
+                return True
         if version.pop("check_plan", False) or (version.get("checked") and (board is None or board.lines() != version["plan"])):
             wish = ("\nUse exactly these steps, in this order:\n" + "\n".join(f"{i}. {line}" for i, line in enumerate(version["plan"], 1))) if version.get("checked") else ""
             self._stage("Planning the video")
@@ -676,7 +734,7 @@ class Studio:
                 version.update(status="plan", plan=board.lines(), model=self.settings()["model"], message=None)
                 return True
         try:
-            result = team.make_video(crew, idea, out, quality=version["quality"], style=version["style"], voice=version["voice"], board=board, brief=brief, two=version["mode"] == "best",
+            result = team.make_video(crew, idea, out, quality=version["quality"], style=version["style"], voice=version["voice"], board=board, review=not sure, brief=brief, two=version["mode"] == "best",
                                      on_step=self._stage, on_plan=self._whole_plan, **given)
         except ValueError:  # no plan, or no scene that works
             return False
@@ -693,7 +751,7 @@ class Studio:
         saved = version.get("brief") or project.get("brief")
         if saved:
             return reader.Brief(**{**saved, "questions": []})
-        asks = not version.get("asked") and project.get("answers") is None and self.settings()["defaults"]["ask"]
+        asks = not version.get("asked") and not project.get("document") and project.get("answers") is None and self.settings()["defaults"]["ask"]
         if not asks and not crew.thinker and not crew.builder:  # one model alone plans from the user's own words
             return None
         self._stage("Reading your idea")

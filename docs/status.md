@@ -29,6 +29,9 @@ Last updated on 28 December 2026. The [build plan](plan.md) lists all stages.
 - Videos that speak, with 15 voices in 6 languages, offline. The voice is a separate download of 127 MB.
 - Four video styles, and subtitle files.
 - The storyboard can be checked and changed before the video is made.
+- Markdown, text and CSV files, and tables pasted from a spreadsheet. The app finds the texts and tables in them, chooses the figure, and works out the highest,
+  the lowest and the change. The AI never copies a number. See the [study](research/09-tables-and-figures.md).
+- Two ready-made moving parts for "how" and "why" questions: two sides that push on a wall, and something that goes round between 2 to 4 places.
 - Pictures: a photo becomes the head of a stick figure, or stands on the stage as it is. Photos can be dropped or pasted
   into the message box.
 - The app opens in its own window with a double-click on `Manim-Claw.cmd`. A second start brings that window to the front.
@@ -96,6 +99,7 @@ Judged by looking at frames: facts correct, easy to read, matches the prompt.
 | 7, Thorough, 14 new ideas made twice, judged without knowing which way | 9 of 28 | 5 of 14 with a strict brief for the planner, 4 of 14 without. Exact details kept: 19 of 28 with it, 24 of 28 without. So the brief was taken out again |
 | 8, Thorough, 12 newer ideas made twice, judged the same way | 8 of 24 | 5 of 12 with the new drawings, rules and the first 20 example plans, 3 of 12 with the version before. Too few to be sure of a difference |
 | 9, Thorough, 20 newer ideas made once, with 50 example plans | 6 of 20 | 5 of 9 requests with exact details, but only 1 of 11 "why" and "how" questions. One version only, so the judge knew which it was |
+| 10, Thorough, 10 new "how" and "why" questions about pressure and round trips, once with the new moving parts and once without | 4 of 10 with, 1 of 10 without | The parts were used in 6 of the 10. The judge could see which videos had them, so this was not blind |
 
 The target is 80 percent for new prompts. **It is not reached.** Fifteen videos are also too few for an exact number.
 

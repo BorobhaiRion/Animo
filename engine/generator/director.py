@@ -141,13 +141,24 @@ class Scene:
     def _chart(c: dict) -> str:
         if c["kind"] in ("bars", "pie"):
             data = dict(zip(c["labels"], c["values"]))
-            return f"s.board({c['kind']}({data!r}))"
+            return f"s.board({c['kind']}({data!r}{f', unit={c["unit"]!r}' if c['kind'] == 'bars' and c.get('unit') else ''}))"
+        if c["kind"] in ("trend", "groups"):
+            series = {line["name"]: [*line["values"], *[line["values"][-1]] * len(c["labels"])][:len(c["labels"])] for line in c["series"]}  # one value for each label
+            return f"s.board({c['kind']}({c['labels']!r}, {series!r}{f', unit={c["unit"]!r}' if c.get('unit') else ''}))"
+        if c["kind"] == "table":
+            return f"s.board(table({c['headers']!r}, {c['rows']!r}))"
         if c["kind"] == "line":
             return f"s.board(points({[tuple(p) for p in c['points']]!r}, {c['x']!r}, {c['y']!r}))"
         if c["kind"] == "timeline":
             return f"s.board(timeline({[(e['when'], e['what']) for e in c['events']]!r}))"
         if c["kind"] == "grid":
             return f"s.board(grid({c['rows']}, {c['columns']}))"
+        if c["kind"] == "loop":
+            names, draws, sends = ([p[key] for p in c["places"]] for key in ("name", "draw", "sends"))
+            return f"s.board(round_trip({names!r}, draws={draws!r}, carries={sends!r}))"
+        if c["kind"] == "pressure":
+            a, b = c["left"], c["right"]
+            return f"s.board(two_sides({a['name']!r}, {b['name']!r}, push={(a['push'], b['push'])!r}, wall={c['wall']!r}, draws={(a['draw'], b['draw'])!r}{', open=True' if c['open'] else ''}))"
         if c["kind"] == "parts":
             return f"s.board(equal_parts({c['count']}{f', label={c["label"]!r}' if c['label'] else ''}))"
         return f"s.board(formula({c['latex']!r}))"
@@ -350,21 +361,44 @@ def _real_bars(steps: list[dict]) -> list[dict]:
 
 def _light_up(steps: list[dict]) -> list[dict]:
     """ "Tuesday has the most hours" makes the bar of Tuesday stand out, while the chart stays."""
-    result, labels = [], []
+    result, labels, trip, table, lines = [], [], [], None, []
     for step in steps:
+        trip = [p["name"] for p in step["chart"].get("places", [])] if step["chart"] else [] if step["new"] else trip
+        if trip:  # the way that starts at the place the sentence names first, or all of it
+            named_first = sorted((m.start(), name) for name in trip if (m := re.search(rf"\b{re.escape(name)}", step["say"], re.I)))
+            whole = step["chart"] or not named_first
+            result.append({**step, "happens": [{"who": "" if whole else named_first[0][1], "does": "lights", "to": "", "with": ""}]})
+            continue
         if step["chart"]:
-            labels = step["chart"]["labels"] if step["chart"]["kind"] == "bars" else []
+            labels = step["chart"]["labels"] if step["chart"]["kind"] in ("bars", "pie", "trend", "groups") else []
+            lines = [s["name"] for s in step["chart"]["series"]] if step["chart"]["kind"] == "trend" else []
+            table = step["chart"] if step["chart"]["kind"] == "table" else None
         elif step["new"]:
-            labels = []
+            labels, table, lines = [], None, []
+        if table and not step["chart"]:  # the row that the sentence names, and the cell if it also names the column
+            row = next((r[0] for r in table["rows"] if r[0] and re.search(rf"(?<!\w){re.escape(r[0])}(?!\w)", step["say"], re.I)), None)
+            column = next((h for h, c in list(zip(table["headers"], next(r for r in table["rows"] if r[0] == row)))[1:] if re.search(rf"(?<!\w){re.escape(h)}(?!\w)", step["say"], re.I) and c and c in step["say"]), "") if row else ""
+            if row:
+                step = {**step, "happens": [{"who": f"{row}|{column}" if column else row, "does": "lights", "to": "", "with": ""}]}
+            result.append(step)
+            continue
         meant = [name for name in labels if re.search(rf"\b{re.escape(name)}\b", step["say"], re.I)]
-        if len(meant) == 1 and _MOST.search(step["say"]):
+        named = [name for name in lines if len(lines) > 1 and re.search(rf"\b{re.escape(name)}\b", step["say"], re.I)]
+        if len(named) == 1:  # one of several lines through time
+            step = {**step, "happens": [*step["happens"], {"who": named[0], "does": "lights", "to": "", "with": ""}]}
+        elif len(meant) == 1 and (_MOST.search(step["say"]) or re.search(r"\bpeak|\bgap\b|\bpoint is\b", step["say"], re.I)):
             step = {**step, "happens": [*step["happens"], {"who": meant[0], "does": "lights", "to": "", "with": ""}]}
         result.append(step)
     return result
 
 
 def _labels(chart: dict | None) -> set[str]:
-    return {name.lower() for name in chart["labels"]} if chart and chart.get("labels") else set()
+    chart = chart or {}
+    if chart.get("kind") == "pressure":
+        return {chart[key]["name"].lower() for key in ("left", "right")} | {chart["wall"].lower()}
+    if chart.get("kind") == "table":
+        return {row[0].lower() for row in chart["rows"]}
+    return {name.lower() for name in chart.get("labels") or [p["name"] for p in chart.get("places", [])]}
 
 
 def _keep_the_chart(steps: list[dict]) -> list[dict]:

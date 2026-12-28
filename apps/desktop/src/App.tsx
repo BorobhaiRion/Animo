@@ -4,6 +4,7 @@ import { Home } from "./Home";
 import { Icon } from "./icons";
 import { glide } from "./motion";
 import { Settings, type Tab } from "./Settings";
+import { Shapes } from "./Shapes";
 import { ProjectMenu, Sidebar } from "./Sidebar";
 import { Thread } from "./Thread";
 
@@ -117,6 +118,8 @@ export function App() {
   const listed = state.projects.find((p) => p.id === project?.id), page = project;  // what is on the screen stays there until the next page is loaded
 
   return (
+    <>
+    <Shapes calm={!!page} />
     <div className={side ? "app" : "app closed"}>
       <div className="side" inert={!side}><Sidebar state={state} opened={opened.current} run={run} onOpen={open} onSoon={soon} onSettings={() => setSettings("general")} onHide={() => setSide(false)} /></div>
       {side && <div className="shade" onClick={() => setSide(false)} />}
@@ -134,5 +137,6 @@ export function App() {
       {error && <Toast key={error} text={error} onHide={() => setError(null)} />}
       {settings && <Settings state={state} run={run} start={settings} onOpen={openFolder} onClose={() => setSettings(null)} />}
     </div>
+    </>
   );
 }

@@ -34,12 +34,19 @@ def _list(item: dict, least: int, most: int) -> dict:
 
 
 _NUMBER = {"type": "number"}
+_SERIES = _list(_object(name=_text(20, 1), values=_list(_NUMBER, 2, 12)), 1, 3)
+_SIDE = _object(name=_text(22, 1), draw=_text(30, 2), push={"enum": ["few", "some", "many"]})
 _CHART = {"anyOf": [
     _object(kind={"enum": ["bars", "pie"]}, labels=_list(_text(22, 1), 2, 8), values=_list(_NUMBER, 2, 8)),
     _object(kind={"const": "line"}, points=_list(_list(_NUMBER, 2, 2), 2, 8), x=_text(20), y=_text(20)),
     _object(kind={"const": "formula"}, latex=_text(90, 1)),
     _object(kind={"const": "timeline"}, events=_list(_object(when=_text(14, 1), what=_text(40, 1)), 1, 6)),
     _object(kind={"const": "grid"}, rows={"type": "integer", "minimum": 1, "maximum": 14}, columns={"type": "integer", "minimum": 1, "maximum": 14}),
+    _object(("unit",), kind={"const": "trend"}, labels=_list(_text(14, 1), 3, 12), series=_SERIES, unit=_text(10)),
+    _object(("unit",), kind={"const": "groups"}, labels=_list(_text(18, 1), 2, 6), series=_SERIES, unit=_text(10)),
+    _object(kind={"const": "table"}, headers=_list(_text(20, 1), 2, 5), rows=_list(_list(_text(28), 2, 5), 1, 8)),
+    _object(kind={"const": "loop"}, places=_list(_object(name=_text(18, 1), draw=_text(30, 2), sends=_text(22, 2)), 2, 4)),
+    _object(kind={"const": "pressure"}, left=_SIDE, right=_SIDE, wall=_text(22, 1), open={"type": "boolean"}),
 ]}
 STEP = _object(
     ("chart", "happens"),
@@ -118,6 +125,24 @@ def change(model, board: Storyboard, wish: str, prompt: str, shape: str, seed: i
     except json.JSONDecodeError:
         return None
     return Storyboard(data["title"], [_complete(s) for s in data["steps"]], data["facts"], round(reply.seconds, 1))
+
+
+def in_language(model, board: Storyboard, sample: str, cancel: Cancel | None = None) -> Storyboard:
+    """The sentences of a plan in the language of the user's text. A sentence whose numbers or names changed stays as it was."""
+    from .data import is_time, same_numbers
+
+    says = [board.title, *(s["say"] for s in board.steps)]
+    ask = (f"Here is a text:\n{sample[:500]}\n\nTranslate each of these English sentences into the language of that text. Write whole, natural sentences. "
+           "Keep every number and every name exactly as it is.\n" + json.dumps({f"s{i}": s for i, s in enumerate(says)}, ensure_ascii=False))
+    reply = model.chat([{"role": "user", "content": ask}], temperature=0, max_tokens=700, schema=_object(**{f"s{i}": _text(170, 1) for i in range(len(says))}), cancel=cancel)
+    try:
+        found = json.loads(reply.text)
+        new = [found[f"s{i}"] for i in range(len(says))]
+    except json.JSONDecodeError:
+        return board
+    labels = [name for s in board.steps for c in [s["chart"] or {}] for name in [*c.get("labels", []), *(row[0] for row in c.get("rows", []))] if any(x.isdigit() for x in name) or not is_time([name] * 2)]  # "Dec" may become "Dezember"
+    keep = [b if b.strip() and same_numbers(a, b) and all(name in b for name in labels if name in a) else a for a, b in zip(says, new)]
+    return Storyboard(keep[0][:50], [{**s, "say": say} for s, say in zip(board.steps, keep[1:])], board.facts, board.seconds)
 
 
 def correct(model, board: Storyboard, number: int, seen: str, problem: str, prompt: str, shape: str, seed: int = 0, cancel: Cancel | None = None) -> dict | None:

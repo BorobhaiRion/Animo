@@ -31,6 +31,7 @@ There are three ways. People choose "Best of two", "Thorough" or "Fast" in the m
 | Plan in one go | `generator/planner.py`, `prompts/planner` | **The normal way, with the main AI alone.** The planner gets the request in the user's own words, with the answers to our questions, writes facts, and then the whole plan as stage actions. It also changes finished plans |
 | Plan the scene in modules | `generator/modules.py`, `prompts/scenes` | Only if people choose another model for planning or building. The picture that fits best, in 3 to 6 modules, in plain words. The program compares it with the brief. If something is missing, it is written once more |
 | Build the modules | `generator/modules.py`, `prompts/builder` | The second half of that way. One module after the other: what comes on the stage, where it belongs, what happens. The model is told what is already there. The program checks each module at once, and one with a mistake is built again |
+| Moving parts | `generator/mechanism.py`, `prompts/parts`, `clawkit/works.py` | For "how" and "why" questions that may be about pressure or a round trip, such as a tyre or a heating. The AI fills in a short form, or says that it does not fit. The program draws the two sides with their particles, or the pipe with its places, and moves them. Without a part, the plan is made as usual |
 | Choose the plan | `generator/team.py`, `faults` in `generator/director.py` | The program looks for hard faults: a thing without a drawing, a forgotten number, colour or quoted word, only one thing to see, nothing that moves. With a fault, the AI plans again and hears what was wrong, up to three times. The plan with the fewest faults wins. The AI itself is not asked, because it called 12 of 19 bad videos good |
 | Compare two ideas | `second_is_better` in `generator/reviewer.py`, `prompts/reviewer/compare.md` | Only in "Best of two". There is a second plan, and the AI sees 8 pictures from a quick film of each. The second one stays only if it wins in both orders, because the place of a video can sway the AI. Why this works better than marks: [study](research/08-judging-videos.md) |
 | Artist | `generator/director.py`, `prompts/artist` | The coding model. Draws only what has no ready drawing, one small function per drawing, each tested alone |
@@ -94,6 +95,13 @@ the same video again.
 Before a model is loaded, the room checks that there is enough free memory. The larger planner is only loaded if 1.2 GB stay
 free for everything else. `models/registry.json` says for each model which steps it can do (`jobs`), how much of a PC it needs (`level`), and whether we have made
 videos with it (`tested`).
+
+### Files and tables
+
+`generator/data.py` reads Markdown, text and CSV files. It finds the tables, chooses the figure, works out the findings and writes the plan, without any model.
+`clawkit/numbers.py` draws the table, the line through time and the bars side by side. If a file is mostly text, `excerpt` gives the planner the parts that fit the
+wish. `look_into` in `generator/studio.py` tells the window what is in a file. The file is saved in the project folder. Why the AI does not touch the numbers:
+[study](research/09-tables-and-figures.md).
 
 ### Fast: one model in one go
 

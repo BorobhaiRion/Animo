@@ -19,7 +19,7 @@ from manim import (
 
 from clawkit_words import SIZES, colour_in, drawing_for, is_shape, scenery_for
 
-from . import theme
+from . import numbers, theme, works
 from .geometry import contrast
 from .icons import icon
 from .layout import fit_picture, regions, wrapped_text
@@ -665,16 +665,35 @@ class Stage:
             self.scene.play(*(ReplacementTransform(a, b) for a, b in zip(old.events, picture.events)), *([ReplacementTransform(old.line, picture.line)] if len(old.line.points) else [Create(picture.line)]), run_time=0.8)
             self.scene.play(*(FadeIn(e) for e in picture.events[stay:]), run_time=0.6)
             return picture
-        self._board = self.scene.show(picture)
+        sides, there = getattr(picture, "claw_sides", None), getattr(self._board, "claw_sides", None)
+        if sides and sides == there:  # the same two sides, but one pushes harder now
+            old, self._board = self._board, picture
+            fit_picture(picture, regions()["main"])
+            works.change_sides(self.scene, old, picture)
+        else:
+            self._board = self.scene.show(picture)
+        if sides:
+            works.bounce(self.scene, picture)
         return picture
 
     def light_up(self, label: str) -> None:
-        """One bar of the chart stands out, and the others step back. The chart stays."""
+        """One bar of the chart stands out, and the others step back. The chart stays. In a round trip, the way from that place to the next one."""
+        if hasattr(self._board, "claw_rows") or hasattr(self._board, "claw_series"):
+            numbers.mark(self.scene, self._board, label)
+            return
+        if hasattr(self._board, "slices"):
+            lit = next((i for i, name in enumerate(self._board.claw_data) if name.lower() == str(label).lower()), None)
+            if lit is not None:
+                self.scene.play(*(s.animate.set_opacity(1 if i == lit else 0.35) for i, s in enumerate(self._board.slices)), run_time=0.7)
+            return
+        if hasattr(self._board, "claw_trip"):
+            works.go(self.scene, self._board, label)
+            return
         columns, data = getattr(self._board, "columns", None), list(getattr(self._board, "claw_data", {}))
         chosen = next((i for i, name in enumerate(data) if name.lower() == str(label).lower()), None)
         if columns is None or chosen is None:
             return
-        self.scene.play(*(c.animate.set_fill(theme.ACCENTS[1], 1) if i == chosen else c.animate.set_fill(opacity=0.45) for i, c in enumerate(columns)), run_time=0.8)
+        self.scene.play(*(c.animate.set_fill(theme.ACCENTS[1], 1) if i == chosen else c.animate.set_fill(theme.ACCENTS[0], 0.45) for i, c in enumerate(columns)), run_time=0.8)
         self.scene.play(Flash(columns[chosen].get_top(), color=theme.ACCENTS[1], line_length=0.22, num_lines=12, flash_radius=0.3), run_time=0.8)
 
     def point_out(self, *numbers: str) -> None:

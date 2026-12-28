@@ -53,7 +53,15 @@ def in_words(step: dict) -> str:
     for n in step["new"]:
         many = f"{n['count']} " if n["count"] > 1 else "a "
         said.append(f"New: {many}{n['size']} {n['draw']} ({n['name']}), {n['at']}" + (f', with the words "{n["words"]}"' if n["words"] else ""))
-    if chart := step["chart"]:
+    if (chart := step["chart"]) and chart["kind"] == "loop":
+        said.append("A round trip: " + ", then ".join(f"{p['name']} sends {p['sends']}" for p in chart["places"]))
+    elif chart and chart["kind"] == "pressure":
+        said.append(f"Two sides push on {chart['wall']}: {chart['left']['push']} particles in {chart['left']['name']}, {chart['right']['push']} in {chart['right']['name']}" + (", and the wall is open" if chart["open"] else ""))
+    elif chart and chart["kind"] in ("trend", "groups"):
+        said.append(f"A {'line through time' if chart['kind'] == 'trend' else 'chart with bars side by side'} for {', '.join(chart['labels'])}: " + "; ".join(f"{s['name']} {', '.join(map(str, s['values']))}" for s in chart["series"]))
+    elif chart and chart["kind"] == "table":
+        said.append(f"A table with {', '.join(chart['headers'])}: " + "; ".join(", ".join(r) for r in chart["rows"]))
+    elif chart:
         said.append(f"A formula: {_spoken(chart['latex'])}" if chart["kind"] == "formula" else "A timeline with " + ", ".join(f"{e['when']} {e['what']}" for e in chart["events"]) if chart["kind"] == "timeline"
                     else f"A grid with {chart['rows']} rows and {chart['columns']} columns" if chart["kind"] == "grid" else f"A {chart['kind']} chart with " + ", ".join(f"{a} {b}" for a, b in zip(chart.get("labels", []), chart.get("values", []))))
     for h in step["happens"]:

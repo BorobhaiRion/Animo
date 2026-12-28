@@ -346,7 +346,7 @@ class ClawScene(Scene):
         if figures_in(mob):  # people stand at the bottom, so there is room for what they say
             mob.align_to([0, regions()[where].bottom, 0], DOWN)
         settle([mob], [m for m in (self._title, self._caption) if m is not None], regions()["main"])
-        self.play(animation or self._entrance(mob))
+        self.play(animation or (mob.claw_enter() if hasattr(mob, "claw_enter") else self._entrance(mob)))
         self._look_at([mob], at_least=1.0)
         return mob
 

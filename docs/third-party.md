@@ -12,6 +12,7 @@ Exact versions and checksums are in `engine/engine.lock.json`, `models/registry.
 | [Health Icons](https://github.com/resolvetosavelives/healthicons), packed by Iconify | 33 drawings of organs and medical things, with colours added by us | CC0-1.0 |
 | [Flat Color Icons](https://github.com/icons8/flat-color-icons), packed by Iconify | 16 drawings of technical things. Copyright Icons8 | MIT |
 | [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) | The app's own text | OFL-1.1, [text](licences/atkinson-hyperlegible-next-OFL.txt) |
+| [Unbounded](https://github.com/googlefonts/unbounded) | Headlines of the app | OFL-1.1, [text](licences/unbounded-OFL.txt) |
 | [React](https://github.com/facebook/react) | The app window | MIT |
 
 Downloaded inside the app, only if you want them:

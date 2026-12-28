@@ -7,7 +7,11 @@
 - Charts light up the bar that the text talks about. Years become a real timeline. Things that rise or fall really do, two cars that
   drive towards each other meet, and a sad boy no longer smiles.
 - New drawings: puddle, firefly, thermos, server, stove, wall socket, charger, filter, roof, 15 more of our own for science, and 49 organs and technical things from two open collections.
-- **A new look.** A curve that draws itself, moves while you type and shows how far a video is. Everything glides to its place, and the app opens
+- **Files as input:** Markdown, text and CSV, or a table pasted from a spreadsheet. The app shows at once what is in it and what a video could show.
+- **Moving parts for "how" and "why":** air that pushes harder on one side, and things that go round, such as blood or the water of a heating.
+- **Tables and figures:** a table comes row by row, then the figure that fits: a line through time, bars side by side, bars or a pie. What the sentence
+  names stands out. The program copies and calculates every number, not the AI.
+- **A new look.** Frosted glass over a soft glow of colours, round headlines, and a curve that draws itself, moves while you type and shows how far a video is. Everything glides to its place, and the app opens
   projects and videos without a blank moment.
 - Videos start at once, here and on websites, because their list of contents comes first in the file.
 - If a plan has a clear fault, such as a thing without a drawing, the AI plans again, and the program keeps the best plan.

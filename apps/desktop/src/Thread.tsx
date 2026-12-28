@@ -156,7 +156,7 @@ export function Thread({ project, state, run }: { project: Project; state: State
           const latest = v === last;
           return (
             <li key={v.id} ref={latest ? end : undefined}>
-              <p className="request">{v.request}{v.answers?.map((a) => <span key={a.question} className="told">{a.answer}</span>)}</p>
+              <p className="request">{i === 0 && project.document && <span className="attached"><Icon name="file" />{project.document.name}</span>}{v.request}{v.answers?.map((a) => <span key={a.question} className="told">{a.answer}</span>)}</p>
               <div className="answer">
                   {v.status === "working" && mine ? <Working job={job} version={v} usual={v.kind === "new" || v.kind === "retry" ? state.usual : null} />
                     : v.status === "waiting" ? <p role="status">{place > 0 ? `${place + 1} videos are before this one.` : "This video is next."} It starts by itself, and you can write more ideas meanwhile.</p>

@@ -13,6 +13,8 @@ from .parts import (
 )
 from .pictures import picture
 from .scene import ClawScene
+from .numbers import groups, table, trend
+from .works import round_trip, two_sides
 from .things import atom, funnel, machine, outcomes, pairs, spin
 
 # Everyday colours that Manim does not have. Drawings of real things need them.

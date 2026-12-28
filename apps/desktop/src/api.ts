@@ -22,7 +22,10 @@ export type State = { settings: { model: string; planner: string; steps: Record<
   voice: { installed: boolean; size: number; voices: { id: string; name: string; language: string }[] } };
 /** A head goes on a stick figure. "data" is a PNG as a data address. */
 export type NewPicture = { name: string; use: "head" | "picture"; data: string };
-export type NewVideo = { prompt: string; shape: string; seconds: number; quality: string; name: string; pictures: NewPicture[]; style: string; voice: string; check_plan: boolean; mode: Mode };
+/** A Markdown file, a text or a table. The program looks into it before the video is made. */
+export type NewDocument = { name: string; text: string };
+export type Found = { title: string; words: number; tables: { title: string; rows: number; columns: number; figure: string }[]; ideas: { text: string; kind: string }[] };
+export type NewVideo = { document?: NewDocument;  prompt: string; shape: string; seconds: number; quality: string; name: string; pictures: NewPicture[]; style: string; voice: string; check_plan: boolean; mode: Mode };
 export type Words = { id: number; kind: string; text: string };
 export type Version = {
   id: string; kind: string; request: string; shape: string; quality: string; status: "waiting" | "working" | "questions" | "plan" | "done" | "failed" | "stopped"; style?: string; voice?: string;
@@ -30,7 +33,7 @@ export type Version = {
   plan: string[]; video: string | null; message: string | null; details: string | null; took: number | null;
   duration?: number; poster: boolean; texts: Words[]; said?: { kind: string; text: string; start?: number }[];
 };
-export type Project = { id: string; title: string; prompt: string; seconds: number; folder: string; versions: Version[]; pictures?: { name: string; use: "head" | "picture" }[] };
+export type Project = { id: string; title: string; prompt: string; seconds: number; folder: string; versions: Version[]; pictures?: { name: string; use: "head" | "picture" }[]; document?: { name: string } };
 
 /** Sent after every action, so the window shows its result at once. */
 export const CHANGED = "claw-changed";
@@ -54,6 +57,7 @@ export const api = {
   state: () => call<State>("/api/state"),
   project: (id: string) => call<Project>(`/api/projects/${id}`),
   create: (video: NewVideo) => call<{ id: string }>("/api/projects", video),
+  lookInto: (document: NewDocument) => call<Found>("/api/document", document),
   add: (project: string, body: { kind: string; base?: string; text?: string; shape?: string; changes?: Record<number, string>; style?: string; voice?: string }) =>
     call(`/api/projects/${project}/versions`, body),
   setDefaults: (changes: Partial<Defaults>) => call("/api/defaults", changes),

@@ -145,7 +145,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         length = int(self.headers.get("Content-Length") or 0)
-        limit = 40_000_000 if re.fullmatch(r"/api/projects(/\w+/pictures)?", urlparse(self.path).path) else 100_000  # room for pictures
+        limit = 40_000_000 if re.fullmatch(r"/api/(projects(/\w+/pictures)?|document)", urlparse(self.path).path) else 100_000  # room for pictures
         if not self._allowed() or length > limit or not (self.headers.get("Content-Type") or "").startswith("application/json"):
             self.close_connection = True
             self.rfile.read(min(length, 200_000))  # hanging up in the middle would hide the answer
@@ -159,7 +159,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/projects":
             answer = {"id": studio.create(str(data.get("prompt", "")), str(data.get("shape", "16:9")), int(data.get("seconds", 20)), str(data.get("name", "")),
                                           str(data.get("quality", "720p")), data.get("pictures") or [], str(data.get("style") or "night"),
-                                          str(data.get("voice") or ""), bool(data.get("check_plan")), str(data.get("mode") or "thorough"))}
+                                          str(data.get("voice") or ""), bool(data.get("check_plan")), str(data.get("mode") or "thorough"), data.get("document") or None)}
+        elif path == "/api/document":
+            answer = studio.look_into(data)
         elif match := re.fullmatch(r"/api/projects/(\w+)/pictures", path):
             studio.add_picture(match[1], data)
         elif match := re.fullmatch(r"/api/projects/(\w+)/(versions|save|forget|show|plan|answers|subtitles|code|rename)", path):

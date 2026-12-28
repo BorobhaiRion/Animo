@@ -1,0 +1,226 @@
+[
+ {
+  "like": "pressure push air balloon ear pop airplane plane inside outside squeeze blow burst pump hard tyre tire ball bubble can stick suction vacuum suck straw drink sip high mountain bag puff",
+  "question": "Why does a balloon get bigger when I blow into it?",
+  "answer": {
+   "facts": [
+    "Blowing brings more air into the balloon.",
+    "More air pushes harder on the rubber from inside than the air outside does."
+   ],
+   "part": "pressure",
+   "title": "Why a balloon grows",
+   "left": {
+    "name": "Air inside",
+    "draw": "balloon",
+    "particles": [
+     "some",
+     "many",
+     "many",
+     "many"
+    ]
+   },
+   "right": {
+    "name": "Air outside",
+    "draw": "cloud",
+    "particles": [
+     "some",
+     "some",
+     "some",
+     "some"
+    ]
+   },
+   "wall": "Rubber",
+   "steps": [
+    {
+     "open": false,
+     "say": "The air inside and outside pushes on the rubber just as hard."
+    },
+    {
+     "open": false,
+     "say": "You blow, so there is much more air inside."
+    },
+    {
+     "open": false,
+     "say": "It pushes harder than the air outside, so the rubber moves out."
+    },
+    {
+     "open": false,
+     "say": "That is why the balloon gets bigger."
+    }
+   ]
+  }
+ },
+ {
+  "like": "suck suction syringe straw stick cup vacuum sip pull in",
+  "question": "How does a syringe suck up water?",
+  "answer": {
+   "facts": [
+    "Pulling the plunger makes more room, so the air in the syringe gets thin.",
+    "The air outside still pushes on the water, so the water goes into the syringe."
+   ],
+   "part": "pressure",
+   "title": "The air pushes it in",
+   "left": {
+    "name": "Air outside",
+    "draw": "cloud",
+    "particles": [
+     "some",
+     "some",
+     "many"
+    ]
+   },
+   "right": {
+    "name": "Air in the syringe",
+    "draw": "syringe",
+    "particles": [
+     "some",
+     "few",
+     "few"
+    ]
+   },
+   "wall": "Water",
+   "steps": [
+    {
+     "open": false,
+     "say": "At first, the air pushes the same on both sides of the water."
+    },
+    {
+     "open": false,
+     "say": "You pull the plunger, and the air in the syringe gets thin."
+    },
+    {
+     "open": false,
+     "say": "The air outside pushes harder now, so it pushes the water in."
+    }
+   ]
+  }
+ },
+ {
+  "like": "pressure steam boil pot kettle lid shake shaken fizz soda bottle gas spray open pop popcorn burst explode cork champagne",
+  "question": "Why does the lid of a boiling pot jump?",
+  "answer": {
+   "facts": [
+    "Boiling water becomes steam, which needs much more room.",
+    "The steam pushes on the lid until it lifts and lets some steam out."
+   ],
+   "part": "pressure",
+   "title": "The jumping lid",
+   "left": {
+    "name": "Steam in the pot",
+    "draw": "pot of food",
+    "particles": [
+     "few",
+     "many",
+     "many",
+     "many"
+    ]
+   },
+   "right": {
+    "name": "Air in the kitchen",
+    "draw": "house",
+    "particles": [
+     "some",
+     "some",
+     "some",
+     "some"
+    ]
+   },
+   "wall": "Lid",
+   "steps": [
+    {
+     "open": false,
+     "say": "At first there is only a little steam in the pot."
+    },
+    {
+     "open": false,
+     "say": "The water boils, and more and more steam pushes on the lid."
+    },
+    {
+     "open": true,
+     "say": "The lid jumps up, and the steam gets out."
+    },
+    {
+     "open": true,
+     "say": "Now both sides push the same, and the lid falls back."
+    }
+   ]
+  }
+ },
+ {
+  "like": "fridge refrigerator cold cool cooling keep food air conditioner conditioning freezer round loop cycle pump engine coolant room heat",
+  "question": "How does a freezer keep ice cream cold?",
+  "answer": {
+   "facts": [
+    "A cold liquid in thin pipes takes the heat from the food and becomes a gas.",
+    "A pump presses the gas together, which makes it hot.",
+    "At the back, it gives the heat to the kitchen and becomes a cold liquid again."
+   ],
+   "part": "loop",
+   "title": "Carrying the heat away",
+   "intro": "A liquid goes round and round in the pipes of the freezer.",
+   "places": [
+    {
+     "name": "Ice cream",
+     "draw": "ice cream",
+     "does": "Near the ice cream, the liquid takes in heat and becomes a gas.",
+     "sends": "warm gas"
+    },
+    {
+     "name": "Pump",
+     "draw": "gear",
+     "does": "The pump presses the gas together, so it gets hot.",
+     "sends": "hot gas"
+    },
+    {
+     "name": "Back side",
+     "draw": "house",
+     "does": "At the back side, the heat goes out into the kitchen.",
+     "sends": "cold liquid"
+    }
+   ]
+  }
+ },
+ {
+  "like": "round circle circulate circulation travel body blood heart vein lung heating heater radiator boiler house warm water pipe pump filter clean aquarium pool fish tank fountain cycle loop again",
+  "question": "How does the water in a swimming pool stay clean?",
+  "answer": {
+   "facts": [
+    "A pump sucks dirty water out of the pool.",
+    "A filter holds the dirt back, and the clean water flows into the pool again."
+   ],
+   "part": "loop",
+   "title": "Water on a round trip",
+   "intro": "The water of the pool goes round all day.",
+   "places": [
+    {
+     "name": "Pool",
+     "draw": "person swimming",
+     "does": "Dirty water leaves the pool.",
+     "sends": "brown dirty water"
+    },
+    {
+     "name": "Pump",
+     "draw": "gear",
+     "does": "The pump pushes it on to the filter.",
+     "sends": "brown dirty water"
+    },
+    {
+     "name": "Filter",
+     "draw": "filter",
+     "does": "The filter keeps the dirt, and clean water flows back.",
+     "sends": "blue clean water"
+    }
+   ]
+  }
+ },
+ {
+  "like": "",
+  "question": "Why do cats purr?",
+  "answer": {
+   "facts": [
+    "Cats purr with quick movements of the muscles in their throat."
+   ],
+   "part": "none"
+  }
+ }
+]

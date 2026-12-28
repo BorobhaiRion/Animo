@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { api, gigabytes, shortPath, type Defaults, type NewPicture, type NewVideo, type State } from "./api";
 import { Composer } from "./Composer";
 import { Curve } from "./Curve";
+import { AddDocument, DocumentCard, type Attached } from "./Documents";
 import { Icon } from "./icons";
 import { Item, Menu } from "./Menu";
 import { isReady, ModeMenu, realMode, type Run } from "./Models";
@@ -66,7 +67,7 @@ function FirstModel({ state, onMore }: { state: State; onMore: () => void }) {
   );
 }
 
-let draft = "";  // an unfinished idea survives a look at another project
+let file: Attached | null = null, draft = "";  // an unfinished idea survives a look at another project
 
 export function Home({ state, run, onModels, onMake, onShowJob }: {
   state: State; run: Run; onModels: () => void; onMake: (video: NewVideo) => Promise<boolean>; onShowJob: () => void;
@@ -75,6 +76,12 @@ export function Home({ state, run, onModels, onMake, onShowJob }: {
   draft = prompt;
   const [pictures, setPictures] = useState<NewPicture[]>([]);
   const [dropped, setDropped] = useState<File | null>(null);
+  const [document_, setDocument] = useState(file);
+  file = document_;
+  const read = (f: File) => void run(async () => {
+    const given = { name: f.name, text: f.size > 1_200_000 ? "x".repeat(400_000) : await f.text() };  // the engine says that it is too long
+    setDocument({ ...given, found: await api.lookInto(given) });
+  });
   const [own, setOwn] = useState<Partial<Defaults>>({});  // only what differs from the settings
   const now = { ...state.settings.defaults, ...own };
   const set = (changes: Partial<Defaults>) => setOwn({ ...own, ...changes });
@@ -87,13 +94,17 @@ export function Home({ state, run, onModels, onMake, onShowJob }: {
         <Curve letters={prompt.length} />
         <h1>What should your video explain?</h1>
         {!ready && <FirstModel state={state} onMore={onModels} />}
-        <Composer value={prompt} onChange={setPrompt} label="Your idea" placeholder="Describe one idea in your own words" most={600} focus={ready} onPhoto={setDropped}
-          ready={ready && prompt.trim().length > 3}
-          onSend={async () => { if (await onMake({ prompt, name: "", pictures, shape: now.shape, seconds: now.seconds, quality: now.quality, style: now.style, voice: now.voice, check_plan: now.check_plan, mode: realMode(state, now.mode) })) draft = ""; }}
-          above={<PictureChips items={pictures.map((p) => ({ ...p, src: p.data }))} onRemove={(i) => setPictures(pictures.filter((_, j) => j !== i))} />}
+        <Composer value={prompt} onChange={setPrompt} label="Your idea" placeholder={document_ ? "What should the video show? Choose below, or write it" : "Describe one idea in your own words"} most={600} focus={ready} onPhoto={setDropped} onDocument={read}
+          ready={ready && (prompt.trim().length > 3 || !!document_)}
+          onSend={async () => { if (await onMake({ prompt, name: "", pictures, shape: now.shape, seconds: now.seconds, quality: now.quality, style: now.style, voice: now.voice, check_plan: now.check_plan, mode: realMode(state, now.mode), document: document_ ? { name: document_.name, text: document_.text } : undefined })) { draft = ""; file = null; } }}
+          above={<>
+            <PictureChips items={pictures.map((p) => ({ ...p, src: p.data }))} onRemove={(i) => setPictures(pictures.filter((_, j) => j !== i))} />
+            {document_ && <DocumentCard item={document_} chosen={prompt} onIdea={setPrompt} onRemove={() => { setDocument(null); if (document_.found.ideas.some((i) => i.text === prompt)) setPrompt(""); }} />}
+          </>}
           tools={
             <>
               <AddPicture taken={pictures.map((p) => p.name)} dropped={dropped} onDone={() => setDropped(null)} onAdd={async (p) => { setPictures([...pictures, p]); return true; }} />
+              <AddDocument onFile={read} />
               <Menu name="Video ratio" arrow={false} icon={<Outline shape={now.shape} />} label={ratioName(now.shape)}>
                 {RATIOS.map((r) => <Item key={r.shape} checked={now.shape === r.shape} icon={<Outline shape={r.shape} />} hint={r.use} onChoose={() => set({ shape: r.shape })}>{r.name} {r.shape}</Item>)}
                 <OwnRatio value={now.shape} onChange={(shape) => set({ shape })} />

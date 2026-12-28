@@ -7,8 +7,8 @@ import re
 
 _EDITABLE = {"title": "Title", "say": "Caption", "talk": "Speech", "text": "Text", "Text": "Text", "box": "Box", "label": "Label", "inside": "Label",
              "ball": "Label", "bullets": "List", "steps": "Step", "cycle": "Step", "loop": "Box", "timeline": "Event", "compare": "Comparison",
-             "machine": "Box", "pairs": "Box", "bars": "Label", "pie": "Label", "funnel": "Label", "graph": "Label", "add_curve": "Label", "add": "Label"}
-_NAMED = {"name", "x_label", "y_label", "words"}
+             "machine": "Box", "pairs": "Box", "bars": "Label", "pie": "Label", "round_trip": "Label", "two_sides": "Label", "table": "Cell", "trend": "Label", "groups": "Label", "funnel": "Label", "graph": "Label", "add_curve": "Label", "add": "Label"}
+_NAMED = {"name", "x_label", "y_label", "words", "carries", "wall"}
 _ONLY_NAMED = ("graph", "add_curve", "add")  # their other words are not on the screen
 
 

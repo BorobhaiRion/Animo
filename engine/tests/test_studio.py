@@ -571,3 +571,27 @@ def test_unclear_ideas_are_asked_about_first(studio, web, monkeypatch):
     finish(studio, project := studio.create("Explain banks"))
     studio.answer(project, "v1", ["The river"])
     assert finish(studio, project)["status"] == "done" and briefs[-1].wants == "Explain the river bank" and told[-1][0]["answer"] == "The river"
+
+
+def test_a_video_about_a_file(studio, monkeypatch):
+    from generator import team
+
+    made = []
+    monkeypatch.setattr(Studio, "_has_helper", lambda self: True)
+
+    def fake_team(crew, prompt, out, board=None, review=True, on_plan=None, **options):
+        made.append((board, review))
+        on_plan(board.lines())
+        return Result("team", "fake", [Attempt(CODE, ok=True, duration=9)], 0, studio_module.run_worker({"code": CODE}, out / "render", 1)["video"], 1, 1)
+
+    monkeypatch.setattr(team, "make_video", fake_team)
+    monkeypatch.setattr(team.Team, "plan", lambda *a, **k: pytest.fail("the AI has nothing to do with a table"))
+    file = {"name": "votes.csv", "text": "Name,Votes\nAnna,12\nBen,7\nCleo,15"}
+    assert studio.look_into(file)["ideas"] == [{"text": "Show the table “votes”", "kind": "bars"}]
+    project = studio.create("", document=file)
+    version = finish(studio, project)
+    assert version["status"] == "done" and made[0][1] is False and "Cleo has the most votes, with 15" in version["plan"][2]
+    assert (studio._path(project) / "document.csv").read_text("utf-8") == file["text"]
+    for text in ("", "Hello", "x" * 400_000):
+        with pytest.raises(UserError):
+            studio.create("Explain this", document={"name": "a.md", "text": text})

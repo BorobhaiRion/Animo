@@ -25,6 +25,12 @@ def _number(value: float) -> str:
     return f"{value:,.0f}" if float(value).is_integer() else f"{value:,.4g}"
 
 
+def _amount(value: float, unit: str = "") -> str:
+    """A number with its unit, as people write it: €3.80, 45% and 12 km."""
+    number = f"{value:,.2f}" if unit and unit in "$£€¥" and not float(value).is_integer() else _number(value)
+    return f"{unit}{number}" if unit and unit in "$£€¥" else f"{number}{'' if unit in ('', '%') else ' '}{unit}"
+
+
 def _share(percent: float) -> str:
     """Percentages as people say them: 24 and not 23.81, but 0.4 and not 0."""
     return _number(round(percent) if percent >= 1 or percent == 0 else round(percent, 1))
@@ -300,7 +306,7 @@ def bars(data: dict, highlight: str | None = None, unit: str = "", color=None) -
         columns.add(column)
         names.add(wrapped_text(label, theme.SMALL, slot * 0.95, color=theme.INK, font=theme.FONT)
                   .next_to(column, DOWN, buff=0.2))
-        amounts.add(wrapped_text(f"{unit}{_number(value)}" if unit in "$£€¥" else f"{_number(value)}{unit}",
+        amounts.add(wrapped_text(_amount(value, unit),
                                  theme.SMALL, slot, color=theme.INK, font=theme.FONT).next_to(column, UP, buff=0.12))
     base = Line(columns.get_corner(DOWN + LEFT) + LEFT * 0.25, columns.get_corner(DOWN + RIGHT) + RIGHT * 0.25,
                 color=theme.MUTED)

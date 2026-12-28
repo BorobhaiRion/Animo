@@ -33,6 +33,9 @@ Nothing is limited to ready-made scenes. How it is built: [docs/architecture.md]
 Videos can speak: choose one of 15 voices in 6 languages, and the captions are read aloud, offline. There are four
 styles and subtitle files. If you like, you check the storyboard first.
 
+**Have a table or a Markdown file?** Drop it on the message box. The app reads it on your PC, shows what is in it, and makes a video with the table and the
+figure that fits. The numbers are copied by the program, not by the AI.
+
 You can add pictures too. Crop your head out of a photo, call it "me", and ask for "me waving and explaining
 gravity". The model only learns the name. The photo stays in your project folder.
 

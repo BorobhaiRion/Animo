@@ -916,3 +916,30 @@ def test_a_timeline_goes_on_in_its_place(check):
     steps = [{"new": [], "chart": {"kind": "timeline", "events": events[:n]}, "say": f"Event {n}.", "happens": []} for n in (1, 2, 3)]
     result = check(director.Scene(Storyboard("Tree", steps)).code(), True)
     assert result["ok"] and result["issues"] == [] and len(result["stills"]) == 3, result
+
+
+def test_a_question_about_pressure_gets_the_moving_part(check):
+    from generator import mechanism
+
+    side = lambda n, d, p: {"name": n, "draw": d, "particles": p}  # noqa: E731
+    form = {"facts": ["x y z"], "part": "pressure", "title": "Tyre", "left": side("Air inside", "balloon", ["some", "many", "many"]), "right": side("Air outside", "cloud", ["some"] * 3), "wall": "Rubber",
+            "steps": [{"open": False, "say": s} for s in ("Both push the same.", "You pump.", "It gets hard.")]}
+    model = Model(json.dumps(form))
+    board = mechanism.plan(model, "Why does a tyre get hard?")
+    assert [bool(s["chart"]) for s in board.steps] == [True, True, False]  # what does not change is not drawn again
+    assert check(director.Scene(director.cast(board)).code())["issues"] == []
+    assert mechanism.plan(Model(json.dumps({**form, "left": side("Air inside", "balloon", ["some"] * 3)})), "?") is None and mechanism.plan(Model('{"facts": [], "part": "none"}'), "?") is None
+    assert mechanism._one_way(["some", "few", "many"]) == ["some", "many", "many"] and mechanism._one_way(["many", "some", "few"]) == ["many", "some", "few"]
+    assert mechanism.may_fit("Why does a tyre get hard when I pump it up?") and not mechanism.may_fit("Show a tyre and a pump") and not mechanism.may_fit("Why is the sky blue?")
+
+
+@pytest.mark.parametrize("shape", ["16:9", "9:16", "1:1"])
+def test_a_round_trip_lights_up_where_the_sentence_is(check, tmp_path, shape):
+    from generator import mechanism
+
+    form = {"facts": ["x y z"], "part": "loop", "title": "Heating", "intro": "Water goes round the house.", "places": [
+        {"name": n, "draw": d, "does": s, "sends": o} for n, d, s, o in (("Boiler", "fire", "The boiler makes it hot.", "hot water"), ("Radiator", "thing without drawing", "The room gets warm.", "cool water"), ("Pump", "gear", "The pump sends it back.", "cool water"))]}
+    code = director.Scene(director.cast(mechanism.plan(Model(json.dumps(form)), "How does heating work?"))).code()
+    assert "s.light_up('Boiler')" in code and "Radiator: the room gets warm." in code and "s.light_up('Radiator')" in code
+    result = run_worker({"action": "check", "code": code, "shape": shape}, tmp_path / "round", 90)
+    assert result["ok"] and result["issues"] == [], result
