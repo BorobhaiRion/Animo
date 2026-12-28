@@ -65,6 +65,9 @@ export function Settings({ state, run, start, onOpen, onClose }: { state: State;
                 <Segments label="Way of working" value={now.mode} onChange={(mode) => set({ mode })} options={[{ id: "best", name: "Best of two" }, { id: "thorough", name: "Thorough" }, { id: "fast", name: "Fast" }]} />
               </Row>
               <Row title="Voice" text={state.voice.installed ? "Reads the captions aloud." : "Reads the captions aloud, without internet."}><VoiceSelect state={state} value={now.voice} onChange={(voice) => set({ voice })} /></Row>
+              <Row title="Sound effects" text="Quiet sounds that fit the scene, such as rain, an engine or a chime.">
+                <Switch label="Sound effects" on={now.sounds} onChange={(sounds) => set({ sounds })} />
+              </Row>
               <Row title="Ask when something is unclear" text="Up to three quick questions before the work starts. Otherwise the AI decides.">
                 <Switch label="Ask when something is unclear" on={now.ask} onChange={(ask) => set({ ask })} />
               </Row>

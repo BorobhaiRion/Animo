@@ -4,16 +4,17 @@ from __future__ import annotations
 
 import dis
 import sys
+from pathlib import Path
 
 import numpy as np
 from manim import (
     DOWN, LEFT, RIGHT, UP, AddTextLetterByLetter, Animation, AnimationGroup, Circumscribe, Create, DrawBorderThenFill,
     FadeIn, FadeOut, FadeTransform, GrowFromPoint, Indicate, LaggedStart, MathTex, Mobject, ReplacementTransform, Scene,
-    ShrinkToCenter, Text, Transform, TransformMatchingShapes, VGroup, VMobject, Write, there_and_back,
+    ShrinkToCenter, Text, Transform, TransformMatchingShapes, VGroup, VMobject, Write, config, there_and_back,
 )
 from manim.mobject.mobject import _AnimationBuilder
 
-from . import known, theme
+from . import known, sound, theme
 from .figures import Act, StickFigure, figures_in, speech, walk
 from .film import Film, FilmCamera, View
 from .geometry import Item, is_visible, items_on, shared_area, text_of, words_in
@@ -100,6 +101,11 @@ class ClawScene(Scene):
         sound = known.speech[number]
         self.add_sound(sound["file"])
         return sound["seconds"] + 0.35  # a short breath before the next sentence
+
+    def hear(self, name: str | None, after: float = 0.0) -> None:
+        """A sound effect, from now on or a little later. With a voice, the effects are quieter."""
+        if known.sounds and name:
+            self.add_sound(str(sound.make(name, Path(config.media_dir) / "sounds")), time_offset=after, gain=-5 if known.speech else None)
 
     def _sentences(self) -> int:
         return sum(s["kind"] != "title" for s in self.claw_said)
@@ -280,7 +286,7 @@ class ClawScene(Scene):
     def _wait_until(self, moment: float) -> None:
         left = moment - self.time
         if left > 0.7 and self._stage is not None and self._stage.can_drift():
-            super().play(self.film.drift(left))
+            super().play(self.film.drift(left), *self._stage.alive(left))
         elif left > 0.05:
             self.wait(left)
 

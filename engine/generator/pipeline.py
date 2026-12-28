@@ -379,7 +379,7 @@ def write_plan(model: LocalModel, prompt: str, shape: str = "16:9", seconds: int
 
 def make_video(model: LocalModel, prompt: str, out: Path, method: str = "kit", shape: str = "16:9", seconds: int = 20,
                quality: str = "480p", fps: int = 30, seed: int = 0, repairs: int = 3, render: bool = True,
-               previous: str | None = None, change: str | None = None, pictures: list[dict] | None = None, style: str = "night", voice: str = "",
+               previous: str | None = None, change: str | None = None, pictures: list[dict] | None = None, style: str = "night", voice: str = "", sounds: bool = False,
                plan: list[str] | None = None, cancel: Cancel | None = None,
                on_step: Callable[[str], None] = lambda message: None,
                on_plan: Callable[[list[str]], None] = lambda lines: None) -> Result:
@@ -467,7 +467,7 @@ def make_video(model: LocalModel, prompt: str, out: Path, method: str = "kit", s
             on_step("Speaking the text")
             speech, note = add_voice(attempts[best].said, voice, out / "speech", cancel)
         on_step("Making the video")
-        result = run_worker({"action": "render", "code": attempts[best].code, "shape": shape, "quality": quality, "pictures": files, "style": style, "speech": speech,
+        result = run_worker({"action": "render", "code": attempts[best].code, "shape": shape, "quality": quality, "pictures": files, "style": style, "speech": speech, "sounds": sounds,
                              "fps": fps, "seed": seed}, out / "render", 600, cancel)
         render_seconds = result["seconds"]
         video = result.get("video")

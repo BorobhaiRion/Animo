@@ -103,11 +103,14 @@ videos with it (`tested`).
 marked as `claw_fixed` (title and caption) stays where it is. Close to them, the picture fades out softly. `Film.on(things)` comes closer, `whole()` steps back.
 The stage decides when, not the AI: once for each sentence at most, never twice for the same things, and never for tables. The ready-made ways to explain say themselves
 where to look (`claw_aim`). The AI that checks the pictures always gets the whole picture.
+`Alive` keeps some things moving a little while people read, and leaves them exactly where they were.
+`clawkit/sound.py` works out every sound effect with a few formulas. `Scene.hear(name)` plays one, and a drawing brings its own along once in a video (`sound.of`).
 `enter`, `travel` and `become` give things their own way to appear, to go and to change, by the name of their drawing.
 
 ### Files and tables
 
-`generator/data.py` reads Markdown, text and CSV files. It finds the tables, chooses the figure, works out the findings and writes the plan, without any model.
+`generator/pdf.py` turns a PDF into Markdown with [pypdf](https://github.com/py-pdf/pypdf). It runs in its own process with 2 GB of memory and 60 seconds at most, because a broken
+file may never end. The size of the letters tells headings from sentences, and what stands on many pages is left out. `generator/data.py` reads Markdown, text and CSV files. It finds the tables, chooses the figure, works out the findings and writes the plan, without any model.
 `clawkit/numbers.py` draws the table, the line through time and the bars side by side. If a file is mostly text, the AI only names the numbers
 of the key sentences, and each one gets a picture (`points` in `generator/planner.py`, `from_points` in `generator/mechanism.py`). `look_into` in `generator/studio.py` tells the window what is in a file. The file is saved in the project folder. Why the AI does not touch the numbers:
 [study](research/09-tables-and-figures.md).

@@ -29,9 +29,10 @@ Last updated on 28 December 2026. The [build plan](plan.md) lists all stages.
 - Videos that speak, with 15 voices in 6 languages, offline. The voice is a separate download of 127 MB.
 - Four video styles, and subtitle files.
 - The storyboard can be checked and changed before the video is made.
-- Markdown, text and CSV files, and tables pasted from a spreadsheet. The app finds the texts and tables in them, chooses the figure, and works out the highest,
+- PDF, Markdown, text and CSV files, and tables pasted from a spreadsheet. The app finds the texts and tables in them, chooses the figure, and works out the highest,
   the lowest and the change. The AI never copies a number. See the [study](research/09-tables-and-figures.md).
 - Eight ready-made ways to explain "how" and "why" questions. See the [study](research/10-ways-to-explain-and-learning.md).
+- Sound effects that the app works out itself, without any download. Their pitch, length and loudness are tested, but nobody has judged yet how they sound.
 - A camera that comes closer, travels along and steps back, and motion that fits the thing: cars drive in, rabbits hop, a circle becomes a square. It is flat: there are no
   camera angles in 3D. Drawing a video takes 5 to 15 seconds longer on the test laptop.
 - The app learns from thumbs under a video: wrong pictures stay away, and liked videos become examples. Whether the examples make videos better is not measured yet.

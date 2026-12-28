@@ -87,7 +87,7 @@ function Film({ project, version, latest, fresh, player }: { project: Project; v
   return (
     <div className={latest ? "player film" : "player"} data-ready={ready || undefined} style={{ aspectRatio: `${w} / ${h}`, "--shape": w / h } as React.CSSProperties}
       onPointerEnter={() => { if (player.current) player.current.preload = "auto"; }}>
-      <video ref={player} src={videoUrl(project.id, version.id) + (still || fresh ? "" : "#t=3")} poster={still} controls playsInline preload="metadata" autoPlay={fresh} loop={!version.voice} muted={!version.voice}
+      <video ref={player} src={videoUrl(project.id, version.id) + (still || fresh ? "" : "#t=3")} poster={still} controls playsInline preload="metadata" autoPlay={fresh} loop={!version.voice && !version.sounds} muted={!version.voice && !version.sounds}
         onPlay={(e) => { if (still && e.currentTarget.currentTime < 0.05) setCover(true); }} onPlaying={() => { setCover(false); wait(false); }} onPause={() => { setCover(false); wait(false); }} onWaiting={() => wait(true)} />
       {still && <img className="cover" src={still} alt="" data-on={cover || undefined} onLoad={() => setReady(true)} onError={() => setReady(true)} />}
       {late && <Spark works label="Loading" />}

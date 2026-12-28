@@ -2,8 +2,8 @@
 rem Double-click this file to open Manim-Claw. The first time, it gets everything that the app needs.
 cd /d "%~dp0"
 if not exist "engine\app.py" goto zipped
-if not exist ".runtime\ready-2026.12-1" call "tools\first-start.cmd"
-if not exist ".runtime\ready-2026.12-1" exit /b 1
+if not exist ".runtime\ready-2026.12-2" call "tools\first-start.cmd"
+if not exist ".runtime\ready-2026.12-2" exit /b 1
 start "" ".runtime\python\pythonw.exe" "engine\app.py"
 exit /b 0
 

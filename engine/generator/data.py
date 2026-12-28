@@ -339,7 +339,7 @@ def excerpt(doc: Document, wish: str, most: int = 2600) -> str:
 
 _SHORTENED = re.compile(r"(?:^|\s|\()(?:[A-Z]|Mr|Mrs|Ms|Dr|St|No|ca|bzw|z\.B|e\.g|i\.e|etc)\.$")
 _EXPLAINS = re.compile(r"\b(because|so|therefore|that is why|means|cause[sd]?|leads? to|is called|instead|most|only|if|when|weil|deshalb|darum|wenn|damit|sodass|nur)\b", re.I)
-_ASIDE = re.compile(r"\b(welcome|hello|hi|please|click|subscribe|thanks?|licen[cs]e|copyright|my (friend|blog|favou?rite)|present:|date:)\b|^(see|note)\b|https?:|\?$", re.I)
+_ASIDE = re.compile(r"\b(prepared|written|published|edited|compiled|issued|printed) (by|in|on|at)\b|\bcopyright\b|©|all rights reserved|\bISBN\b|\bdoi\b|\bet al\b|\b(see|in) (figure|fig\.|table|section|chapter|appendix)\b|\bthis (paper|report|document|brochure|leaflet|article) (is|was|describes|presents|has)\b|\bcorresponding author\b|\b(welcome|hello|hi|please|click|subscribe|thanks?|licen[cs]e|copyright|my (friend|blog|favou?rite)|present:|date:)\b|^(see|note)\b|https?:|\?$", re.I)
 
 
 def _terms(text: str) -> set[str]:

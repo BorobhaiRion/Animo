@@ -139,7 +139,7 @@ def _describe(pictures: list[dict] | None) -> str:
 
 
 def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds: int = 20, quality: str = "480p", fps: int = 30, seed: int = 0,
-               style: str = "night", voice: str = "", pictures: list[dict] | None = None, board: Storyboard | None = None, review: bool = True, brief: reader.Brief | None = None,
+               style: str = "night", voice: str = "", sounds: bool = False, pictures: list[dict] | None = None, board: Storyboard | None = None, review: bool = True, brief: reader.Brief | None = None,
                render: bool = True, two: bool = False, cancel: Cancel | None = None, on_step: Callable[[str], None] = lambda text: None,
                on_plan: Callable[[list[str]], None] = lambda lines: None) -> Result:
     """Plan, draw, look, correct once, and make the video. With ``two``, there are two different plans and the better one stays. Raises ValueError if there is no scene that works."""
@@ -272,7 +272,7 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
             on_step("Speaking the text")
             speech, note = add_voice(best.said, voice, out / "speech", cancel)
         on_step("Making the video")
-        drawn = timed("render", lambda: run_worker({"action": "render", "code": code, "shape": shape, "quality": quality, "pictures": files, "style": style, "speech": speech,
+        drawn = timed("render", lambda: run_worker({"action": "render", "code": code, "shape": shape, "quality": quality, "pictures": files, "style": style, "speech": speech, "sounds": sounds,
                                                     "fps": fps, "seed": seed}, out / "render", 600, cancel))
         video = drawn.get("video")
         if not drawn["ok"]:

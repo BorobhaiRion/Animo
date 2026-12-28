@@ -1,5 +1,5 @@
 {
-  "engine_pack": "2026.12-1",
+  "engine_pack": "2026.12-2",
   "components": {
     "llama": {
       "version": "v1.2.0 (b13368)",
@@ -35,6 +35,7 @@
     }
   },
   "python_packages": [
-    "manim[typst]==0.22.1"
+    "manim[typst]==0.22.1",
+    "pypdf==7.4.2"
   ]
 }

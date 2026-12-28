@@ -10,7 +10,7 @@ Use the thumbs and **Try again**, and check the facts before you share a video.
 - Charts light up the bar that the text talks about. Years become a real timeline. Things that rise or fall really do, two cars that
   drive towards each other meet, and a sad boy no longer smiles.
 - New drawings: puddle, firefly, thermos, server, stove, wall socket, charger, filter, roof, 15 more of our own for science, and 49 organs and technical things from two open collections.
-- **Files as input:** Markdown, text and CSV, or a table pasted from a spreadsheet. The app shows at once what is in it and what a video could show.
+- **Files as input:** Markdown, text, CSV and PDF, or a table pasted from a spreadsheet. The app shows at once what is in it and what a video could show.
 - **A real setup program.** One file to open, with shortcuts, updates that keep the AI, and a clean way to remove it. No administrator rights.
 - **The app learns from you.** Thumbs under every video. A picture you call wrong is not used for that word again, and a video you like becomes the example
   for similar ideas. It stays on your PC, and you can switch it off or delete it.
@@ -19,6 +19,12 @@ Use the thumbs and **Try again**, and check the facts before you share a video.
 - Videos from longer texts show the key sentences word for word, each with one clear picture. A bed in a garden is no longer a bed to sleep in.
 - **Tables and figures:** a table comes row by row, then the figure that fits: a line through time, bars side by side, bars or a pie. What the sentence
   names stands out. The program copies and calculates every number, not the AI.
+- **PDF files as input.** The app reads the headings, sentences and simple tables of a PDF, leaves out page numbers and references, and shows what a video could be about.
+  A scan without text cannot be read.
+- **Sound effects** that fit the scene: rain, wind, waves, an engine, a heartbeat, a bell, and small signs when something appears, moves or changes. The app works them out itself,
+  so nothing is downloaded. They can be switched off in the settings.
+- **Small life while people read.** Trees sway, boats bob, the sun turns, a heart beats. Balls roll, cars drive off, and the first scene opens close and steps back.
+- Clearer borders around everything one can press or type into.
 - **A camera.** It comes closer to what a sentence is about, travels along with something from place to place, and steps back at the end. The title and the caption stay where they are.
 - **Livelier motion.** Cars drive in, clouds float down, trees grow, rabbits hop. A circle really flows into a square, and a cloud whirls away and becomes the sun.
   Faint stars or a fine grid behind the picture show that the camera moves.

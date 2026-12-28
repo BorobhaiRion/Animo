@@ -19,7 +19,7 @@ from manim import (
 
 from clawkit_words import SIZES, colour_in, drawing_for, is_shape, scenery_for
 
-from . import film, numbers, theme, works
+from . import film, numbers, sound, theme, works
 from .geometry import contrast
 from .icons import icon
 from .layout import fit_picture, regions, wrapped_text
@@ -157,6 +157,7 @@ class Stage:
         self._ringed: set[str] = set()  # groups that stand in a ring, with lines between them
         self._film = scene.film
         self._came_close = -1  # the step in which the camera came closer. Once for each sentence is enough
+        self._heard: dict[str, int] = {}  # sounds of drawings, and the step in which they were heard
         self._looked: set[frozenset] = set()  # what it has seen from close by. The same way in and out again would only be restless
 
     # -- who is there --------------------------------------------------------------------
@@ -544,17 +545,39 @@ class Stage:
             elif a.where in _WITHIN and a.of in self.actors:
                 a.group.set_z_index(2)
         links = [self._link_moves(k) for k in self._links]
-        shots = self._film.whole(0.8)
+        first = len(new) == len(self.actors) and len(new) > 1 and not any(a.of or a.flat for a in new)
+        if first and self._film.view.whole:  # the story opens close to the first one, and steps back while the others arrive
+            self._film.open_on(new[0].group)
+        shots = self._film.whole(0.8 if moves else 0.6 + 0.4 * len(new))
         if moves:
             self.scene.play(*moves, *[m for m in links if m], *shots, run_time=0.8)
             shots = []
         if new:
             arrivals = (film.enter(a.group, drawing_for(a.look), quiet=bool(a.flat or a.of or a.many or getattr(a.thing, "claw_card", False))) for a in new)
-            self.scene.play(LaggedStart(*arrivals, lag_ratio=0.4, run_time=0.7 + 0.45 * len(new)), *shots)
+            time = 0.7 + 0.45 * len(new)
+            for i, a in enumerate(new):
+                drawing, when = drawing_for(a.look), time * 0.4 * i / (1 + 0.4 * (len(new) - 1))
+                self.scene.hear(film.sign(drawing), when)
+                self._hear_it(drawing, when + 0.3)
+            self.scene.play(LaggedStart(*arrivals, lag_ratio=0.4, run_time=time), *shots)
+
+    def _hear_it(self, drawing: str | None, after: float = 0.0) -> None:
+        """The sound that belongs to a drawing, once in a video, and only two in one sentence."""
+        own = sound.of(drawing)
+        if own and own not in self._heard and sum(step == self.step for step in self._heard.values()) < 2:
+            self._heard[own] = self.step
+            self.scene.hear(own, after)
+
+    def alive(self, seconds: float) -> list:
+        """While people read, a few things keep moving a little."""
+        if self._board is not None or seconds < 1:
+            return []
+        moving = [(a, how) for a in self.actors.values() if not a.many and not a.of and (how := film.life(drawing_for(a.look))) and not any(o.of == a.name for o in self.actors.values()) and not any(a.name in k for k in self._links)]
+        return [film.Alive(a.thing, how, seconds) for a, how in moving[:4]]
 
     def can_drift(self) -> bool:
         """Tables and formulas are read and not watched, so the camera keeps still."""
-        return bool(self.actors) or hasattr(self._board, "claw_go") or hasattr(self._board, "claw_trip")
+        return bool(self.actors) or any(hasattr(self._board, name) for name in ("claw_go", "claw_trip", "claw_events", "columns", "slices"))
 
     def _closer(self, *things, most: float = 1.6, time: float = 1.3) -> list:
         """The camera comes closer to what happens now. In the same sentence it only moves again if that would be outside the picture."""
@@ -593,7 +616,10 @@ class Stage:
             goals = {o.name: self._place(o, o.group.copy()) for o in self.actors.values()}
             both = [m for a in going for m in (a.group, goals[a.name])] + [goals[a.of] for a in going if a.of in goals]
             shots = self._closer(*both, most=1.45, time=1.6) or ([] if self._film.sees(both) else self._film.whole(1.6))
-            moves = [film.travel(o.group, goals[o.name], drawing_for(o.look), _to) if o in going else _to(o.group, goals[o.name]) for o in self.actors.values()]
+            for a in going:
+                self.scene.hear("hop" if drawing_for(a.look) in film._HOPS else "whoosh")
+                self._hear_it(drawing_for(a.look))
+            moves = [film.travel(o.group, goals[o.name], drawing_for(o.look), _to, o.thing) if o in going else _to(o.group, goals[o.name]) for o in self.actors.values()]
             self.scene.play(*moves, *[m for k in self._links if (m := self._link_moves(k))], *shots, run_time=1.6)
 
     def _look_ahead(self, ways: list[tuple[Actor, float]]) -> None:
@@ -632,6 +658,7 @@ class Stage:
             _paint(new, color)
         else:
             new.set_color(color)
+        self.scene.hear("swish")
         self.scene.play(a.thing.animate.become(new), *self._closer(a.group), run_time=1.1)
 
     def turn(self, name: str, drawing, words: str = "") -> None:
@@ -651,6 +678,8 @@ class Stage:
         old, old_thing, a.thing, a.group = a.group, a.thing, thing, group
         self._arrange()
         self._place(a, group)
+        self.scene.hear("become")
+        self._hear_it(drawing_for(a.look), 0.7)
         film.become(self.scene, old, group, old_thing, thing, self._closer(a.group, most=1.7, time=0.55))
 
     def resize(self, name: str, factor: float) -> None:
@@ -658,6 +687,7 @@ class Stage:
         if a:
             a.size *= max(factor, 0.85) if getattr(a.thing, "claw_card", False) else factor  # words have to stay readable
             self._arrange()
+            self.scene.hear("whoosh")
             self.scene.play(*[_to(o.group, self._place(o, o.group.copy())) for o in self.actors.values()], *self._film.whole(), run_time=1.2)
 
     def grow(self, name: str) -> None:
@@ -673,7 +703,8 @@ class Stage:
         gone = [k for k in self._links if a.name in k]
         links = [self._links.pop(k) for k in gone]
         del self.actors[a.name]
-        self.scene.play(FadeOut(a.group, scale=0.5), *[FadeOut(link) for link in links], *self._film.whole(0.7), run_time=0.7)
+        self.scene.hear("leave")
+        self.scene.play(film.go_away(a.group, drawing_for(a.look)), *[FadeOut(link) for link in links], *self._film.whole(0.7), run_time=0.7)
 
     def board(self, picture: Mobject) -> Mobject:
         """A chart, a graph or a formula takes the whole stage. Everybody else leaves."""
@@ -688,7 +719,8 @@ class Stage:
             fit_picture(picture, regions()["main"])
             stay = len(before)
             self.scene.play(*(ReplacementTransform(a, b) for a, b in zip(old.events, picture.events)), *([ReplacementTransform(old.line, picture.line)] if len(old.line.points) else [Create(picture.line)]), run_time=0.8)
-            self.scene.play(*(FadeIn(e) for e in picture.events[stay:]), run_time=0.6)
+            self.scene.hear("tick")
+            self.scene.play(*(FadeIn(e) for e in picture.events[stay:]), *self._film.on([*picture.events[max(0, stay - 1):]], 1.5, 0.9, 0.9), run_time=0.9)
             return picture
         sides, there = getattr(picture, "claw_sides", None), getattr(self._board, "claw_sides", None)
         if sides and sides == there:  # the same two sides, but one pushes harder now
@@ -709,7 +741,9 @@ class Stage:
             number = int(label) if str(label).isdigit() else 0
             for things, most in getattr(self._board, "claw_aim", lambda n: [])(number):
                 if shot := self._film.on(things, most, 1.1, 0.92) if things else self._film.whole(1.1):
+                    self.scene.hear("near")
                     self.scene.play(*shot)
+            self.scene.hear(f"note{number % 6}")
             self._board.claw_go(self.scene, number)
             return
         if hasattr(self._board, "claw_rows") or hasattr(self._board, "claw_series"):
@@ -727,7 +761,8 @@ class Stage:
         chosen = next((i for i, name in enumerate(data) if name.lower() == str(label).lower()), None)
         if columns is None or chosen is None:
             return
-        self.scene.play(*(c.animate.set_fill(theme.ACCENTS[1], 1) if i == chosen else c.animate.set_fill(theme.ACCENTS[0], 0.45) for i, c in enumerate(columns)), run_time=0.8)
+        self.scene.hear(f"note{chosen % 6}")
+        self.scene.play(*self._film.on([columns[chosen]], 1.3, 0.8, 0.95), *(c.animate.set_fill(theme.ACCENTS[1], 1) if i == chosen else c.animate.set_fill(theme.ACCENTS[0], 0.45) for i, c in enumerate(columns)), run_time=0.8)
         self.scene.play(Flash(columns[chosen].get_top(), color=theme.ACCENTS[1], line_length=0.22, num_lines=12, flash_radius=0.3), run_time=0.8)
 
     def point_out(self, *numbers: str) -> None:
@@ -769,15 +804,20 @@ class Stage:
     def spin(self, name: str) -> None:
         """Once around itself, like the Earth or a wheel."""
         if a := self._get(name):
+            self.scene.hear("whoosh")
+            self._hear_it(drawing_for(a.look))
             self.scene.play(Rotate(a.thing, angle=-2 * PI, about_point=a.thing.get_center(), rate_func=linear), *self._closer(a.group), run_time=3)
 
     def shake(self, name: str) -> None:
         if a := self._get(name):
+            self.scene.hear("rattle")
             self.scene.play(Wiggle(a.thing, scale_value=1.08, rotation_angle=0.03 * np.pi, run_time=1.2), *self._closer(a.group, time=1.2))
 
     def glow(self, name: str) -> None:
         if a := self._get(name):
             around = max(a.thing.width, a.thing.height) / 2
+            self.scene.hear("chime")
+            self._hear_it(drawing_for(a.look), 0.2)
             self.scene.play(a.thing.animate(rate_func=there_and_back, run_time=1).scale(1.12),
                             Flash(a.thing, color=theme.ACCENTS[1], line_length=0.22, num_lines=14, flash_radius=around + 0.12, run_time=1), *self._closer(a.group, time=1.0))
 
@@ -788,6 +828,7 @@ class Stage:
             return
         link = self._make_link(a, b)
         self._links[a.name, b.name] = link
+        self.scene.hear("tick")
         self.scene.play(Create(link), *self._closer(a.group, b.group, time=0.9), run_time=0.9)
 
     def _make_link(self, a: Actor, b: Actor, place=lambda actor: actor.group) -> Arrow:
@@ -839,6 +880,7 @@ class Stage:
         travellers = [one.copy().move_to(path.get_start()) for _ in range(5)]
         for t in travellers:
             t.set_z_index(3)
+        self.scene.hear("stream")
         self.scene.play(LaggedStart(*(MoveAlongPath(t, path, rate_func=linear) for t in travellers), lag_ratio=0.22, run_time=2.4), *self._closer(a.group, b.group if b else path))
         gets = [film.arrive(b.thing)] if b and not b.flat and not b.many else []
         self.scene.play(*(FadeOut(t, scale=0.3) for t in travellers), *gets, run_time=0.45)

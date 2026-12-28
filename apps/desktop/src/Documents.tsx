@@ -8,11 +8,11 @@ export type Attached = NewDocument & { found: Found };
 
 /** The button for a file. What is in the file is read on this PC. */
 export function AddDocument({ onFile }: { onFile: (file: File) => void }) {
-  const field = useRef<HTMLInputElement>(null), name = "Add a document: Markdown, text or a CSV table";
+  const field = useRef<HTMLInputElement>(null), name = "Add a document: PDF, Markdown, text or a CSV table";
   return (
     <>
       <button type="button" className="round" aria-label={name} title={name} onClick={() => field.current?.click()}><Icon name="file" /></button>
-      <input ref={field} type="file" hidden accept=".md,.markdown,.txt,.csv,.tsv" onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
+      <input ref={field} type="file" hidden accept=".pdf,.md,.markdown,.txt,.csv,.tsv" onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
     </>
   );
 }

@@ -30,9 +30,9 @@ from pathlib import Path
 from clawkit_shapes import check_shape
 
 from . import data, director, files, lessons, mechanism, models, planner, reader, team, voice
-from .llm import DATA, LocalModel
+from .llm import DATA, ROOT, RUNTIME, LocalModel
 from .pipeline import add_voice, make_video, run_worker, write_plan
-from .process import Cancel, Cancelled
+from .process import Cancel, Cancelled, Child
 from .room import Room
 from .subtitles import to_srt
 from .texts import list_texts, replace_texts, with_finished_words
@@ -43,7 +43,7 @@ MOST_PICTURES = 6
 LOOK = {"ratio": "shape", "style": "style", "voice": "voice"}  # kind of version: what it changes. "look" can change all three
 REDRAWN = ("words", "look", *LOOK)  # new versions that do not need the model
 STYLES = ("night", "paper", "chalkboard", "blueprint")
-DEFAULTS = {"theme": "dark", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "learn": True, "mode": "thorough"}
+DEFAULTS = {"theme": "dark", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "learn": True, "sounds": True, "mode": "thorough"}
 MODES = ("best", "thorough", "fast")  # two plans of which the better one stays, one plan with every picture checked, or everything in one go
 
 
@@ -102,7 +102,7 @@ class Studio:
         """What new videos start with, and how the app looks."""
         wanted = {**self.settings()["defaults"], **{k: v for k, v in changes.items() if k in DEFAULTS}}
         wanted["shape"] = check_shape(str(wanted["shape"]))
-        wanted |= {k: bool(wanted[k]) for k in ("check_plan", "ask", "learn")}
+        wanted |= {k: bool(wanted[k]) for k in ("check_plan", "ask", "learn", "sounds")}
         if wanted["mode"] not in MODES or wanted["seconds"] not in LENGTHS or wanted["quality"] not in QUALITIES or wanted["theme"] not in ("system", "light", "dark"):
             raise UserError("Choose one of the options in the list.")
         self._check_look(wanted["style"], wanted["voice"])
@@ -401,9 +401,34 @@ class Studio:
         return {"name": name, "file": f"document{ending}", "text": text}, found
 
     def look_into(self, given: dict) -> dict:
-        """What is in a file, and what a video about it could show. The AI is not needed for this."""
-        _, found = self._check_document(given)
-        return {"title": found.title, "words": found.words, "tables": [{"title": t.title, "rows": len(t.rows), "columns": len(t.headers), "figure": data.view(t).kind} for t in found.tables], "ideas": data.ideas(found)}
+        """What is in a file, and what a video about it could show. The AI is not needed for this. A PDF comes back as text."""
+        if given.get("pdf"):
+            given = {**given, "text": self._from_pdf(str(given["pdf"]))}
+        source, found = self._check_document(given)
+        return {"text": source["text"], "title": found.title, "words": found.words, "tables": [{"title": t.title, "rows": len(t.rows), "columns": len(t.headers), "figure": data.view(t).kind} for t in found.tables], "ideas": data.ideas(found)}
+
+    def _from_pdf(self, sent: str) -> str:
+        """Another process with little memory and time reads the file, so a broken one cannot stop the app."""
+        folder = self.home / "work" / f"pdf-{secrets.token_hex(4)}"
+        folder.mkdir(parents=True)
+        try:
+            (folder / "file.pdf").write_bytes(base64.b64decode(sent))
+            with (folder / "log.txt").open("w") as log, Child([RUNTIME / "python/python.exe", "-I", "-X", "utf8", ROOT / "engine/generator/pdf.py", folder / "file.pdf", folder / "text.md"], log, cwd=folder, memory_gb=2, alone=True) as child:
+                until = time.monotonic() + 60
+                while (code := child.poll()) is None and time.monotonic() < until:
+                    time.sleep(0.05)
+            if code == 3:
+                raise UserError("This PDF has a password. Save a copy without one, then add it again.")
+            if code != 0 or not (folder / "text.md").exists():
+                raise UserError("This PDF can't be read. Open it, copy the important part and paste it here.")
+            text = (folder / "text.md").read_text("utf-8")
+            if len(text.split()) < 15:
+                raise UserError("There is no text in this PDF, only pictures, as in a scan. Type or paste the important part instead.")
+            return text[:data.MOST]
+        except ValueError as problem:
+            raise problem if isinstance(problem, UserError) else UserError("This PDF is damaged.") from None
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
 
     def _document(self, project: dict) -> data.Document | None:
         if not (saved := project.get("document")):
@@ -681,6 +706,7 @@ class Studio:
 
     def _work(self, project: dict, version: dict, cancel: Cancel) -> None:
         started = time.time()
+        version["sounds"] = self.settings()["defaults"]["sounds"]
         # Manim creates many small files with long names, so the work happens in the app's own folder.
         out = self.home / "work" / project["id"]
         try:
@@ -733,7 +759,7 @@ class Studio:
         result = make_video(
             model, lessons.told(team.with_answers(project["prompt"], project.get("answers")), version.get("opinion")), out, shape=version["shape"], seconds=project["seconds"], seed=len(project["versions"]) * 100,
             quality=version["quality"], previous=base["code"] if base else None, change=version["request"] if base else None,
-            pictures=self._pictures(project), style=version["style"], voice=version["voice"], plan=version["plan"] if version.get("checked") else None,
+            pictures=self._pictures(project), style=version["style"], voice=version["voice"], sounds=version["sounds"], plan=version["plan"] if version.get("checked") else None,
             cancel=cancel, on_step=self._stage, on_plan=self._plan,
         )
         self._finish(project, version, result)
@@ -768,7 +794,7 @@ class Studio:
                 version.update(status="plan", plan=board.lines(), model=self.settings()["model"], message=None)
                 return True
         try:
-            result = team.make_video(crew, idea, out, quality=version["quality"], style=version["style"], voice=version["voice"], board=board, review=not sure, brief=brief, two=version["mode"] == "best",
+            result = team.make_video(crew, idea, out, quality=version["quality"], style=version["style"], voice=version["voice"], sounds=version["sounds"], board=board, review=not sure, brief=brief, two=version["mode"] == "best",
                                      on_step=self._stage, on_plan=self._whole_plan, **given)
         except ValueError:  # no plan, or no scene that works
             return False
@@ -814,7 +840,7 @@ class Studio:
             board = planner.change(crew.director(planner.START), old, version["request"], project["prompt"], version["shape"], len(project["versions"]) * 100, cancel)
             if board is None or director.cast(board).steps == director.cast(old).steps and board.title == old.title:
                 return False
-            result = team.make_video(crew, project["prompt"], out, quality=version["quality"], style=version["style"], voice=version["voice"], board=board, review=False,
+            result = team.make_video(crew, project["prompt"], out, quality=version["quality"], style=version["style"], voice=version["voice"], sounds=version["sounds"], board=board, review=False,
                                      pictures=self._pictures(project), seconds=project["seconds"], shape=version["shape"], cancel=cancel, on_step=self._stage, on_plan=self._whole_plan)
         except Cancelled:
             raise
@@ -855,7 +881,7 @@ class Studio:
             self._stage("Speaking the text")
             speech, note = add_voice(checked.get("said", []), version["voice"], out / "speech", cancel)
         self._stage("Making the video")
-        result = run_worker({**job, "action": "render", "quality": version["quality"], "fps": 30, "speech": speech}, out / "render", 600, cancel) if checked["ok"] else checked
+        result = run_worker({**job, "action": "render", "quality": version["quality"], "fps": 30, "speech": speech, "sounds": version["sounds"]}, out / "render", 600, cancel) if checked["ok"] else checked
         if not result["ok"]:
             version.update(status="failed", message="This change broke the video. The earlier version is still there.", details=result["error"])
             return
@@ -897,7 +923,7 @@ class Studio:
             pictures = {p["name"]: str(p["path"]) for p in self._pictures(project)}
             speech, _ = add_voice(version.get("said") or [], version.get("voice") or "", work / "speech", cancel)
             result = run_worker({"action": "render", "code": version["code"], "shape": version["shape"], "quality": quality,
-                                 "fps": fps, "seed": 0, "pictures": pictures, "style": version.get("style") or "night", "speech": speech}, work, 3600, cancel)
+                                 "fps": fps, "seed": 0, "pictures": pictures, "style": version.get("style") or "night", "speech": speech, "sounds": bool(version.get("sounds"))}, work, 3600, cancel)
             if not result["ok"]:
                 raise UserError("Saving failed. Try a lower quality.")
             note = f" - {quality}" + (" 60 fps" if fps == 60 else "")

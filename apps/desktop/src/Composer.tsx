@@ -4,7 +4,7 @@ import { Icon } from "./icons";
 /** Spelling and writing help of the browser can send the text to its maker. Nothing typed here may leave the PC. */
 export const PRIVATE = { spellCheck: false, autoComplete: "off", writingsuggestions: "false", "data-ms-editor": "false" } as object;
 
-export const READABLE = /\.(md|markdown|txt|csv|tsv)$/i;
+export const READABLE = /\.(pdf|md|markdown|txt|csv|tsv)$/i;
 
 /** The message box, the same on the start screen and in a project. */
 export function Composer({ value, onChange, label, placeholder, most, ready, onSend, onStop, onPhoto, onDocument, tools, above, focus }: {

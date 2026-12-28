@@ -80,6 +80,7 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
     clawkit.use_style(job.get("style") or "night")
     clawkit.pictures.use(job.get("pictures") or {})
     clawkit.known.speech[:] = job.get("speech") or []
+    clawkit.known.sounds = bool(job.get("sounds")) and not checking
     manim.Text.set_default(font=clawkit.theme.FONT)
     manim.config.media_dir = str(work / "media")  # never shared: Manim's caches are not safe across processes
     manim.config.verbosity = "ERROR"

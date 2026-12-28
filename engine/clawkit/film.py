@@ -159,6 +159,13 @@ class Film:
             return []  # it is good as it is, and a camera that never rests makes people dizzy
         return [Shot(self.view, centre, close, time)]
 
+    def open_on(self, thing, close: float = 1.5) -> None:
+        """Begin close to somebody who is about to appear, without a move."""
+        area = regions()["main"]
+        close = min(close, area.width * 0.8 / max(thing.width, 0.1), area.height * 0.72 / max(thing.height, 0.1))
+        if close > 1.1:
+            self.view.centre, self.view.close = thing.get_center()[:2].copy(), close
+
     def sees(self, things) -> bool:
         """Are all of these inside the picture as it is filmed now?"""
         if self.view.whole:
@@ -182,7 +189,7 @@ _DRIVES = frozenset("automobile taxi bus trolleybus minibus ambulance fire-engin
                     "speedboat sailboat horse dog cat cow pig elephant fish tropical-fish shark whale dolphin person-running person-walking person-biking submarine canoe".split())
 _FLIES = frozenset("cloud cloud-with-rain cloud-with-snow cloud-with-lightning sun full-moon crescent-moon star glowing-star airplane small-airplane helicopter bird eagle dove butterfly honeybee balloon kite rocket parachute snowflake droplet comet".split())
 _GROWS = frozenset("seedling evergreen-tree deciduous-tree palm-tree potted-plant herb sunflower tulip rose cherry-blossom blossom hibiscus cactus mushroom four-leaf-clover house houses office-building school factory hospital castle bank mountain snow-capped-mountain volcano".split())
-_HOPS = frozenset("rabbit rabbit-face frog kangaroo soccer-ball basketball tennis-ball baseball cricket person-running chipmunk mouse grasshopper cricket-insect".split())
+_HOPS = frozenset("rabbit rabbit-face frog kangaroo cricket chipmunk mouse grasshopper cricket-insect".split())
 
 
 def _photo(group: Mobject) -> bool:
@@ -205,8 +212,8 @@ def enter(group: Mobject, drawing: str | None, quiet: bool = False) -> Animation
 class Travel(MoveToTarget):
     """On the way to its new place, a rabbit hops and a bird flies in a bow."""
 
-    def __init__(self, mobject: Mobject, hops: int = 0, bow: float = 0.0, **kwargs):
-        self.hops, self.bow = hops, bow
+    def __init__(self, mobject: Mobject, hops: int = 0, bow: float = 0.0, thing: Mobject | None = None, roll: float = 0.0, **kwargs):
+        self.hops, self.bow, self.thing, self.roll = hops, bow, thing, roll
         super().__init__(mobject, **kwargs)
 
     def interpolate_mobject(self, alpha: float) -> None:
@@ -214,15 +221,19 @@ class Travel(MoveToTarget):
         t = min(max(self.rate_func(alpha), 0), 1)
         if lift := (0.55 * abs(np.sin(np.pi * self.hops * t)) if self.hops else self.bow * np.sin(np.pi * t)):
             self.mobject.shift(UP * lift)
+        if self.thing is not None and self.roll:
+            self.thing.rotate(self.roll * t, about_point=self.thing.get_center())
 
 
-def travel(group: Mobject, target: Mobject, drawing: str | None, plain) -> Animation:
+def travel(group: Mobject, target: Mobject, drawing: str | None, plain, thing: Mobject | None = None) -> Animation:
     way = target.get_center() - group.get_center()
     far = np.linalg.norm(way)
     if _photo(group) or far < 0.8 or abs(way[0]) < abs(way[1]):
         return plain(group, target)
     group.generate_target()
     group.target.become(target)
+    if drawing in ROLLS and thing is not None:  # whole turns, so it ends as it began
+        return Travel(group, thing=thing, roll=-2 * np.pi * np.sign(way[0]) * max(1, round(far / max(np.pi * thing.width, 1e-6))))
     if drawing in _HOPS:
         return Travel(group, hops=max(2, round(far / 1.6)))
     return Travel(group, bow=0.7 if drawing in _FLIES else 0.0)
@@ -262,3 +273,64 @@ def become(scene, old: Mobject, new: Mobject, old_thing: Mobject, new_thing: Mob
 def arrive(mob: Mobject) -> Animation:
     """Somebody who gets something swells a little."""
     return mob.animate(rate_func=lambda t: np.sin(np.pi * smooth(t))).scale(1.09, about_point=mob.get_center() + ORIGIN)
+
+
+# -- small life while people read ----------------------------------------------------------
+
+_SWAYS = frozenset("evergreen-tree deciduous-tree palm-tree potted-plant herb sunflower tulip rose cherry-blossom hibiscus seedling four-leaf-clover balloon kite bell mushroom".split())
+_FLOATS = frozenset("cloud cloud-with-rain cloud-with-snow bird eagle dove butterfly honeybee fish tropical-fish shark whale dolphin octopus jellyfish ship sailboat motor-boat canoe airplane helicopter rocket satellite parachute astronaut full-moon crescent-moon submarine ghost".split())
+_TURNS = frozenset("sun gear wheel cyclone globe-showing-europe-africa ferris-wheel atom-symbol dvd optical-disk".split())
+_BEATS = frozenset("anatomical-heart red-heart fire light-bulb star glowing-star sparkles brain lungs high-voltage candle alarm-clock".split())
+ROLLS = frozenset("soccer-ball basketball tennis-ball baseball volleyball american-football wheel coin yarn billiards bowling red-circle blue-circle orange-circle green-circle".split())
+
+
+class Alive(Animation):
+    """A tree sways, a boat bobs, the sun turns, a heart beats. At the end, everything stands exactly as before."""
+
+    def __init__(self, thing: Mobject, how: str, seconds: float, lead: float = 0.0, **kwargs):
+        self.how, self.lead, self.now = how, lead, (0.0, 0.0, 1.0)
+        self.beats = max(1, round(seconds / {"sway": 2.6, "float": 2.4, "beat": 1.1}.get(how, 1)))
+        self.seconds = seconds
+        super().__init__(thing, run_time=seconds, rate_func=lambda t: t, **kwargs)
+
+    def begin(self) -> None:
+        self.foot = self.mobject.get_bottom().copy()  # a tree turns around the place where it stands
+        super().begin()
+
+    def interpolate_mobject(self, alpha: float) -> None:
+        wave = np.sin(2 * np.pi * self.beats * alpha) if 0 < alpha < 1 else 0.0
+        lift, angle, size = 0.0, 0.0, 1.0
+        if self.how == "sway":
+            angle = 0.045 * wave
+        elif self.how == "float":
+            lift = 0.09 * wave
+        elif self.how == "turn":
+            angle = 0.22 * self.seconds * alpha
+        else:
+            size = 1 + 0.07 * max(0.0, wave) ** 2
+        lift0, angle0, size0 = self.now
+        self.now = lift, angle, size
+        foot = self.foot if self.how == "sway" else self.mobject.get_center()
+        self.mobject.shift(UP * (lift - lift0))
+        if angle != angle0:
+            self.mobject.rotate(angle - angle0, about_point=foot)
+        if size != size0:
+            self.mobject.scale(size / size0, about_point=self.mobject.get_center())
+
+
+def life(drawing: str | None) -> str | None:
+    return "sway" if drawing in _SWAYS else "float" if drawing in _FLOATS else "turn" if drawing in _TURNS else "beat" if drawing in _BEATS else None
+
+
+def go_away(group: Mobject, drawing: str | None) -> Animation:
+    """Cars drive off, birds and balloons fly up, and the rest shrinks away."""
+    if drawing in _DRIVES and not _photo(group):
+        return FadeOut(group, shift=(LEFT if group.get_center()[0] < 0 else RIGHT) * 2.4)
+    if drawing in _FLIES and not _photo(group):
+        return FadeOut(group, shift=UP * 1.6)
+    return FadeOut(group, scale=0.5)
+
+
+def sign(drawing: str | None) -> str:
+    """The small sound of somebody who appears."""
+    return "whoosh" if drawing in _DRIVES or drawing in _FLIES else "pop"

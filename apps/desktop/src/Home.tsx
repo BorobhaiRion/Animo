@@ -67,6 +67,8 @@ function FirstModel({ state, onMore }: { state: State; onMore: () => void }) {
   );
 }
 
+const base64 = (f: File) => new Promise<string>((done, wrong) => { const r = new FileReader(); r.onload = () => done(String(r.result).split(",")[1] ?? ""); r.onerror = () => wrong(new Error("This file can't be opened.")); r.readAsDataURL(f); });
+
 let file: Attached | null = null, draft = "";  // an unfinished idea survives a look at another project
 
 export function Home({ state, run, onModels, onMake, onShowJob }: {
@@ -79,8 +81,11 @@ export function Home({ state, run, onModels, onMake, onShowJob }: {
   const [document_, setDocument] = useState(file);
   file = document_;
   const read = (f: File) => void run(async () => {
-    const given = { name: f.name, text: f.size > 1_200_000 ? "x".repeat(400_000) : await f.text() };  // the engine says that it is too long
-    setDocument({ ...given, found: await api.lookInto(given) });
+    const isPdf = /\.pdf$/i.test(f.name);
+    if (isPdf && f.size > 28_000_000) throw new Error("This PDF is larger than 28 MB. Use a smaller one, or paste the important part.");
+    const given = isPdf ? { name: f.name, text: "", pdf: await base64(f) } : { name: f.name, text: f.size > 1_200_000 ? "x".repeat(400_000) : await f.text() };  // the engine says that it is too long
+    const found = await api.lookInto(given);
+    setDocument({ name: f.name, text: found.text, found });
   });
   const [own, setOwn] = useState<Partial<Defaults>>({});  // only what differs from the settings
   const now = { ...state.settings.defaults, ...own };

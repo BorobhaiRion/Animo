@@ -2,6 +2,7 @@
 
 things: list = []
 speech: list[dict] = []  # sound files for the captions, in order. Set by the worker
+sounds = False  # with sound effects. Set by the worker
 presenter = False  # one person is on screen, so the next picture gets the half next to them
 
 
