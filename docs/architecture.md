@@ -104,7 +104,7 @@ marked as `claw_fixed` (title and caption) stays where it is. Close to them, the
 The stage decides when, not the AI: once for each sentence at most, never twice for the same things, and never for tables. The ready-made ways to explain say themselves
 where to look (`claw_aim`). The AI that checks the pictures always gets the whole picture.
 `Alive` keeps some things moving a little while people read, and leaves them exactly where they were.
-`clawkit/sound.py` works out every sound effect with a few formulas. `Scene.hear(name)` plays one, and a drawing brings its own along once in a video (`sound.of`).
+`clawkit/sound.py` works out every sound effect with a few formulas. `Scene.hear(name)` plays one, 16 decibels quieter while the voice speaks, and a drawing brings its own along once in a video (`sound.of`).
 `enter`, `travel` and `become` give things their own way to appear, to go and to change, by the name of their drawing.
 
 ### Files and tables

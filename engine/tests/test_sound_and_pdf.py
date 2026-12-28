@@ -62,6 +62,26 @@ def test_a_check_makes_no_sound(tmp_path):
     assert len(heard) >= 4
 
 
+def test_effects_stay_behind_the_voice(tmp_path):
+    gains = []
+
+    def construct(self):
+        self.add_sound = lambda file, time_offset=0, gain=None: gains.append(gain) if "sounds" in str(file) else None
+        self.hear("pop")
+        self.say("Somebody explains this.")
+        self.hear("pop")
+        self.wait(3)
+        self.hear("pop")
+
+    known.sounds, known.speech[:] = True, [{"file": "voice.wav", "seconds": 2.0}]
+    try:
+        play(tmp_path, construct)
+    finally:
+        known.sounds = False
+        known.speech.clear()
+    assert gains[1] <= -15 and gains[0] == gains[2] > -10
+
+
 def make_pdf(pages: list[list[tuple[int, int, int, str]]]) -> bytes:
     """A small PDF: for each page (x, y, size, words)."""
     objects = [b"<< /Type /Catalog /Pages 2 0 R >>", b"", b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]

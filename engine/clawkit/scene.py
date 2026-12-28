@@ -67,6 +67,7 @@ class ClawScene(Scene):
         self._bubble: Mobject | None = None  # what a stick figure is saying
         self._caption: Mobject | None = None
         self._read_until = 0.0  # when the caption has been read
+        self._speaks_until = 0.0  # when the voice has finished the sentence
         self._in_a_row = 0  # animations since the last caption
         self._seen_until = 0.0  # when the words in the picture have been read
         self._captions_lead = self._says_first()
@@ -100,12 +101,14 @@ class ClawScene(Scene):
             return 0.0
         sound = known.speech[number]
         self.add_sound(sound["file"])
+        self._speaks_until = self.time + sound["seconds"]
         return sound["seconds"] + 0.35  # a short breath before the next sentence
 
     def hear(self, name: str | None, after: float = 0.0) -> None:
-        """A sound effect, from now on or a little later. With a voice, the effects are quieter."""
+        """A sound effect, from now on or a little later. While somebody speaks, it stays far behind the voice, and in the pauses it comes forward."""
         if known.sounds and name:
-            self.add_sound(str(sound.make(name, Path(config.media_dir) / "sounds")), time_offset=after, gain=-5 if known.speech else None)
+            spoken = self.time + after < self._speaks_until
+            self.add_sound(str(sound.make(name, Path(config.media_dir) / "sounds")), time_offset=after, gain=-16 if spoken else -6 if known.speech else None)
 
     def _sentences(self) -> int:
         return sum(s["kind"] != "title" for s in self.claw_said)

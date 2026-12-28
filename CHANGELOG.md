@@ -23,6 +23,7 @@ Use the thumbs and **Try again**, and check the facts before you share a video.
   A scan without text cannot be read.
 - **Sound effects** that fit the scene: rain, wind, waves, an engine, a heartbeat, a bell, and small signs when something appears, moves or changes. The app works them out itself,
   so nothing is downloaded. They can be switched off in the settings.
+  While a voice explains, they step back behind it, and they come forward in the pauses.
 - **Small life while people read.** Trees sway, boats bob, the sun turns, a heart beats. Balls roll, cars drive off, and the first scene opens close and steps back.
 - Clearer borders around everything one can press or type into.
 - **A camera.** It comes closer to what a sentence is about, travels along with something from place to place, and steps back at the end. The title and the caption stay where they are.
