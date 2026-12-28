@@ -32,6 +32,9 @@ Last updated on 28 December 2026. The [build plan](plan.md) lists all stages.
 - PDF, Markdown, text and CSV files, and tables pasted from a spreadsheet. The app finds the texts and tables in them, chooses the figure, and works out the highest,
   the lowest and the change. The AI never copies a number. See the [study](research/09-tables-and-figures.md).
 - Eight ready-made ways to explain "how" and "why" questions. See the [study](research/10-ways-to-explain-and-learning.md).
+- Voice input with Whisper, which writes while one speaks. In 8 conditions, such as noise, echo, a quiet microphone and quick speech, 95 to 98 percent of the words were right, and
+  98.6 percent in recordings of 8 to 21 seconds. Rare words such as "mitosis" are its weak spot. In a first test, all 12 English recordings were understood, half of them with noise, and both noisy ones in Spanish and French had one small mistake each.
+  One recording ends after 28 seconds, because words got lost in longer ones. A computer voice spoke all of this. One person has tried it with their own voice, and it worked well.
 - Sound effects that the app works out itself, without any download. Their pitch, length and loudness are tested, but nobody has judged yet how they sound.
 - A camera that comes closer, travels along and steps back, and motion that fits the thing: cars drive in, rabbits hop, a circle becomes a square. It is flat: there are no
   camera angles in 3D. Drawing a video takes 5 to 15 seconds longer on the test laptop.

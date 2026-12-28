@@ -71,7 +71,7 @@ export function Sidebar({ state, opened, run, onOpen, onSoon, onSettings, onHide
         {!state.projects.length && <p className="none">Your videos will appear here.</p>}
       </div>
       {download && !download.error && (
-        <div className="loading" role="status">{download.id === "voice" ? "Getting the voices" : "Downloading the AI"}
+        <div className="loading" role="status">{download.id === "voice" ? "Getting the voices" : download.id === "listen" ? "Getting voice input" : "Downloading the AI"}
           <progress max={download.size} value={download.done} aria-label="Download" /><small>{megabytes(download.done)} of {download.size < 1e9 ? megabytes(download.size) : gigabytes(download.size)}</small></div>
       )}
       <button type="button" className="entry" onClick={onSettings}><Icon name="settings" />Settings</button>

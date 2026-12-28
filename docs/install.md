@@ -29,6 +29,9 @@ laptop. The PC works hard during that time, so the fan may get loud.
 
 From now on, the app also works without internet. You find it in the Start menu and on the desktop.
 
+To speak instead of typing, click the microphone in the message box. The first time, it gets a download of 200 MB, and Windows or the window may ask whether the
+microphone is allowed.
+
 Tell the app what you think with the thumbs under a video. It then avoids wrong pictures and follows the videos you liked.
 
 Under each video, the menu with the three dots has more: subtitles, other qualities up to 4K, and the source code of the video.

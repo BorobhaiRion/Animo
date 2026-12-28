@@ -7,6 +7,7 @@ import { Item, Menu } from "./Menu";
 import { isReady, ModeMenu, realMode, type Run } from "./Models";
 import { GetVoice, languagesOf, LENGTHS, Outline, OwnRatio, QUALITIES, ratioName, RATIOS, Segments, styleName, STYLES, Swatch, Switch, voiceName } from "./Options";
 import { AddPicture, PictureChips } from "./Pictures";
+import { Talk } from "./Talk";
 import { Spark } from "./Sky";
 
 /** Made with this app and its default model. Only the style was changed. */
@@ -140,6 +141,7 @@ export function Home({ state, run, onModels, onMake, onShowJob }: {
               </Menu>
               <span className="space" />
               <ModeMenu state={state} mode={now.mode} onChange={(mode) => set({ mode })} onMore={onModels} />
+              <Talk state={state} text={prompt} onText={(all) => setPrompt(all.slice(0, 600))} />
             </>
           } />
         {line > 0 && <p className="under">{line === 1 ? "One video is being made." : `${line} videos are in the line.`} A new idea starts after {line === 1 ? "it" : "them"}. <button type="button" className="link" onClick={onShowJob}>Show the video</button></p>}

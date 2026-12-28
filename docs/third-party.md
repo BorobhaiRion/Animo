@@ -8,6 +8,7 @@ Exact versions and checksums are in `engine/engine.lock.json`, `models/registry.
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Running the AI model | MIT |
 | [Python](https://github.com/astral-sh/python-build-standalone) | Running Manim | PSF-2.0 |
 | [Typst](https://github.com/typst/typst) and [MiTeX](https://github.com/mitex-rs/mitex) | Formulas | Apache-2.0 |
+| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and [Whisper Small](https://huggingface.co/ggerganov/whisper.cpp) by OpenAI | Voice input, an optional download | MIT |
 | [pypdf](https://github.com/py-pdf/pypdf) | Reading the text of PDF files | BSD-3-Clause |
 | [Fluent Emoji](https://github.com/microsoft/fluentui-emoji), packed by [Iconify](https://github.com/iconify/icon-sets) | Colour drawings. Copyright Microsoft Corporation | MIT |
 | [Health Icons](https://github.com/resolvetosavelives/healthicons), packed by Iconify | 33 drawings of organs and medical things, with colours added by us | CC0-1.0 |

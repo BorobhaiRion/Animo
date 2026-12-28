@@ -4,6 +4,7 @@ import { api, shortPath, type Defaults, type State } from "./api";
 import { Dialog } from "./Dialog";
 import { Icon, Wave, type IconName } from "./icons";
 import { ModelList, StepList, type Run } from "./Models";
+import { GetListen } from "./Talk";
 import { LENGTHS, QUALITIES, RatioTiles, Segments, StyleTiles, Switch, VoiceSelect } from "./Options";
 
 export type Tab = "general" | "videos" | "model" | "about";
@@ -65,6 +66,9 @@ export function Settings({ state, run, start, onOpen, onClose }: { state: State;
                 <Segments label="Way of working" value={now.mode} onChange={(mode) => set({ mode })} options={[{ id: "best", name: "Best of two" }, { id: "thorough", name: "Thorough" }, { id: "fast", name: "Fast" }]} />
               </Row>
               <Row title="Voice" text={state.voice.installed ? "Reads the captions aloud." : "Reads the captions aloud, without internet."}><VoiceSelect state={state} value={now.voice} onChange={(voice) => set({ voice })} /></Row>
+              <Row title="Voice input" text={state.listen.installed ? "Click the microphone in the message box and speak. What you say stays on your PC." : "Speak your idea instead of typing it, without internet."}>
+                {state.listen.installed ? <select aria-label="Language you speak" value={now.speaks} onChange={(e) => set({ speaks: e.target.value })}>{state.listen.languages.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select> : <GetListen state={state} />}
+              </Row>
               <Row title="Sound effects" text="Quiet sounds that fit the scene, such as rain, an engine or a chime.">
                 <Switch label="Sound effects" on={now.sounds} onChange={(sounds) => set({ sounds })} />
               </Row>

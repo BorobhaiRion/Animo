@@ -29,6 +29,7 @@ from generator.studio import Studio  # noqa: E402
 
 RUNNING = DATA / "app/running.json"  # where the open app can be reached
 TITLES = ("Manim-Claw", "Making your video…", "Your video is ready")  # what the page calls its window, see App.tsx
+USUAL = 47815  # the same address every time, so Windows and Edge remember that the microphone is allowed
 QUIET = 150  # seconds without a sign of life from the page. A hidden window may only report once a minute
 
 
@@ -118,7 +119,10 @@ def main() -> None:
             open_window(address)
         return
     studio = Studio()
-    server, address = serve.start(studio)
+    try:
+        server, address = serve.start(studio, USUAL)
+    except OSError:  # another program has it
+        server, address = serve.start(studio)
     RUNNING.write_text(json.dumps({"address": address}), "utf-8")
     try:
         wait_until_closed(open_window(address), lambda: server.last_seen)

@@ -19,6 +19,8 @@ Use the thumbs and **Try again**, and check the facts before you share a video.
 - Videos from longer texts show the key sentences word for word, each with one clear picture. A bed in a garden is no longer a bed to sleep in.
 - **Tables and figures:** a table comes row by row, then the figure that fits: a line through time, bars side by side, bars or a pie. What the sentence
   names stands out. The program copies and calculates every number, not the AI.
+- **Voice input.** Click the microphone in the message box and speak your idea, or a change to a video. The words appear on your PC while you speak, and you can correct them
+  before you send them. No recording is kept. It is an optional download of 200 MB and knows 20 languages by choice.
 - **PDF files as input.** The app reads the headings, sentences and simple tables of a PDF, leaves out page numbers and references, and shows what a video could be about.
   A scan without text cannot be read.
 - **Sound effects** that fit the scene: rain, wind, waves, an engine, a heartbeat, a bell, and small signs when something appears, moves or changes. The app works them out itself,

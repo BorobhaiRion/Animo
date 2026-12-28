@@ -6,6 +6,7 @@ import { Item, Menu } from "./Menu";
 import type { Run } from "./Models";
 import { AddPicture, PictureChips } from "./Pictures";
 import { Spark, Trail } from "./Sky";
+import { Talk } from "./Talk";
 import { LookDialog, SaveDialog, WordsDialog } from "./VideoDialogs";
 
 const sides = (shape: string): [number, number] => { const [w = 16, h = 9] = shape.split(":").map(Number); return [w, h]; };
@@ -219,7 +220,7 @@ export function Thread({ project, state, run }: { project: Project; state: State
             {base && target && <p className="base">Changing the version “{target.request.length > 50 ? `${target.request.slice(0, 50)}…` : target.request}”<button type="button" className="bare" aria-label="Change the newest version instead" onClick={() => setBase(null)}><Icon name="close" /></button></p>}
             <PictureChips items={pictures} />
           </>}
-          tools={<><AddPicture taken={pictures.map((p) => p.name)} disabled={busy} dropped={dropped} onDone={() => setDropped(null)} onAdd={(p) => run(() => api.addPicture(project.id, p))} /><span className="space" /></>} />
+          tools={<><AddPicture taken={pictures.map((p) => p.name)} disabled={busy} dropped={dropped} onDone={() => setDropped(null)} onAdd={(p) => run(() => api.addPicture(project.id, p))} /><span className="space" />{!busy && target && <Talk state={state} text={text} onText={(all) => setText(all.slice(0, 400))} />}</>} />
         <p className="under">The AI can make mistakes. Check the facts before you share a video.</p>
       </div></div>
     </main>

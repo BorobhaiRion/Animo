@@ -145,7 +145,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         length = int(self.headers.get("Content-Length") or 0)
-        limit = 40_000_000 if re.fullmatch(r"/api/(projects(/\w+/pictures)?|document)", urlparse(self.path).path) else 100_000  # room for pictures
+        limit = 40_000_000 if re.fullmatch(r"/api/(projects(/\w+/pictures)?|document|listen)", urlparse(self.path).path) else 100_000  # room for pictures
         if not self._allowed() or length > limit or not (self.headers.get("Content-Type") or "").startswith("application/json"):
             self.close_connection = True
             self.rfile.read(min(length, 200_000))  # hanging up in the middle would hide the answer
@@ -205,6 +205,12 @@ class Handler(BaseHTTPRequestHandler):
             studio.choose_step(str(data.get("step")), str(data.get("id") or ""))
         elif path == "/api/models/download":
             studio.download_model(str(data.get("id")))
+        elif path == "/api/listen":
+            answer = {"text": studio.listen(str(data.get("sound") or ""), bool(data.get("more")))}
+        elif path == "/api/listen/begin":
+            studio.begin_listening()
+        elif path == "/api/listen/download":
+            studio.download_listen()
         elif path == "/api/voice/download":
             studio.download_voice()
         elif path == "/api/models/stop":

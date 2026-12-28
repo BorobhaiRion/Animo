@@ -97,6 +97,14 @@ Before a model is loaded, the room checks that there is enough free memory. The 
 free for everything else. `models/registry.json` says for each model which steps it can do (`jobs`), how much of a PC it needs (`level`), and whether we have made
 videos with it (`tested`).
 
+### Voice input
+
+`Talk.tsx` records with the microphone and sends the recording to the app's own service. `generator/listen.py` turns it into 16 kHz sound and lets whisper.cpp write it down,
+in a process of its own. Two things make it quick: Whisper only looks at the part where somebody speaks and not at 30 seconds, and it is told the language. A sentence then takes
+1.5 seconds on the test laptop instead of 10. While somebody speaks, Whisper stays loaded (`Ear`) and goes over everything so far again and again, so words appear about a second
+later and earlier ones get better. A last pass follows at the end. If it has fewer words than there were before, it listens once more and looks at everything, because Whisper sometimes
+leaves out a sentence. If the loaded one breaks, a fresh one takes over. The recording is deleted at once. The app uses the same port every time, so the browser remembers that the microphone is allowed.
+
 ### Camera and motion
 
 `clawkit/film.py` films the scene. The camera only changes how things are drawn: everything keeps its place, so the layout and the checks do not notice it, and what is

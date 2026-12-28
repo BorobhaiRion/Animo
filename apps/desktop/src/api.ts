@@ -17,8 +17,8 @@ export type Listed = { id: string; title: string; changed: number; missing: bool
 /** Two plans of which the better one stays, one plan with every picture checked, or everything in one go. */
 export type Mode = "best" | "thorough" | "fast";
 /** What new videos start with, and how the app looks. */
-export type Defaults = { theme: "system" | "light" | "dark"; shape: string; seconds: number; quality: string; style: string; voice: string; check_plan: boolean; ask: boolean; learn: boolean; sounds: boolean; mode: Mode };
-export type State = { settings: { model: string; planner: string; steps: Record<Step, string>; place: string; defaults: Defaults }; models: Model[]; job: Job | null; waiting: string[]; usual: number | null; team: { helper: string; ready: boolean }; download: Download | null; projects: Listed[]; learned: { liked: number; wrong: number };
+export type Defaults = { theme: "system" | "light" | "dark"; shape: string; seconds: number; quality: string; style: string; voice: string; check_plan: boolean; ask: boolean; learn: boolean; sounds: boolean; speaks: string; mode: Mode };
+export type State = { settings: { model: string; planner: string; steps: Record<Step, string>; place: string; defaults: Defaults }; models: Model[]; job: Job | null; waiting: string[]; usual: number | null; team: { helper: string; ready: boolean }; download: Download | null; projects: Listed[]; learned: { liked: number; wrong: number }; listen: { installed: boolean; size: number; languages: { id: string; name: string }[] };
   voice: { installed: boolean; size: number; voices: { id: string; name: string; language: string }[] } };
 /** A head goes on a stick figure. "data" is a PNG as a data address. */
 export type NewPicture = { name: string; use: "head" | "picture"; data: string };
@@ -40,7 +40,7 @@ export type Project = { id: string; title: string; prompt: string; seconds: numb
 /** Sent after every action, so the window shows its result at once. */
 export const CHANGED = "claw-changed";
 
-async function call<T>(path: string, body?: unknown): Promise<T> {
+async function call<T>(path: string, body?: unknown, tells = true): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, body === undefined ? {} : {
@@ -51,7 +51,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   }
   const data = await response.json().catch(() => ({ error: "Open Manim-Claw from its own window." }));
   if (!response.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
-  if (body !== undefined) dispatchEvent(new Event(CHANGED));
+  if (body !== undefined && tells) dispatchEvent(new Event(CHANGED));
   return data as T;
 }
 
@@ -71,6 +71,9 @@ export const api = {
   judge: (project: string, version: string, opinion: Partial<Opinion>) => call(`/api/projects/${project}/opinion`, { version, ...opinion }),
   forgetLessons: () => call("/api/lessons/forget", {}),
   useFor: (step: Step, id: string) => call("/api/step", { step, id }),
+  listen: (sound: string, more = false) => call<{ text: string }>("/api/listen", { sound, more }, !more),
+  beginListening: () => call("/api/listen/begin", {}, false),
+  downloadListen: () => call("/api/listen/download", {}),
   downloadVoice: () => call("/api/voice/download", {}),
   addPicture: (project: string, picture: NewPicture) => call(`/api/projects/${project}/pictures`, picture),
   save: (project: string, version: string, quality: string, fps: number) =>

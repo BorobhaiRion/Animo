@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import http.client
 import json
 import re
 import secrets
@@ -29,7 +30,7 @@ from pathlib import Path
 
 from clawkit_shapes import check_shape
 
-from . import data, director, files, lessons, mechanism, models, planner, reader, team, voice
+from . import data, director, files, lessons, listen, mechanism, models, planner, reader, team, voice
 from .llm import DATA, ROOT, RUNTIME, LocalModel
 from .pipeline import add_voice, make_video, run_worker, write_plan
 from .process import Cancel, Cancelled, Child
@@ -43,7 +44,7 @@ MOST_PICTURES = 6
 LOOK = {"ratio": "shape", "style": "style", "voice": "voice"}  # kind of version: what it changes. "look" can change all three
 REDRAWN = ("words", "look", *LOOK)  # new versions that do not need the model
 STYLES = ("night", "paper", "chalkboard", "blueprint")
-DEFAULTS = {"theme": "dark", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "learn": True, "sounds": True, "mode": "thorough"}
+DEFAULTS = {"theme": "dark", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "learn": True, "sounds": True, "speaks": "en", "mode": "thorough"}
 MODES = ("best", "thorough", "fast")  # two plans of which the better one stays, one plan with every picture checked, or everything in one go
 
 
@@ -65,6 +66,7 @@ class Studio:
         self._settings_file = self.home / "settings.json"
         self._list_file = self.home / "projects.json"
         self._lessons = lessons.Lessons(self.home / "lessons.json")
+        self._ear = listen.Ear()
         self._lock = threading.RLock()
         self._times: dict[str, list] = {}
         self._room = Room()
@@ -103,7 +105,7 @@ class Studio:
         wanted = {**self.settings()["defaults"], **{k: v for k, v in changes.items() if k in DEFAULTS}}
         wanted["shape"] = check_shape(str(wanted["shape"]))
         wanted |= {k: bool(wanted[k]) for k in ("check_plan", "ask", "learn", "sounds")}
-        if wanted["mode"] not in MODES or wanted["seconds"] not in LENGTHS or wanted["quality"] not in QUALITIES or wanted["theme"] not in ("system", "light", "dark"):
+        if wanted["speaks"] not in dict(listen.LANGUAGES) or wanted["mode"] not in MODES or wanted["seconds"] not in LENGTHS or wanted["quality"] not in QUALITIES or wanted["theme"] not in ("system", "light", "dark"):
             raise UserError("Choose one of the options in the list.")
         self._check_look(wanted["style"], wanted["voice"])
         with self._lock:
@@ -117,7 +119,7 @@ class Studio:
                     "team": {"helper": team.HELPER, "ready": self._has_helper()},
                     "waiting": [project for project, _ in self._waiting],
                     "download": dict(self._download) if self._download else None, "projects": projects,
-                    "learned": self._lessons.count(), "voice": voice.overview()}
+                    "learned": self._lessons.count(), "voice": voice.overview(), "listen": listen.overview()}
 
     def _known(self) -> dict[str, str]:
         """Project id to folder."""
@@ -304,6 +306,33 @@ class Studio:
 
     def download_voice(self) -> None:
         self._fetch("voice", voice.MANIFEST["size"], voice.download, lambda: None)
+
+    def download_listen(self) -> None:
+        self._fetch("listen", listen.MANIFEST["size"], listen.download, lambda: None)
+
+    def begin_listening(self) -> None:
+        if listen.is_installed():
+            self._ear.begin()
+
+    def listen(self, sent: str, more: bool = False) -> str:
+        """The words of a recording. It is not kept. With ``more``, somebody is still speaking, so an empty answer is fine."""
+        if not listen.is_installed():
+            raise UserError("Download voice input first.")
+        sound, language = base64.b64decode(sent), self.settings()["defaults"]["speaks"]
+        try:
+            words = self._ear.write(sound, language, more)
+        except (models.ModelError, OSError, ValueError, http.client.HTTPException):
+            if more:
+                return ""
+            traceback.print_exc()
+            self._ear.close()
+            try:  # once more in another way, before anybody has to repeat what they said
+                words = listen.to_text(sound, language)
+            except models.ModelError as problem:
+                raise UserError(str(problem)) from None
+        if not words and not more:
+            raise UserError("I didn't hear anything. Check your microphone, and speak after the button has changed.")
+        return words
 
     def _fetch(self, name: str, size: int, load, after) -> None:
         with self._lock:
@@ -987,4 +1016,5 @@ class Studio:
         self._waiting.clear()  # the next start marks them as stopped
         self.stop()
         self.stop_download()
+        self._ear.close()
         self._unload()
