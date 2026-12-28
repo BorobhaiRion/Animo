@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { api, clock, pictureUrl, posterUrl, videoUrl, type Job, type Project, type State, type Version } from "./api";
 import { Composer, PRIVATE } from "./Composer";
-import { ProgressCurve } from "./Curve";
 import { Icon } from "./icons";
 import { Item, Menu } from "./Menu";
 import type { Run } from "./Models";
 import { AddPicture, PictureChips } from "./Pictures";
+import { Spark, Trail } from "./Sky";
 import { LookDialog, SaveDialog, WordsDialog } from "./VideoDialogs";
 
 const sides = (shape: string): [number, number] => { const [w = 16, h = 9] = shape.split(":").map(Number); return [w, h]; };
@@ -13,17 +13,17 @@ const sides = (shape: string): [number, number] => { const [w = 16, h = 9] = sha
 /** How long it still takes, from the time this PC usually needs. Nobody knows exactly, so it is said roughly. */
 const timeLeft = (left: number) => (left > 75 ? `About ${Math.round(left / 60)} minutes left` : left > 40 ? "About a minute left" : left > 0 ? "Less than a minute left" : "This one takes a little longer");
 
-/** The place where the video will be, in its shape. The steps appear as the model writes them, and the curve below shows how far it is. */
+/** The place where the video will be, in its shape. A star turns while the AI thinks. The steps take the place of the shimmering lines as the model writes them. */
 function Working({ job, version, usual }: { job: Job; version: Version; usual: number | null }) {
   const [w, h] = sides(version.shape), roomy = w / h >= 0.75;  // a tall frame is too narrow for sentences, so they go next to it
   const steps = job.plan.length > 0 && <ol className="steps" aria-label="Storyboard">{job.plan.map((line, i) => <li key={i} style={{ "--i": i } as React.CSSProperties}>{line}</li>)}</ol>;
   return (
     <div className="making">
       <div className="film frame" style={{ aspectRatio: `${w} / ${h}`, "--shape": w / h } as React.CSSProperties}>
-        <div className="middle">{(roomy && steps) || <span className="turner" aria-hidden="true" />}</div>
+        <div className="middle">{(roomy && steps) || <div className="hush" aria-hidden="true"><Spark works />{roomy && <><b /><b /><b /></>}</div>}</div>
         <div className="foot">
-          <p className="status" role="status"><span className="now" key={job.stage}>{job.stage}</span><span className="left" aria-hidden="true">{usual === null ? clock(job.elapsed) : timeLeft(usual - job.elapsed)}</span></p>
-          <ProgressCurve part={usual === null ? null : Math.min(0.96, job.elapsed / usual)} />
+          <p className="status" role="status"><span className="now" key={job.stage}>{roomy && steps && <Spark works />}{job.stage}</span><span className="left" aria-hidden="true">{usual === null ? clock(job.elapsed) : timeLeft(usual - job.elapsed)}</span></p>
+          <Trail part={usual === null ? null : Math.min(0.96, job.elapsed / usual)} />
         </div>
       </div>
       {!roomy && steps}
@@ -90,7 +90,7 @@ function Film({ project, version, latest, fresh, player }: { project: Project; v
       <video ref={player} src={videoUrl(project.id, version.id) + (still || fresh ? "" : "#t=3")} poster={still} controls playsInline preload="metadata" autoPlay={fresh} loop={!version.voice} muted={!version.voice}
         onPlay={(e) => { if (still && e.currentTarget.currentTime < 0.05) setCover(true); }} onPlaying={() => { setCover(false); wait(false); }} onPause={() => { setCover(false); wait(false); }} onWaiting={() => wait(true)} />
       {still && <img className="cover" src={still} alt="" data-on={cover || undefined} onLoad={() => setReady(true)} onError={() => setReady(true)} />}
-      {late && <span className="turner" role="status" aria-label="Loading" />}
+      {late && <Spark works label="Loading" />}
     </div>
   );
 }

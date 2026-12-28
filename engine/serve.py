@@ -219,6 +219,7 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 64  # a page with many small pictures asks for all of them at once
     last_seen = 0.0  # when the page asked for something, so the app knows that somebody still looks at it
 
     def handle_error(self, request, client_address) -> None:

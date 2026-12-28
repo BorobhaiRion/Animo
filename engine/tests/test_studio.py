@@ -370,9 +370,9 @@ def test_the_whole_look_changes_in_one_version(studio, monkeypatch):
 
 def test_new_videos_start_with_the_saved_defaults(studio, tmp_path):
     assert studio.settings()["defaults"]["shape"] == "16:9"
-    studio.set_defaults({"shape": "9:16", "theme": "dark", "check_plan": True, "unknown": 1})
+    studio.set_defaults({"shape": "9:16", "theme": "light", "check_plan": True, "unknown": 1})
     again = Studio(tmp_path / "app").settings()["defaults"]
-    assert (again["shape"], again["theme"], again["check_plan"], again["quality"], "unknown" in again) == ("9:16", "dark", True, "720p", False)
+    assert (again["shape"], again["theme"], again["check_plan"], again["quality"], "unknown" in again) == ("9:16", "light", True, "720p", False)
     for bad in ({"theme": "pink"}, {"seconds": 7}, {"style": "neon"}, {"quality": "8k"}):
         with pytest.raises(UserError):
             studio.set_defaults(bad)

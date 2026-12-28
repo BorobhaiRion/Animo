@@ -170,7 +170,7 @@ static class Work
 
 class Window : Form
 {
-    static readonly Color Ink = Color.FromArgb(0x12, 0x14, 0x3a), Soft = Color.FromArgb(0x5b, 0x5e, 0x80), Go = Color.FromArgb(0x2a, 0x36, 0xf0);
+    static readonly Color Ink = Color.FromArgb(0x11, 0x11, 0x13), Soft = Color.FromArgb(0x55, 0x55, 0x5d), Go = Color.FromArgb(0x11, 0x11, 0x13);
     readonly Label title = new Label(), text = new Label();
     readonly TextBox place = new TextBox();
     readonly Button choose = new Button(), go = new Button();

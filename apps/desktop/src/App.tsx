@@ -4,8 +4,8 @@ import { Home } from "./Home";
 import { Icon } from "./icons";
 import { glide } from "./motion";
 import { Settings, type Tab } from "./Settings";
-import { Shapes } from "./Shapes";
 import { ProjectMenu, Sidebar } from "./Sidebar";
+import { Sky } from "./Sky";
 import { Thread } from "./Thread";
 
 const NARROW = "(max-width: 820px)";
@@ -74,7 +74,7 @@ export function App() {
     return () => removeEventListener(CHANGED, now);
   }, [refresh]);
 
-  const theme = state?.settings.defaults.theme ?? "system";
+  const theme = state?.settings.defaults.theme ?? "dark";
   useEffect(() => { if (state) { document.documentElement.dataset.theme = theme; localStorage.setItem("theme", theme); } }, [theme, !state]);
 
   // The name of the window tells when a video is ready, for people who do something else meanwhile.
@@ -119,7 +119,7 @@ export function App() {
 
   return (
     <>
-    <Shapes calm={!!page} />
+    <Sky />
     <div className={side ? "app" : "app closed"}>
       <div className="side" inert={!side}><Sidebar state={state} opened={opened.current} run={run} onOpen={open} onSoon={soon} onSettings={() => setSettings("general")} onHide={() => setSide(false)} /></div>
       {side && <div className="shade" onClick={() => setSide(false)} />}

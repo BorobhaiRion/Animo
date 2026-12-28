@@ -19,8 +19,8 @@ Use the thumbs and **Try again**, and check the facts before you share a video.
 - Videos from longer texts show the key sentences word for word, each with one clear picture. A bed in a garden is no longer a bed to sleep in.
 - **Tables and figures:** a table comes row by row, then the figure that fits: a line through time, bars side by side, bars or a pie. What the sentence
   names stands out. The program copies and calculates every number, not the AI.
-- **A new look.** Frosted glass over a soft glow of colours, round headlines, and a curve that draws itself, moves while you type and shows how far a video is. Everything glides to its place, and the app opens
-  projects and videos without a blank moment.
+- **A new look.** A matte night sky in black and white. Now and then, a part of a border or a few stars glow in a colour and fade again. While a video is made, a star
+  turns and light runs through the lines where the storyboard appears. It is also lighter: the loading screen needs about 40 percent less processor time than before.
 - Videos start at once, here and on websites, because their list of contents comes first in the file.
 - If a plan has a clear fault, such as a thing without a drawing, the AI plans again, and the program keeps the best plan.
 - **Best of two:** a new way of working. The app plans two different videos, the AI compares them, and the better one is made. The AI does not always choose well.

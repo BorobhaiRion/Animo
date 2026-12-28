@@ -43,7 +43,7 @@ MOST_PICTURES = 6
 LOOK = {"ratio": "shape", "style": "style", "voice": "voice"}  # kind of version: what it changes. "look" can change all three
 REDRAWN = ("words", "look", *LOOK)  # new versions that do not need the model
 STYLES = ("night", "paper", "chalkboard", "blueprint")
-DEFAULTS = {"theme": "system", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "learn": True, "mode": "thorough"}
+DEFAULTS = {"theme": "dark", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "learn": True, "mode": "thorough"}
 MODES = ("best", "thorough", "fast")  # two plans of which the better one stays, one plan with every picture checked, or everything in one go
 
 

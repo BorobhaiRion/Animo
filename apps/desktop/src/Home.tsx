@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
 import { api, gigabytes, shortPath, type Defaults, type NewPicture, type NewVideo, type State } from "./api";
 import { Composer } from "./Composer";
-import { Curve } from "./Curve";
 import { AddDocument, DocumentCard, type Attached } from "./Documents";
 import { Icon } from "./icons";
 import { Item, Menu } from "./Menu";
 import { isReady, ModeMenu, realMode, type Run } from "./Models";
 import { GetVoice, languagesOf, LENGTHS, Outline, OwnRatio, QUALITIES, ratioName, RATIOS, Segments, styleName, STYLES, Swatch, Switch, voiceName } from "./Options";
 import { AddPicture, PictureChips } from "./Pictures";
+import { Spark } from "./Sky";
 
 /** Made with this app and its default model. Only the style was changed. */
 const EXAMPLES = [
@@ -91,7 +91,7 @@ export function Home({ state, run, onModels, onMake, onShowJob }: {
   return (
     <main className="home">
       <div className="column">
-        <Curve letters={prompt.length} />
+        <Spark letters={prompt.length} />
         <h1>What should your video explain?</h1>
         {!ready && <FirstModel state={state} onMore={onModels} />}
         <Composer value={prompt} onChange={setPrompt} label="Your idea" placeholder={document_ ? "What should the video show? Choose below, or write it" : "Describe one idea in your own words"} most={600} focus={ready} onPhoto={setDropped} onDocument={read}
