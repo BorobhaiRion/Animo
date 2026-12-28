@@ -25,7 +25,7 @@ Use the thumbs and **Try again**, and check the facts before you share a video.
   so nothing is downloaded. They can be switched off in the settings.
   While a voice explains, they step back behind it, and they come forward in the pauses.
 - **Small life while people read.** Trees sway, boats bob, the sun turns, a heart beats. Balls roll, cars drive off, and the first scene opens close and steps back.
-- Clearer borders around everything one can press or type into.
+- Clearer borders around everything one can press or type into. The controls of a video no longer cover its caption, and long project names take two lines.
 - **A camera.** It comes closer to what a sentence is about, travels along with something from place to place, and steps back at the end. The title and the caption stay where they are.
 - **Livelier motion.** Cars drive in, clouds float down, trees grow, rabbits hop. A circle really flows into a square, and a cloud whirls away and becomes the sun.
   Faint stars or a fine grid behind the picture show that the camera moves.

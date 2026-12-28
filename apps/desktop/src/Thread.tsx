@@ -82,14 +82,16 @@ function PlanEditor({ project, version, busy, run }: { project: Project; version
 function Film({ project, version, latest, fresh, player }: { project: Project; version: Version; latest: boolean; fresh: boolean; player: RefObject<HTMLVideoElement | null> }) {
   const [w, h] = sides(version.shape), still = version.poster ? posterUrl(project.id, version.id) : undefined;
   const [ready, setReady] = useState(!still), [cover, setCover] = useState(false), [late, setLate] = useState(false);
+  const [near, setNear] = useState(false), [resting, setResting] = useState(!fresh);  // the controls would cover the caption, so they only come with the pointer or the keyboard
   const timer = useRef(0);
   const wait = (on: boolean) => { clearTimeout(timer.current); if (on) timer.current = window.setTimeout(() => setLate(true), 300); else setLate(false); };
   return (
     <div className={latest ? "player film" : "player"} data-ready={ready || undefined} style={{ aspectRatio: `${w} / ${h}`, "--shape": w / h } as React.CSSProperties}
-      onPointerEnter={() => { if (player.current) player.current.preload = "auto"; }}>
-      <video ref={player} src={videoUrl(project.id, version.id) + (still || fresh ? "" : "#t=3")} poster={still} controls playsInline preload="metadata" autoPlay={fresh} loop={!version.voice && !version.sounds} muted={!version.voice && !version.sounds}
-        onPlay={(e) => { if (still && e.currentTarget.currentTime < 0.05) setCover(true); }} onPlaying={() => { setCover(false); wait(false); }} onPause={() => { setCover(false); wait(false); }} onWaiting={() => wait(true)} />
+      onPointerEnter={() => { setNear(true); if (player.current) player.current.preload = "auto"; }} onPointerLeave={() => setNear(false)} onFocus={() => setNear(true)} onBlur={() => setNear(false)}>
+      <video ref={player} src={videoUrl(project.id, version.id) + (still || fresh ? "" : "#t=3")} poster={still} controls={near} tabIndex={0} playsInline preload="metadata" autoPlay={fresh} loop={!version.voice && !version.sounds} muted={!version.voice && !version.sounds}
+        onPlay={(e) => { setResting(false); if (still && e.currentTarget.currentTime < 0.05) setCover(true); }} onPlaying={() => { setCover(false); wait(false); }} onPause={() => { setCover(false); wait(false); setResting(true); }} onWaiting={() => wait(true)} />
       {still && <img className="cover" src={still} alt="" data-on={cover || undefined} onLoad={() => setReady(true)} onError={() => setReady(true)} />}
+      {resting && !near && <span className="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.500v13l11-6.500z" /></svg></span>}
       {late && <Spark works label="Loading" />}
     </div>
   );

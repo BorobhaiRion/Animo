@@ -99,7 +99,7 @@ export function Home({ state, run, onModels, onMake, onShowJob }: {
         <Spark letters={prompt.length} />
         <h1>What should your video explain?</h1>
         {!ready && <FirstModel state={state} onMore={onModels} />}
-        <Composer value={prompt} onChange={setPrompt} label="Your idea" placeholder={document_ ? "What should the video show? Choose below, or write it" : "Describe one idea in your own words"} most={600} focus={ready} onPhoto={setDropped} onDocument={read}
+        <Composer value={prompt} onChange={setPrompt} label="Your idea" placeholder={document_ ? "What should the video show? Choose above, or write it" : "Describe one idea in your own words"} most={600} focus={ready} onPhoto={setDropped} onDocument={read}
           ready={ready && (prompt.trim().length > 3 || !!document_)}
           onSend={async () => { if (await onMake({ prompt, name: "", pictures, shape: now.shape, seconds: now.seconds, quality: now.quality, style: now.style, voice: now.voice, check_plan: now.check_plan, mode: realMode(state, now.mode), document: document_ ? { name: document_.name, text: document_.text } : undefined })) { draft = ""; file = null; } }}
           above={<>
