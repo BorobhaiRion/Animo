@@ -15,6 +15,7 @@ Where they disagree with the plan, the plan wins.
 | [08](08-judging-videos.md) | Whether a small AI can tell good videos from bad ones, and what we built with it |
 | [09](09-tables-and-figures.md) | How to show tables and figures, and Markdown files as input |
 | [10](10-ways-to-explain-and-learning.md) | Ways to explain that a strong model thought up ahead of time, learning from the user, and bigger models on a small PC |
+| [11](11-better-videos-for-free.md) | Libraries, trained models, free training and methods for funnier and clearer videos |
 
 ## What changed afterwards
 

@@ -1,5 +1,86 @@
 # Upgrade plan
 
+Written on 30 December 2026. Everything here is free: no paid service, no rented computer. The [older plan](#what-was-done-before) is below, with what came of it.
+
+**The rule for every step:** we compare old and new videos of the same ideas without knowing which is which. What does not help is taken out again.
+
+## The goal
+
+| | Now | Goal |
+|---|---|---|
+| Good videos from new ideas | About one in three | Two in three |
+| Good Fun videos | Not measured | Measured first, then half |
+| Time for a video on the test laptop | 3 to 7 minutes | 2 to 4 minutes |
+
+## Stage 1: the program does more (no downloads)
+
+| # | Upgrade | Mode |
+|---|---|---|
+| 1 | **Measure first:** 12 new ideas in each mode, judged blind. Without this, we would not know whether anything helps | Both |
+| 2 | **Comic timing:** a pause before the bang, a look into the camera, squash and stretch, a joke that comes back at the end | Fun |
+| 3 | **Several jokes, one stays:** each speech bubble is written in three ways of being funny, and the program and the AI choose | Fun |
+| 4 | **More actions and places** for cartoons, such as falling asleep in class, a chase through the picture, rain, a stage | Fun |
+| 5 | **Point at what matters:** everything that the sentence is not about steps back | Educational |
+| 6 | **"Who is it for?"** Child, student or adult. It changes the words and how much is explained | Both |
+| 7 | **A recap** at the end: the three steps once more in one picture | Educational |
+| 8 | **Small changes in Fast mode** use the new, exact way too | Both |
+| 9 | **More ready-made explanations:** a balance, a cut through something, a family tree, before and after, a scale from tiny to huge | Educational |
+
+## Stage 2: better things to show (small downloads, about 3 MB)
+
+| # | Upgrade | Source |
+|---|---|---|
+| 10 | **A host:** Sprout points, wonders and comments. Its code is read first | MIT |
+| 11 | **Science drawings:** about 500 for lab, cells and chemistry | Bioicons, only those free without naming the author |
+| 12 | **Maps:** countries that light up, arrows between them | Natural Earth, public domain |
+| 13 | **Real physics:** things topple, pile up, bounce and swing | pymunk, MIT |
+| 14 | **Molecules,** drawn by the program | Ours |
+
+## Stage 3: our own trained AI
+
+The largest chance and the largest risk. [ManimCode](https://arxiv.org/abs/2611.08294) made our main AI much better at writing Manim by training it. We would train it for its real job: filling in our forms.
+
+| # | Step | Passes if |
+|---|---|---|
+| 15 | An open model with a free licence writes 1,000 to 2,000 scripts and plans, on a free graphics card | |
+| 16 | The program checks each one, and we look at 100 of them | 90 of 100 are right |
+| 17 | Training on Kaggle or Colab, for free | The file fits into the app and is not slower |
+| 18 | Blind test against the AI of today | At least 5 more good videos of 40 |
+
+It needs a free Kaggle or Google account of the owner, because no program may sign up for somebody. If ManimCode is published before that, we try it first.
+
+## Stage 4: speed and 3D
+
+| # | Upgrade | Note |
+|---|---|---|
+| 19 | **Shorter waits:** the AI writes less, and plans are checked while the next one is written | Most of the time goes into the AI, not into drawing |
+| 20 | **Try ManimGX** with ten of our scenes | Draws on the graphics chip and can do 3D. Very new, and our camera would have to be rebuilt. Only if the pictures are the same or better |
+
+## Stage 5: for everybody
+
+| # | Upgrade | Needs from the owner |
+|---|---|---|
+| 21 | Test other languages, first Spanish, German and Bangla | |
+| 22 | Two versions side by side: "Which one is better?" | |
+| 23 | A hint before the start if an idea is hard | |
+| 24 | Updates from inside the app | |
+| 25 | Five to ten people without experience try the app | Friends who try it |
+| 26 | Windows 10 and a PC with 8 GB | Such a PC, or somebody who has one |
+| 27 | Free signing by [SignPath Foundation](https://signpath.org/terms) | An application, after the first release |
+| 28 | The name: ask the Manim Community | The message |
+
+## Order
+
+Stage 1, then 2. A release after each. Stage 3 can begin while stage 2 is being built, because it runs on other computers. Stage 4 comes last, as it could break the most.
+
+## Not planned
+
+Online AI services, accounts, tracking, mobile, Mac and Linux. AI that makes film from text, because it cannot show exact labels and numbers. Why other finds were left out: [study](research/11-better-videos-for-free.md).
+
+---
+
+# What was done before
+
 Written on 27 December 2026. It comes after the [build plan](plan.md) and starts from what our tests measured. Each step has to pass its test before the next one
 starts. A change that does not help is taken out again, as happened with the strict brief and the search by meaning.
 
@@ -76,5 +157,4 @@ Update the draft, make the pictures and example videos new, and ask the Manim Co
 
 ## Not planned
 
-Training our own model (needs a rented graphics card and hundreds of checked examples, and step 1b collects those anyway), online AI services, accounts,
-tracking, mobile, Mac and Linux.
+Training our own model was left out then, because it seemed to need a rented graphics card. It is now stage 3 above.
