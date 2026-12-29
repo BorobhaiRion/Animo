@@ -21,6 +21,11 @@ export const TONES: { id: Tone; name: string; about: string }[] = [
   { id: "learn", name: "Educational", about: "Clear steps, names on everything and the right words" },
   { id: "fun", name: "Fun", about: "A cartoon with characters, jokes and drama. The facts stay true" },
 ];
+/** Who should understand it. The words and the details follow. */
+export const LEVELS = [
+  { id: "", name: "Everyone", about: "Simple words" }, { id: "child", name: "Children", about: "Everyday words and comparisons" },
+  { id: "student", name: "Pupils", about: "Exact, for school and tests" }, { id: "expert", name: "Adults who know more", about: "Details and exact terms" },
+];
 /** Fun looks best in bright colours, so the style goes along, unless somebody has chosen another one. */
 export const withTone = (tone: Tone, style: string) => ({ tone, style: tone === "fun" && style === "night" ? "cartoon" : tone === "learn" && style === "cartoon" ? "night" : style });
 export const LENGTHS = [10, 20, 30, 60];

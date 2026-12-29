@@ -20,6 +20,10 @@ from .planner import Storyboard
 from .process import Cancel
 from .room import Room
 
+LEVELS = {  # who it is for, told to the AI right after the question
+    "": "", "child": "\nIt is for a small child. Use only short, everyday words, compare everything with things from home or the playground, and leave out numbers and special terms.",
+    "student": "\nIt is for a pupil who prepares for a test. Say exactly what causes what, and use the terms that a school book uses.",
+    "expert": "\nIt is for an adult who knows the basics. Skip what everybody knows, and say how it works in detail, with the exact terms."}
 HELPER = MAIN  # plans and looks. A general model that can also see
 
 
@@ -37,6 +41,7 @@ class Team:
     builder: str = ""  # who builds the modules of the scene
     learned: lessons.Lessons | None = None  # from what the user liked and did not like
     must: tuple[str, ...] = ()  # what has to be in the picture, because the user missed it in the last video
+    whom: str = ""  # who the video is for: a key of LEVELS
     free: bool = False  # no ready-made way to explain, because it cannot show what the user wants
 
     def _who(self, job: str, start: list[dict]):
@@ -74,6 +79,7 @@ class Team:
     def _think(self, *question) -> Storyboard | None:
         liked = self.learned.example(question[0], form=False) if self.learned else []
         try:
+            question = (*question[:4], question[4] + LEVELS.get(self.whom, ""), *question[5:])
             return planner.plan(self.planner(), *question, liked=liked)
         except (OSError, RuntimeError, http.client.HTTPException):
             if not self.thinker:
@@ -86,7 +92,7 @@ class Team:
         """The fun way: a script with characters and jokes."""
         photos = tuple(p["name"].lower() for p in pictures or [])
         liked = self.learned.example(prompt, form=False, story=True) if self.learned else []
-        return cartoon.plan(self._who("thinker", cartoon.START), prompt, seconds, seed, cancel, _describe(pictures) + extra, photos, liked)
+        return cartoon.plan(self._who("thinker", cartoon.START), prompt, seconds, seed, cancel, _describe(pictures) + extra + LEVELS.get(self.whom, ""), photos, liked)
 
     def _missed(self, board: Storyboard) -> list[str]:
         """What the user asked for, and what is still not in the picture."""
@@ -101,7 +107,7 @@ class Team:
             try:
                 for number in range(2 if self.must else 1):
                     wish = f"\nThese have to be in the picture: {', '.join(self.must)}." if self.must else ""
-                    ready = mechanism.plan(self._who("thinker", mechanism.START), prompt, seed + 5 * number, cancel, extra=wish, liked=self.learned.example(prompt, form=True) if self.learned else [])
+                    ready = mechanism.plan(self._who("thinker", mechanism.START), prompt, seed + 5 * number, cancel, extra=wish + LEVELS.get(self.whom, ""), liked=self.learned.example(prompt, form=True) if self.learned else [])
                     if ready and not self._missed(ready):
                         return ready
             except (OSError, RuntimeError, http.client.HTTPException):

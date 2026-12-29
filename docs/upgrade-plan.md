@@ -9,19 +9,19 @@ Written on 30 December 2026. Everything here is free: no paid service, no rented
 | | Now | Goal |
 |---|---|---|
 | Good videos from new ideas | About one in three | Two in three |
-| Good Fun videos | Not measured | Measured first, then half |
+| Good Fun videos | One of 4 in a first small test | Measured first, then half |
 | Time for a video on the test laptop | 3 to 7 minutes | 2 to 4 minutes |
 
 ## Stage 1: the program does more (no downloads)
 
 | # | Upgrade | Mode |
 |---|---|---|
-| 1 | **Measure first:** 12 new ideas in each mode, judged blind. Without this, we would not know whether anything helps | Both |
-| 2 | **Comic timing:** a pause before the bang, a look into the camera, squash and stretch, a joke that comes back at the end | Fun |
-| 3 | **Several jokes, one stays:** each speech bubble is written in three ways of being funny, and the program and the AI choose | Fun |
+| 1 | **Measure first:** 12 new ideas in each mode, judged blind. Without this, we would not know whether anything helps. **Begun:** 4 ideas in each mode, not blind | Both |
+| 2 | **Comic timing:** a pause before the bang, a look into the camera, squash and stretch, a joke that comes back at the end. **Built,** except the last one | Fun |
+| 3 | **Several jokes, one stays:** each speech bubble is written in three ways of being funny, and the program and the AI choose. **Tried and taken out:** the jokes no longer fitted what is seen ("I'm full to the brim!" became "Rustic? Really?"), and it took 35 to 70 seconds more in most videos | Fun |
 | 4 | **More actions and places** for cartoons, such as falling asleep in class, a chase through the picture, rain, a stage | Fun |
-| 5 | **Point at what matters:** everything that the sentence is not about steps back | Educational |
-| 6 | **"Who is it for?"** Child, student or adult. It changes the words and how much is explained | Both |
+| 5 | **Point at what matters:** everything that the sentence is not about steps back. **Built** for freely drawn scenes | Educational |
+| 6 | **"Who is it for?"** Child, student or adult. It changes the words and how much is explained. **Built** | Both |
 | 7 | **A recap** at the end: the three steps once more in one picture | Educational |
 | 8 | **Small changes in Fast mode** use the new, exact way too | Both |
 | 9 | **More ready-made explanations:** a balance, a cut through something, a family tree, before and after, a scale from tiny to huge | Educational |

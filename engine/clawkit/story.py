@@ -42,11 +42,13 @@ def _photo(mob) -> bool:
     return any(hasattr(m, "claw_filling") for m in mob.get_family())
 
 
-def _face(feels: str, size: float) -> VGroup:
-    """Googly eyes and a mouth. ``size`` is the width of both eyes together."""
+def _face(feels: str, size: float, toward=None) -> VGroup:
+    """Googly eyes and a mouth. ``size`` is the width of both eyes together. ``toward`` is where they look."""
     r = size / 4
     wide = {"scared": 1.18, "surprised": 1.25, "sleepy": 0.8}.get(feels, 1.0)
-    look = {"scared": [0.25, 0, 0], "sad": [0, -0.35, 0], "proud": [0, 0.3, 0], "in love": [0, 0.15, 0], "angry": [0, -0.1, 0]}.get(feels, [0.12, 0.05, 0])
+    look = {"scared": [0.25, 0, 0], "sad": [0, -0.35, 0], "proud": [0, 0.3, 0], "in love": [0, 0.15, 0], "angry": [0, -0.1, 0], "deadpan": [0, 0, 0]}.get(feels, [0.12, 0.05, 0])
+    if toward is not None and feels != "sleepy":
+        look = 0.38 * np.array([*toward[:2], 0]) / max(np.linalg.norm(toward[:2]), 1e-6)
     eyes = VGroup()
     for side in (-1, 1):
         middle = np.array([side * r * 1.02, 0, 0])
@@ -61,7 +63,9 @@ def _face(feels: str, size: float) -> VGroup:
             tilt = side * (0.45 if feels == "angry" else -0.4)
             eyes.add(Line(LEFT * r * 0.85, RIGHT * r * 0.85, stroke_width=22 * size, color=_DARK).rotate(tilt).move_to(middle + UP * r * (1.0 if feels == "angry" else 1.45)))
     below = DOWN * r * 2.05
-    if feels in ("happy", "proud", "in love"):
+    if feels == "deadpan":  # it looks straight at us and says nothing
+        mouth = Line(LEFT * r * 0.75, RIGHT * r * 0.75, stroke_width=16 * size, color=_DARK)
+    elif feels in ("happy", "proud", "in love"):
         mouth = VGroup(Arc(radius=r * 0.95, start_angle=PI, angle=PI, stroke_width=0).set_fill(ManimColor("#B3263B"), 1), Arc(radius=r * 0.95, start_angle=PI, angle=PI, stroke_width=9 * size, color=_DARK))
         mouth[0].add_line_to(mouth[0].points[0])
     elif feels in ("surprised", "scared"):
@@ -83,7 +87,7 @@ class _Character:
         self.spot = ORIGIN.copy()  # where its feet are
         self.face: VGroup | None = None
         self.group = VGroup(self.thing)
-        self.height = 1.0
+        self.height, self.feels, self.tilt = 1.0, "calm", 1
 
     def put_on(self, draw: str) -> None:
         self.drawing = None if pictures.exists(draw) else drawing_for(draw) or drawing_for(self.name)
@@ -106,12 +110,13 @@ class _Character:
         self.height = height
         self.thing.scale(height / max(self.thing.height, self.thing.width * 0.8, 1e-6)).move_to(self.spot, aligned_edge=DOWN)
 
-    def look(self, feels: str) -> VGroup | None:
+    def look(self, feels: str, toward=None) -> VGroup | None:
         """The face for a feeling, in the right place, or None for somebody who has a face already."""
         if _photo(self.thing) or _alive(self.drawing):
             return None
         head = self.thing[0] if self.drawing == "ball" else self.thing
-        return _face(feels, 0.5 * min(head.width, head.height)).move_to(head.get_center() + UP * 0.03 * head.height)
+        self.feels = feels
+        return _face(feels, 0.5 * min(head.width, head.height), toward).move_to(head.get_center() + UP * 0.03 * head.height)
 
 
 class _Shake(Animation):
@@ -226,6 +231,7 @@ def story(cast, beats, place: str = "", party: bool = True) -> VGroup:
         if c.here:
             return
         c.here, c.fallen = True, False
+        c.stand(c.height)  # who was eaten became tiny, and comes back in the old size
         c.face = c.look(feels)
         c.group = VGroup(c.thing, *([c.face] if c.face else []))
         way = c.drawing in film._FLIES
@@ -248,6 +254,71 @@ def story(cast, beats, place: str = "", party: bool = True) -> VGroup:
         scene.play(c.group.animate(run_time=0.12, rate_func=smooth).become(flat))
         scene.play(c.group.animate(run_time=0.3, rate_func=ease_out_back).become(goal))
 
+    def turn_to(scene, c: _Character, feels: str, toward=None) -> None:
+        """Another face at once, without a sign."""
+        if c.here and not c.fallen and c.face is not None and (new := c.look(feels, toward)):
+            c.group.remove(c.face).add(new)
+            scene.remove(c.face)
+            c.face = new
+            scene.add(c.group)
+
+    def all_eyes_on(scene, c: _Character) -> None:
+        """The others look at whoever is on now."""
+        for o in people:
+            if o is not c:
+                turn_to(scene, o, o.feels, c.thing.get_center() - o.thing.get_center())
+
+    def startle(besides) -> list:
+        """Everybody who stands around jumps when there is a bang."""
+        return [_Way(o.group, lambda t: UP * 0.42 * np.sin(PI * min(1, t * 1.4)), run_time=0.45) for o in people if o.here and not o.fallen and o not in besides]
+
+    def wind_up(scene, c: _Character, way=None) -> None:
+        """Before a big move, one goes back a little and gets small. So people see that something is coming."""
+        if _photo(c.thing):
+            return
+        back = np.zeros(3) if way is None or np.linalg.norm(way) < 1e-6 else -0.22 * way / np.linalg.norm(way)
+        c.group.save_state()
+        scene.play(c.group.animate(run_time=0.32, rate_func=smooth).stretch(0.82, 1).stretch(1.12, 0).align_to(c.group, DOWN).shift(back))
+        scene.wait(0.16)
+        scene.play(c.group.animate(run_time=0.1).restore())
+
+    stared: list = []
+    flown: list = []  # who flew away, and may fall down again at the end
+
+    def come_back(scene) -> None:
+        """Who flew away in the middle drops back in when it is all over."""
+        c = next((c for c in flown if not c.here), None)
+        if c is None:
+            return
+        c.face = c.look("surprised")
+        c.group = VGroup(c.thing, *([c.face] if c.face else []))
+        c.stand(c.height)
+        c.face and c.face.move_to(c.thing.get_center())
+        c.here = True
+        way = UP * (area.top - c.spot[1] + c.thing.height + 0.6)
+        c.group.shift(way)
+        scene.add(c.group)
+        scene.hear("slip")
+        scene.play(_Way(c.group, lambda t: -way * t ** 2, turns=2 * PI, run_time=0.7))
+        scene.hear("bonk")
+        scene.play(*startle((c,)), _Shake(scene.view, 0.1, run_time=0.3))
+        squash(scene, c, 0.3)
+
+    def stare(scene, c: _Character | None) -> None:
+        """Once in a video, after the loudest moment, somebody looks at us in silence."""
+        if stared or c is None or not c.here or c.fallen:
+            return
+        stared.append(c)
+        before = c.feels
+        turn_to(scene, c, "deadpan")
+        scene.play(*(scene.film.on([c.group], 1.75, 0.35, 0.75) or [c.group.animate(run_time=0.2).shift(ORIGIN)]))
+        scene.hear("crickets")
+        scene.wait(0.75)
+        if c.face is not None:  # animals have their own eyes, and those cannot blink
+            scene.play(c.face[0].animate(rate_func=there_and_back, run_time=0.22).stretch(0.08, 1))
+        scene.wait(0.45)
+        turn_to(scene, c, before)
+
     def feel(scene, c: _Character, feels: str) -> list:
         """The new face, and a small sign next to the head. Returns the animations."""
         moves = []
@@ -264,9 +335,9 @@ def story(cast, beats, place: str = "", party: bool = True) -> VGroup:
             moves.append(GrowFromCenter(mark, rate_func=ease_out_back))
         return moves
 
-    def bang(scene, word: str, at, strong: float = 0.12) -> None:
+    def bang(scene, word: str, at, strong: float = 0.12, besides=()) -> None:
         star = _bang(word, np.array([np.clip(at[0], area.left + 1.3, area.right - 1.3), np.clip(at[1], area.bottom + 0.8, area.top - 0.7), 0]))
-        scene.play(GrowFromCenter(star, rate_func=ease_out_back), _Shake(scene.view, strong), run_time=0.4)
+        scene.play(GrowFromCenter(star, rate_func=ease_out_back, run_time=0.4), _Shake(scene.view, strong, run_time=0.4), *startle(besides))
         scene.wait(0.35)
         scene.play(FadeOut(star, scale=1.3), run_time=0.2)
 
@@ -297,16 +368,20 @@ def story(cast, beats, place: str = "", party: bool = True) -> VGroup:
             scene.hear("slip")
             scene.play(_Way(g, lambda t: -up * t ** 1.6 + down * t, turns=-2 * PI, run_time=0.9))
             scene.hear("boom")
-            bang(scene, _BANG[does], c.thing.get_center() + UP * 0.7, 0.3)
+            bang(scene, _BANG[does], c.thing.get_center() + UP * 0.7, 0.3, (c,))
             c.spot = c.spot + down
+            stare(scene, other or next((o for o in people if o.here and o is not c), None))
         elif does == "hits":
+            wind_up(scene, c, toward)
             scene.hear("whoosh")
             scene.play(_Way(g, lambda t: toward * ease_in_back(t), run_time=0.55))
             scene.hear("bonk")
             meet = (c.thing.get_center() + other.thing.get_center()) / 2
-            bang(scene, thing if thing and len(thing) < 9 and thing.isupper() else _BANG[does], meet + UP * 0.5)
+            bang(scene, thing if thing and len(thing) < 9 and thing.isupper() else _BANG[does], meet + UP * 0.5, 0.12, (c, other))
             scene.play(_Way(g, lambda t: -toward * smooth(t), run_time=0.6), other.group.animate(rate_func=wiggle, run_time=0.8).rotate(0.18).shift(RIGHT * 0.12))
+            stare(scene, other)
         elif does == "eats":
+            wind_up(scene, c, toward)
             scene.hear("whoosh")
             scene.play(_Way(g, lambda t: toward * smooth(t), run_time=0.7))
             scene.hear("crunch")
@@ -316,7 +391,7 @@ def story(cast, beats, place: str = "", party: bool = True) -> VGroup:
 
             scene.play(MoveToTarget(other.group), run_time=0.35)
             gone(scene, other)
-            bang(scene, _BANG[does], c.thing.get_center() + UP * 0.6, 0.06)
+            bang(scene, _BANG[does], c.thing.get_center() + UP * 0.6, 0.06, (c,))
             scene.play(_Way(g, lambda t: -toward * smooth(t), run_time=0.6))
             squash(scene, c, -0.12)
         elif does == "hugs":
@@ -346,6 +421,7 @@ def story(cast, beats, place: str = "", party: bool = True) -> VGroup:
         elif does in ("grows", "shrinks"):
             factor = 1.45 if does == "grows" else 0.5
             factor = min(factor, (area.top - c.spot[1]) / max(c.thing.height, 1e-6), slot * 1.25 / max(c.thing.width, 1e-6)) if does == "grows" else factor
+            wind_up(scene, c)
             scene.hear("rise" if does == "grows" else "slip")
             scene.play(g.animate(rate_func=ease_out_back).scale(max(factor, 0.3), about_point=g.get_bottom()), run_time=1.0)
         elif does in ("rises", "sinks"):
@@ -360,17 +436,19 @@ def story(cast, beats, place: str = "", party: bool = True) -> VGroup:
         elif does == "explodes":
             scene.hear("rattle")
             scene.play(g.animate(rate_func=there_and_back).scale(1.15), run_time=0.35)
-            scene.play(g.animate(rate_func=ease_in_cubic).scale(1.35), run_time=0.3)
+            scene.wait(0.55)  # the silence before the bang is half of the joke
+            scene.play(g.animate(rate_func=ease_in_cubic).scale(1.35), run_time=0.25)
             middle = c.thing.get_center()
             pieces = VGroup(*(Circle(radius=0.07 + 0.09 * (i % 3), stroke_width=0).set_fill(theme.ACCENTS[(1, 3, 5)[i % 3]], 1).move_to(middle) for i in range(16)))
             gone(scene, c)
             scene.add(pieces)
             scene.hear("boom")
             star = _bang(_BANG[does], np.array([np.clip(middle[0], area.left + 1.3, area.right - 1.3), np.clip(middle[1], area.bottom + 0.8, area.top - 0.7), 0]))
-            scene.play(GrowFromCenter(star, rate_func=ease_out_back), _Shake(scene.view, 0.3), *(p.animate.shift(2.3 * np.array([np.cos(i * 2.4), np.sin(i * 2.4), 0]) * (0.6 + 0.15 * (i % 4))).set_opacity(0) for i, p in enumerate(pieces)), run_time=0.8)
+            scene.play(GrowFromCenter(star, rate_func=ease_out_back), _Shake(scene.view, 0.3), *startle((c,)), *(p.animate.shift(2.3 * np.array([np.cos(i * 2.4), np.sin(i * 2.4), 0]) * (0.6 + 0.15 * (i % 4))).set_opacity(0) for i, p in enumerate(pieces)), run_time=0.8)
             scene.remove(pieces)
             scene.wait(0.3)
             scene.play(FadeOut(star, scale=1.3), run_time=0.25)
+            stare(scene, next((o for o in people if o.here and o is not c), None))
         elif does == "becomes":
             old, middle = g, c.thing.get_center()
             c.put_on(thing or c.name)
@@ -398,11 +476,15 @@ def story(cast, beats, place: str = "", party: bool = True) -> VGroup:
             scene.play(LaggedStart(*(GrowFromPoint(t, g.get_center(), rate_func=ease_out_back) for t in loose[-5:]), lag_ratio=0.3, run_time=1.3))
         elif does == "faints":
             scene.hear("slip")
-            way = -1 if c.spot[0] <= area.center[0] else 1
+            near = min((o for o in people if o.here and o is not c), key=lambda o: abs(o.group.get_x() - g.get_x()), default=None)
+            way = (1 if near.group.get_x() > g.get_x() else -1) if near is not None and abs(near.group.get_x() - g.get_x()) < 2.5 * c.thing.width else -1 if c.spot[0] <= area.center[0] else 1  # away from who stands next to it
+            c.tilt = way
             scene.play(Rotate(g, way * PI / 2, about_point=g.get_bottom() + way * LEFT * 0.2, rate_func=ease_out_bounce), run_time=0.9)
             scene.play(g.animate.move_to([g.get_x(), c.spot[1], 0], aligned_edge=DOWN), run_time=0.15)
             c.fallen = True
         elif does == "flies away":
+            wind_up(scene, c)
+            flown.append(c)
             scene.hear("whoosh")
             side = 1 if c.spot[0] >= area.center[0] else -1
             scene.play(_Way(g, lambda t: np.array([side * area.width * 0.7, area.height * 0.8, 0]) * ease_in_cubic(t), turns=-side * 2 * PI, run_time=1.2))
@@ -426,8 +508,7 @@ def story(cast, beats, place: str = "", party: bool = True) -> VGroup:
             loose.clear()
         c, other, feels, does = find(beat.get("who")) or people[0], find(beat.get("to")), str(beat.get("feels") or "calm"), str(beat.get("does") or "talks")
         if c.fallen:  # up again
-            way = 1 if c.spot[0] <= area.center[0] else -1
-            scene.play(Rotate(c.group, way * PI / 2), run_time=0.3)
+            scene.play(Rotate(c.group, -c.tilt * PI / 2), run_time=0.3)
             c.group.move_to(c.spot, aligned_edge=DOWN)
             c.fallen = False
         if n == 0 and c is not people[0] and does != "comes" and not any(b.get("who") == people[0].name and b.get("does") in ("comes", "crashes") for b in beats):  # the main character is there from the beginning, so something can happen to somebody
@@ -448,6 +529,9 @@ def story(cast, beats, place: str = "", party: bool = True) -> VGroup:
         if does in ("grows", "shrinks", "faints", "multiplies", "becomes", "dances", "chases", "throws", "hits", "eats", "hugs", "rises", "sinks") and loose:
             scene.play(*(FadeOut(x) for x in loose), run_time=0.15)
             loose.clear()
+        all_eyes_on(scene, c)
+        if other is not None and other is not c and does not in ("explodes", "becomes"):
+            turn_to(scene, c, feels, other.thing.get_center() - c.thing.get_center())
         words = str(beat.get("shouts") or "").strip()
         before = does in ("explodes", "flies away", "eats", "hits", "chases")  # first the shout, then the bang
         if words and before:
@@ -464,6 +548,11 @@ def story(cast, beats, place: str = "", party: bool = True) -> VGroup:
         if n >= len(beats) - 1:
             if back := scene.film.whole(0.8):
                 scene.play(*back)
+            sad = feels in ("sad", "scared") or does == "faints"
+            if sad:
+                scene.hear("wah")
+            elif party:
+                come_back(scene)
             if party and feels not in ("sad", "scared", "angry") and does != "faints":  # nobody claps when somebody is unhappy
                 confetti(scene)
 
@@ -483,7 +572,11 @@ def story(cast, beats, place: str = "", party: bool = True) -> VGroup:
         scene.play(*(_Way(b, (lambda s, w: lambda t: np.array([s * np.sin(5 * t + w), -w * t, 0]))(rng.uniform(-0.4, 0.4), rng.uniform(3.0, area.height + 1.0)), turns=rng.uniform(-9, 9)) for b in bits), run_time=2.2)
         scene.play(FadeOut(bits), run_time=0.3)
 
-    picture.claw_go = go
+    def alive(seconds: float) -> list:
+        """While people read, everybody breathes a little."""
+        return [film.Alive(c.group, "sway" if i % 2 else "breathe", seconds) for i, c in enumerate(people) if c.here and not c.fallen and not _photo(c.thing)]
+
+    picture.claw_go, picture.claw_alive = go, alive
     picture.claw_enter = lambda: FadeIn(frame, run_time=0.05)
     picture.claw_story = True
     return picture

@@ -13,6 +13,9 @@ Use the thumbs and **Try again**, and check the facts before you share a video.
 
 - **Fun** makes a cartoon: the things of your topic get faces, speech bubbles and bad moods, they crash, grow and faint in colourful places, and there are few labels. The facts stay true.
 - **Educational** explains step by step, with a name on everything and the scientific word in the title, such as "Evaporation: from wet to dry".
+- **Comic timing** in Fun videos: characters look at each other, get startled, wind up before they hit, and it goes quiet before a bang.
+- **Who is it for?** Child, student or adult, next to the other choices. It changes the words and how much is explained.
+- **What matters stands out.** In freely drawn scenes, everything that the sentence is not about steps back.
 - One switch above the message box, and **Make it fun** or **Make it educational** in the menu of every finished video.
 
 ### Changes that do what you say
@@ -35,6 +38,7 @@ Use the thumbs and **Try again**, and check the facts before you share a video.
 - **Eight ready-made ways to explain "how" and "why",** such as a look inside, two forces or a round trip.
 - **Tables and figures.** The table comes row by row, then the line, bars or pie that fits. The program copies and calculates every number, not the AI.
 - **Best of two** plans two videos and keeps the better one, in about twice the time. The AI does not always choose well.
+- Ready-made explanations show the colours you ask for, such as a red car. Oil and grease no longer look like water.
 - Many new drawings, and 50 example plans instead of 13.
 
 ### The app

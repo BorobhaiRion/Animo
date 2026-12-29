@@ -155,3 +155,45 @@ def test_the_scientific_word_is_in_the_title():
     form = {**next(e["answer"] for e in mechanism.EXAMPLES if e["answer"]["part"] == "way"), "scientific_word": "network"}
     board = mechanism.build(form)
     assert board.title.startswith("Network: ") and make(board, {"do": "title", "to": "My title"}).board.title == "My title"
+
+
+def test_what_a_sentence_is_not_about_steps_back(free, tmp_path):
+    free.steps[1]["new"] = [thing("sun", at="top")]
+    free.steps[1]["say"] = "The sun keeps the egg warm."
+    code = director.Scene(free).code()
+    assert "s.focus('egg', 'sun')" in code and code.count("s.focus(") == 2, code
+    check = code + "        a = s.actors['hen']\n        assert a.dim and max(m.get_fill_opacity() for m in a.group.family_members_with_points()) < 0.5\n        s.focus()\n        assert not a.dim and abs(max(m.get_fill_opacity() for m in a.group.family_members_with_points()) - 1) < 0.01\n"
+    result = run_worker({"action": "check", "code": check, "shape": "16:9"}, tmp_path, 60)
+    assert result["ok"], result["error"]
+
+
+def test_the_ai_hears_who_a_video_is_for(monkeypatch):
+    from generator import planner, team
+    heard = []
+    monkeypatch.setattr(planner, "plan", lambda model, prompt, shape, seconds, seed, extra, cancel, liked: heard.append((prompt, extra)))
+    crew = team.Team(None, "m", whom="child")
+    monkeypatch.setattr(crew, "planner", lambda: "model")
+    crew._think("Show a bus", "16:9", 20, 0, " more", None)
+    assert heard == [("Show a bus", " more" + team.LEVELS["child"])]
+    assert not any(c.isdigit() for text in team.LEVELS.values() for c in text), "a number would look like a part of the idea"
+
+
+def test_who_was_eaten_comes_back_in_the_old_size(tmp_path):
+    form = {**script(2), "beats": [{"say": "One.", "who": "Moon", "does": "eats", "to": "Rock", "with": "", "feels": "happy", "shouts": ""}, {"say": "Two.", "who": "Rock", "does": "talks", "to": "", "with": "", "feels": "calm", "shouts": ""}]}
+    code = director.Scene(director.cast(cartoon.board(form))).code() + "        rock = s._board[-1]\n        assert rock.height > 0.8, rock.height\n"
+    result = run_worker({"action": "check", "code": code, "shape": "16:9", "style": "cartoon"}, tmp_path, 60)
+    assert result["ok"], result["error"]
+
+
+def test_grease_is_no_water_and_a_chameleon_is_drawn():
+    from clawkit_words import colour_in, drawing_for
+
+    assert [(drawing_for(w), colour_in(w)) for w in ("oil drop", "grease", "water drop", "green droplet")] == [("droplet", "yellow"), ("droplet", "yellow"), ("droplet", None), ("droplet", "green")]
+    assert drawing_for("oil") == "oil-drum" and colour_in("oil") is None and drawing_for("chameleon") == "lizard"
+
+
+def test_pictures_in_diagrams_have_the_colour_that_was_asked_for():
+    from clawkit.works import _picture
+
+    looks = [{p.get_fill_color().to_hex() for p in _picture(draw, "", 1).family_members_with_points()} for draw in ("water drop", "oil drop", "red car", "car")]
+    assert looks[0] != looks[1] and looks[2] != looks[3]

@@ -89,6 +89,8 @@ SOUNDS = {  # what happens on the stage
     "rise": lambda: _soft(_glide(280, 1100, 0.85) * np.linspace(0.5, 1, int(RATE * 0.85)), 0.03, 0.12),
     "slip": lambda: _soft(_glide(1150, 240, 0.8), 0.02, 0.15),
     "gasp": lambda: _soft(_noise(0.35, 900, 3800) * np.linspace(0.1, 1, int(RATE * 0.35)), 0.08, 0.06),
+    "crickets": lambda: _at(1.7, *((w + k * 0.045, _soft(np.sin(2 * np.pi * 4300 * _time(0.03)), 0.005, 0.012) * 0.6) for w in (0.1, 0.55, 1.2) for k in range(4))),
+    "wah": lambda: _at(2.3, *((w, _soft(sum(np.sin(2 * np.pi * np.cumsum(p * (1 - bend * np.linspace(0, 1, int(RATE * n)) ** 2) + 5 * np.sin(2 * np.pi * 6 * _time(n))) / RATE * m) / m ** 1.4 for m in range(1, 7)), 0.03, 0.08) * 0.5) for w, p, n, bend in ((0, 311, 0.36, 0.02), (0.42, 294, 0.36, 0.02), (0.84, 277, 0.36, 0.02), (1.26, 262, 1.0, 0.1)))),
     "tada": lambda: _at(2.0, *((0, _soft(_ring(p, 0.22, 6), 0.004, 0.06) * 0.6) for p in (523.25, 659.25, 783.99)), *((0.2, _soft(_ring(p, 1.7, 2.4), 0.004, 0.6) * 0.8) for p in (523.25, 659.25, 783.99, 1046.5))),
     # what a drawing brings along
     "rain": lambda: _soft(_noise(3.4, 2200, 8000) * 0.7 + _drops(16, 3.4) * 0.12, 0.6, 1.1),
@@ -125,7 +127,7 @@ _OF = {  # drawings, and the sound that belongs to them
     "stars": "star glowing-star sparkles full-moon crescent-moon ringed-planet milky-way", "steps": "person-walking person-running hiking-boot footprints", "type": "laptop desktop-computer keyboard memo",
 }
 _BY_DRAWING = {drawing: name for name, drawings in _OF.items() for drawing in drawings.split()}
-_LOUD = {"boom": -17, "gasp": -29, "rise": -26, "slip": -26, "tada": -20, "crunch": -23, "near": -25, "tick": -21, "stream": -24, "steps": -25, "rain": -24, "wind": -21, "waves": -23, "fire": -24, "hum": -28, "engine": -22, "rocket": -21, "bee": -26, "thunder": -16, "heart": -11, "birds": -25, "stars": -25, "camera": -26, "type": -28, "train": -25, "phone": -25, "bell": -23, "clock": -25}
+_LOUD = {"boom": -17, "gasp": -29, "rise": -26, "slip": -26, "tada": -20, "crickets": -31, "wah": -23, "crunch": -23, "near": -25, "tick": -21, "stream": -24, "steps": -25, "rain": -24, "wind": -21, "waves": -23, "fire": -24, "hum": -28, "engine": -22, "rocket": -21, "bee": -26, "thunder": -16, "heart": -11, "birds": -25, "stars": -25, "camera": -26, "type": -28, "train": -25, "phone": -25, "bell": -23, "clock": -25}
 
 
 def of(drawing: str | None) -> str | None:

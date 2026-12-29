@@ -35,7 +35,7 @@ _SAME = {word: name for words, name in (
     ("user profile somebody customer", "bust-in-silhouette"), ("family parents", "people-hugging"), ("agreement deal partnership", "handshake"), ("friend", "person"), ("worker builder", "construction-worker"),
     ("king queen", "crown"), ("ball football", "soccer-ball"), ("music song", "musical-notes"), ("game gaming", "video-game"), ("dice", "game-die"), ("medal", "sports-medal"), ("chess", "chess-pawn"), ("puzzle", "puzzle-piece"), ("piano", "musical-keyboard"),
     ("flag goal finish", "chequered-flag"), ("map", "world-map"), ("bath", "bathtub"), ("clean wash", "sponge"), ("trash rubbish bin garbage waste", "wastebasket"),
-    ("recycle recycling", "recycling-symbol"), ("smoke pollution", "fog"), ("oil petrol", "oil-drum"), ("fuel petrol-station", "fuel-pump"), ("solar sunlight sunshine", "sun"),
+    ("recycle recycling", "recycling-symbol"), ("smoke pollution", "fog"), ("oil petrol", "oil-drum"), ("grease fat oil-drop oil-droplet grease-drop drop-of-oil drop-of-grease drop-of-fat cooking-oil", "droplet"), ("chameleon gecko iguana salamander", "lizard"), ("fuel petrol-station", "fuel-pump"), ("solar sunlight sunshine", "sun"),
     ("sound volume noise speaker", "speaker-high-volume"), ("night", "night-with-stars"), ("day morning", "sunrise"), ("sleep sleeping rest", "sleeping-face"), ("dream", "thought-balloon"),
     ("happy smile joy", "grinning-face-with-smiling-eyes"), ("sad", "crying-face"), ("price-tag price-label sale-tag", "label"), ("lightning-bug glow-worm fireflies", "firefly"), ("thermos-flask vacuum-flask insulated-bottle", "thermos"), ("angry", "angry-face"), ("question why", "red-question-mark"), ("stop", "stop-sign"),
     ("yes correct right ok done", "check-mark-button"), ("no wrong false", "cross-mark"), ("up increase", "chart-increasing"), ("down decrease", "chart-decreasing"),
@@ -172,6 +172,7 @@ _USUAL = {"globe-showing-europe-africa": "blue green", "full-moon": "white yello
           "carrot": "orange", "tangerine": "orange", "bread": "brown", "wood": "brown", "table": "brown", "coin": "yellow", "light-bulb": "yellow", "anatomical-heart": "red", "lungs": "pink", "brain": "pink", "bone": "white"}
 _NATURAL = {"honeycomb": "yellow", "hive": "yellow", "lava": "red", "magma": "red", "artery": "red", "arteries": "red", "vessel": "red", "vessels": "red", "vein": "blue", "veins": "blue",
             "metal": "grey", "iron": "grey", "steel": "grey", "aluminium": "grey", "copper": "orange", "wooden": "brown", "skin": "pink", "sensor": "green"}
+_FATTY = {"oil", "grease", "fat"}  # its drops are yellow, so that nobody takes them for water
 COLOURS = ("red", "blue", "green", "yellow", "orange", "purple", "pink", "brown", "grey", "gray", "white", "black")
 
 
@@ -182,7 +183,7 @@ def colour_in(wish: str) -> str | None:
     if words == ["orange"]:  # the fruit
         return None
     words = [_ALSO.get(w, w) for w in words]
-    return next((w for w in words if w in COLOURS and w not in name and w not in _USUAL.get(name, "")), None) or next((_NATURAL[w] for w in words if w in _NATURAL), None)
+    return next((w for w in words if w in COLOURS and w not in name and w not in _USUAL.get(name, "")), None) or next((_NATURAL[w] for w in words if w in _NATURAL), None) or ("yellow" if name == "droplet" and _FATTY & set(words) else None)
 
 
 def is_shape(wish: str) -> bool:

@@ -38,7 +38,12 @@ def _picture(draw: str, name: str, height: float):
     if draw == "-":  # the user said that the drawing for this name was wrong
         return None
     found = next((w for w in (draw, name) if w and drawing_for(w)), None)
-    return icon(drawing_for(found), height=height) if found else None
+    if not found:
+        return None
+    from .stage import _colour, _paint
+
+    drawn, color = icon(drawing_for(found), height=height), _colour(colour_in(found))
+    return drawn if color is None or not hasattr(drawn, "picture") else _paint(drawn, color)
 
 
 def round_trip(names, draws=(), carries=()) -> VGroup:

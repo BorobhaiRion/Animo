@@ -352,7 +352,7 @@ class Alive(Animation):
 
     def __init__(self, thing: Mobject, how: str, seconds: float, lead: float = 0.0, **kwargs):
         self.how, self.lead, self.now = how, lead, (0.0, 0.0, 1.0)
-        self.beats = max(1, round(seconds / {"sway": 2.6, "float": 2.4, "beat": 1.1}.get(how, 1)))
+        self.beats = max(1, round(seconds / {"sway": 2.6, "float": 2.4, "beat": 1.1, "breathe": 1.7}.get(how, 1)))
         self.seconds = seconds
         super().__init__(thing, run_time=seconds, rate_func=lambda t: t, **kwargs)
 
@@ -370,15 +370,15 @@ class Alive(Animation):
         elif self.how == "turn":
             angle = 0.22 * self.seconds * alpha
         else:
-            size = 1 + 0.07 * max(0.0, wave) ** 2
+            size = 1 + (0.025 if self.how == "breathe" else 0.07) * max(0.0, wave) ** 2
         lift0, angle0, size0 = self.now
         self.now = lift, angle, size
-        foot = self.foot if self.how == "sway" else self.mobject.get_center()
+        foot = self.foot if self.how in ("sway", "breathe") else self.mobject.get_center()
         self.mobject.shift(UP * (lift - lift0))
         if angle != angle0:
             self.mobject.rotate(angle - angle0, about_point=foot)
         if size != size0:
-            self.mobject.scale(size / size0, about_point=self.mobject.get_center())
+            self.mobject.scale(size / size0, about_point=self.foot if self.how == "breathe" else self.mobject.get_center())
 
 
 def life(drawing: str | None) -> str | None:

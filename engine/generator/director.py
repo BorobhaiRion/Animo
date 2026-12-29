@@ -60,14 +60,33 @@ class Scene:
             body.append("s.free_fall = True")
         if any(h["does"] == "moves" and h["to"].lower().strip() in ("left", "right", "to the left", "to the right") for s in self.board.steps for h in s["happens"]):
             body.append("s.free_way = True")
-        chart = False
+        chart = pale = False
         for number, step in enumerate(self.board.steps, 1):
-            body += ["", f"# {number}. {' '.join(step['say'].split())}", *(["self.next_step()"] if number > 1 else []), *self._step(step)]
+            lines = self._step(step)
+            about = [] if step["chart"] or chart and not step["new"] else self._about(number - 1)
+            if number > 1 and (about or pale) and not step["chart"]:
+                at = next((i for i, line in enumerate(lines) if line.startswith("self.say(")), 0)
+                lines.insert(at, f"s.focus({', '.join(map(repr, about))})")
+            pale = bool(about) and number > 1 and not step["chart"]
+            body += ["", f"# {number}. {' '.join(step['say'].split())}", *(["self.next_step()"] if number > 1 else []), *lines]
             if chart and not step["new"] and not step["chart"] and (numbers := re.findall(_NUMBER, step["say"])):  # the same chart as before
                 body.append(f"s.point_out({', '.join(map(repr, dict.fromkeys(numbers)))})")
             chart = bool(step["chart"]) or chart and not step["new"]
         return "\n".join(["from clawkit import *", "", *([functions, ""] if functions else []), "", "class Video(ClawScene):", "    def construct(self):",
                           *(f"        {line}" if line else "" for line in body)]) + "\n"
+
+    def _about(self, number: int) -> list[str]:
+        """The things on the stage that a step is about: they come, they act, or the sentence names them. Empty if it is about none or all of them."""
+        step, there = self.board.steps[number], []
+        for s in self.board.steps[:number + 1]:
+            there = [] if s["chart"] else [*there, *(n["name"].lower() for n in s["new"])]
+            gone = {h["who"].lower() for h in s["happens"] if h["does"] == "leaves"}
+            there = [n for n in there if n not in gone]
+        labels = {n["name"].lower(): n["words"].lower() for s in self.board.steps for n in s["new"]}
+        named = lambda name: any(w and re.search(rf"\b{re.escape(re.sub(r'[ 0-9]+$', '', w))}(e?s)?\b", step["say"], re.I) for w in (name, labels.get(name, "")))  # noqa: E731
+        acting = {h[k].lower().strip() for h in step["happens"] for k in ("who", "to")}
+        about = [n for n in there if n in {m["name"].lower() for m in step["new"]} or n in acting or any(n in a.split() for a in acting) or named(n)]
+        return about if len(about) < len(there) else []
 
     def _step(self, step: dict) -> list[str]:
         lines = []

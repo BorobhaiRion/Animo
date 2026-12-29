@@ -77,6 +77,7 @@ class Actor:
     came: int = 0  # the step in which it came
     seen: int = 0  # the step in which it last did something
     many: bool = False  # several of them, in rows
+    dim: bool = False  # it steps back, because the sentence is about something else
     close: bool = False  # it touches what it stands next to, like a nail on a magnet
     beside: bool = False  # the words stand at the side and not below
     spot: np.ndarray = field(default_factory=lambda: ORIGIN.copy())
@@ -570,6 +571,8 @@ class Stage:
 
     def alive(self, seconds: float) -> list:
         """While people read, a few things keep moving a little."""
+        if hasattr(self._board, "claw_alive") and seconds >= 1:
+            return self._board.claw_alive(seconds)
         if self._board is not None or seconds < 1:
             return []
         moving = [(a, how) for a in self.actors.values() if not a.many and not a.of and (how := film.life(drawing_for(a.look))) and not any(o.of == a.name for o in self.actors.values()) and not any(a.name in k for k in self._links)]
@@ -589,6 +592,20 @@ class Stage:
         self._looked.add(those)
         self._came_close = self.step
         return self._film.on(things, most, time)
+
+    def focus(self, *names: str) -> None:
+        """The sentence is about these. Everybody else becomes pale and stays where they are, so people see at once what matters."""
+        about = {a.name for n in names if (a := self.actors.get(str(n).lower().strip()))}
+        for _ in range(3):  # what they stand in or on belongs to them, and so does what is inside them
+            about |= {a.of for a in self.actors.values() if a.name in about and a.of in self.actors} | {a.name for a in self.actors.values() if a.of in about and a.where in _WITHIN}
+        moves = []
+        for a in self.actors.values():
+            pale = bool(about) and a.name not in about and not a.flat
+            if pale != a.dim:
+                a.dim = pale
+                moves.append(a.group.animate.fade(0.62 if pale else 1 - 1 / 0.38))  # the second one takes the first one back exactly
+        if moves:
+            self.scene.play(*moves, run_time=0.4)
 
     def _wipe_away(self, new: list[Actor]) -> list[Mobject]:
         """If everything would get too small, those leave who have done nothing for the longest time, as on a blackboard."""
@@ -675,7 +692,7 @@ class Stage:
         group, a.words = self._with_words(thing, a.label, a.size)
         if isinstance(drawing, str) and drawing.lower() not in self.actors:
             self._also[drawing.lower().strip()] = a.name
-        old, old_thing, a.thing, a.group = a.group, a.thing, thing, group
+        old, old_thing, a.thing, a.group, a.dim = a.group, a.thing, thing, group, False
         self._arrange()
         self._place(a, group)
         self.scene.hear("become")

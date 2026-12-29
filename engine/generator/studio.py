@@ -45,7 +45,7 @@ LOOK = {"ratio": "shape", "style": "style", "voice": "voice"}  # kind of version
 REDRAWN = ("words", "look", *LOOK)  # new versions that do not need the model
 STYLES = ("night", "paper", "chalkboard", "blueprint", "cartoon")
 TONES = ("learn", "fun")  # an explanation with names and exact words, or a funny cartoon that is just as true
-DEFAULTS = {"tone": "learn", "theme": "dark", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "learn": True, "sounds": True, "speaks": "en", "mode": "thorough"}
+DEFAULTS = {"tone": "learn", "whom": "", "theme": "dark", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "learn": True, "sounds": True, "speaks": "en", "mode": "thorough"}
 MODES = ("best", "thorough", "fast")  # two plans of which the better one stays, one plan with every picture checked, or everything in one go
 
 
@@ -373,11 +373,11 @@ class Studio:
     def _has_helper() -> bool:
         return models.is_installed(models.find(team.HELPER))
 
-    def _crew(self) -> team.Team:
+    def _crew(self, project: dict | None = None) -> team.Team:
         """Who does which step."""
         settings = self.settings()
         steps = settings["steps"]
-        return team.Team(self._room, self.settings()["model"], steps["check"] or team.HELPER, on_load=self._loading, thinker=steps["plan"], reader=steps["read"], builder=steps["build"], learned=self._lessons if settings["defaults"]["learn"] else None)
+        return team.Team(self._room, self.settings()["model"], steps["check"] or team.HELPER, on_load=self._loading, thinker=steps["plan"], reader=steps["read"], builder=steps["build"], whom=(project or {}).get("whom") or "", learned=self._lessons if settings["defaults"]["learn"] else None)
 
     def _ready_model(self) -> LocalModel:
         return self._room.enter(self.settings()["model"], on_load=self._loading)
@@ -386,7 +386,7 @@ class Studio:
 
     def create(self, prompt: str, shape: str = "16:9", seconds: int = 20, name: str = "",
                quality: str = "720p", pictures: list | None = None, style: str = "night", speaker: str = "",
-               check_plan: bool = False, mode: str = "thorough", document: dict | None = None, tone: str = "learn") -> str:
+               check_plan: bool = False, mode: str = "thorough", document: dict | None = None, tone: str = "learn", whom: str = "") -> str:
         prompt = " ".join(prompt.split())
         source, found = self._check_document(document) if document else (None, None)
         if found and len(prompt) < 4:
@@ -405,6 +405,8 @@ class Studio:
             raise UserError("Choose best of two, thorough or fast.")
         if tone not in TONES:
             raise UserError("Choose educational or fun.")
+        if whom not in team.LEVELS:
+            raise UserError("Choose who the video is for.")
         place = Path(self.settings()["place"])
         if not files.can_write(place):
             raise UserError("The project folder can't be used right now. Choose another folder and try again.")
@@ -413,7 +415,7 @@ class Studio:
         folder = files.free_path(place, files.safe_name(title))
         (folder / "output").mkdir(parents=True)
         self._remember(project_id, folder)
-        project = {"id": project_id, "title": title, "prompt": prompt, "seconds": seconds if seconds in LENGTHS else 20, "quality": quality, "style": style, "voice": speaker, "mode": mode, "tone": tone,
+        project = {"id": project_id, "title": title, "prompt": prompt, "seconds": seconds if seconds in LENGTHS else 20, "quality": quality, "style": style, "voice": speaker, "mode": mode, "tone": tone, "whom": whom,
                    "created": time.time(), "pictures": self._save_pictures(folder, checked), "versions": []}
         if source:
             (folder / source["file"]).write_text(source.pop("text"), "utf-8")
@@ -806,7 +808,7 @@ class Studio:
 
     def _write_with_team(self, project: dict, version: dict, out: Path, cancel: Cancel) -> bool:
         """One model plans, one builds step by step, one looks. False if this did not lead to a video."""
-        chosen, crew = self.settings(), self._crew()
+        chosen, crew = self.settings(), self._crew(project)
         brief = self._read_idea(project, version, crew, cancel)
         if version["status"] == "questions":
             return True
@@ -875,7 +877,7 @@ class Studio:
 
     def _write_cartoon(self, project: dict, version: dict, out: Path, cancel: Cancel, extra: str = "") -> bool:
         """The fun way. False if no script came out of it, or if it is about a table, which needs its numbers and no jokes."""
-        crew = self._crew()
+        crew = self._crew(project)
         board = planner.Storyboard(**version["board"]) if version.get("board") else None
         if board and (board.form or {}).get("part") != "story":
             return False
@@ -920,7 +922,7 @@ class Studio:
         base = next((v for v in project["versions"] if v["id"] == version["base"]), None)
         if base is None:
             return False
-        text, crew = version["request"], self._crew()
+        text, crew = version["request"], self._crew(project)
         old = planner.Storyboard(**base["made"]) if base.get("made") else None
         wish = changes.clear(text)
         if wish is None and not self._has_helper():

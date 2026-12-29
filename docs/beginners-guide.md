@@ -56,7 +56,7 @@ You can close the app in the middle. Next time, the download goes on where it st
 
 ## Step 4: make your first video
 
-Above the box you choose how it is told. **Educational** explains step by step. **Fun** makes a cartoon with characters and jokes.
+Above the box you choose how it is told. **Educational** explains step by step. **Fun** makes a cartoon with characters and jokes. You can also say who it is for: everyone, a child, a student or an adult.
 
 1. Click into the box and write one idea, for example: **How does a mirror work?**
 2. Press **Enter**.

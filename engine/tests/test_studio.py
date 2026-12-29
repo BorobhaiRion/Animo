@@ -583,7 +583,7 @@ def test_unclear_ideas_are_asked_about_first(studio, web, monkeypatch):
     count = len(told)
     assert finish(studio, studio.create("Explain banks"))["status"] == "done" and len(told) == count
     # another model for a step needs the strict brief, with the answers in it
-    monkeypatch.setattr(Studio, "_crew", lambda self: team.Team(None, "x", builder="y"))
+    monkeypatch.setattr(Studio, "_crew", lambda self, project=None: team.Team(None, "x", builder="y"))
     studio.set_defaults({"ask": True})
     finish(studio, project := studio.create("Explain banks"))
     studio.answer(project, "v1", ["The river"])
