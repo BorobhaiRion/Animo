@@ -28,9 +28,12 @@ def _things(chart: dict):
     for key, value in chart.items():
         if isinstance(value, dict):
             yield from _things(value)
-        elif isinstance(value, list) and value and all(isinstance(v, dict) for v in value):
+        elif isinstance(value, list) and value and key != "beats" and all(isinstance(v, dict) for v in value):
             for v in value:
                 yield from _things(v)
+        elif key == "cast":  # of a cartoon: name, drawing and size
+            for i, one in enumerate(value):
+                yield one[0], one[1], lambda wish, value=value, i=i: value.__setitem__(i, [value[i][0], wish, *value[i][2:]])
         elif key == "draws":
             for i, name in enumerate(chart.get("names", [])[:len(value)]):
                 yield name, value[i], lambda wish, value=value, i=i: value.__setitem__(i, wish)
@@ -97,14 +100,14 @@ class Lessons:
 
     def count(self) -> dict[str, int]:
         lessons = self._all().values()
-        return {"liked": sum(bool(x.get("answer") or x.get("form")) for x in lessons), "wrong": len(self.wrong())}
+        return {"liked": sum(bool(x.get("answer") or x.get("form") or x.get("story")) for x in lessons), "wrong": len(self.wrong())}
 
     def wrong(self) -> list[tuple[str, str]]:
         return list(dict.fromkeys((name, drawing) for x in self._all().values() for name, drawing in x.get("wrong", [])))
 
-    def example(self, prompt: str, form: bool) -> list[dict]:
+    def example(self, prompt: str, form: bool, story: bool = False) -> list[dict]:
         """The liked plan for the most similar idea, if one is really similar. Otherwise the examples that came with the app are better."""
-        said, kind = _stems(prompt), "form" if form else "answer"
+        said, kind = _stems(prompt), "story" if story else "form" if form else "answer"
         rated = [(len(said & (about := _stems(x["question"]))) / max(1, min(len(said), len(about))), len(said & about), i, x) for i, x in enumerate(self._all().values()) if x.get(kind)]
         best = max(rated, default=None, key=lambda r: r[:3])
         return [{"question": best[3]["question"], "answer": best[3][kind]}] if best and best[0] >= 0.5 and best[1] >= 2 else []
@@ -122,7 +125,8 @@ def lesson(prompt: str, board: dict | None, good: bool, wrong: list[str]) -> dic
         pairs = [p for p in dict.fromkeys(pairs) if p[1]]
         return {"question": prompt, "wrong": pairs} if pairs else None
     if board.get("form"):
-        return {"question": prompt, "form": board["form"]}
+        kind = "story" if board["form"].get("part") == "story" else "form"  # a cartoon is an example for cartoons only
+        return {"question": prompt, kind: {k: v for k, v in board["form"].items() if k != "part" or kind == "form"}}
     if any((s["chart"] or {}).get("kind") == "show" for s in board["steps"]):  # the planner does not know these
         return None
     steps = [_short({**s, "happens": [h for h in s["happens"] if h["does"] in DOES]}) for s in board["steps"]]

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from clawkit_words import colour_in, is_known
 
-from . import data, director, lessons, mechanism, modules, planner, reader, reviewer
+from . import cartoon, data, director, lessons, mechanism, modules, planner, reader, reviewer
 from .director import Scene
 from .models import MAIN, ModelError
 from .pipeline import Attempt, Result, add_voice, run_worker
@@ -36,6 +36,8 @@ class Team:
     reader: str = ""  # who reads the idea
     builder: str = ""  # who builds the modules of the scene
     learned: lessons.Lessons | None = None  # from what the user liked and did not like
+    must: tuple[str, ...] = ()  # what has to be in the picture, because the user missed it in the last video
+    free: bool = False  # no ready-made way to explain, because it cannot show what the user wants
 
     def _who(self, job: str, start: list[dict]):
         """The model for a step. If it does not fit into the memory right now, the helper is good enough."""
@@ -80,19 +82,33 @@ class Team:
             self.thinker = ""
             return planner.plan(self.director(planner.START), *question, liked=liked)
 
+    def cartoon(self, prompt: str, seconds: int, seed: int, pictures: list[dict] | None, cancel: Cancel | None = None, extra: str = "") -> Storyboard | None:
+        """The fun way: a script with characters and jokes."""
+        photos = tuple(p["name"].lower() for p in pictures or [])
+        liked = self.learned.example(prompt, form=False, story=True) if self.learned else []
+        return cartoon.plan(self._who("thinker", cartoon.START), prompt, seconds, seed, cancel, _describe(pictures) + extra, photos, liked)
+
+    def _missed(self, board: Storyboard) -> list[str]:
+        """What the user asked for, and what is still not in the picture."""
+        shown = json.dumps([board.form, *board.steps], ensure_ascii=False).lower()
+        return [w for w in self.must if w not in shown]
+
     def plan(self, prompt: str, shape: str, seconds: int, seed: int, pictures: list[dict] | None, cancel: Cancel | None = None, extra: str = "",
              brief: reader.Brief | None = None, on_step: Callable[[str], None] = lambda text: None, tries: int = 3, points: list[str] | None = None) -> Storyboard | None:
         """A plan. If the program finds a fault in it, the AI hears about it and plans again, and the plan with the fewest faults wins."""
         photos = {p["name"].lower(): p["use"] for p in pictures or []}
-        if tries > 1 and not extra and not photos and mechanism.may_fit(prompt):  # a ready-made way to explain is better than loose things
+        if tries > 1 and not extra and not photos and not self.free and mechanism.may_fit(prompt):  # a ready-made way to explain is better than loose things
             try:
-                if ready := mechanism.plan(self._who("thinker", mechanism.START), prompt, seed, cancel, liked=self.learned.example(prompt, form=True) if self.learned else []):
-                    return ready
+                for number in range(2 if self.must else 1):
+                    wish = f"\nThese have to be in the picture: {', '.join(self.must)}." if self.must else ""
+                    ready = mechanism.plan(self._who("thinker", mechanism.START), prompt, seed + 5 * number, cancel, extra=wish, liked=self.learned.example(prompt, form=True) if self.learned else [])
+                    if ready and not self._missed(ready):
+                        return ready
             except (OSError, RuntimeError, http.client.HTTPException):
                 traceback.print_exc()
 
         def look(board: Storyboard) -> list[str]:
-            return director.faults(prompt, director.cast(board, photos), lambda w: w.lower() in photos or is_known(w)) + [f"this point is missing: {p}" for p in data.missing(points or [], board)]
+            return director.faults(prompt, director.cast(board, photos), lambda w: w.lower() in photos or is_known(w)) + [f"this point is missing: {p}" for p in data.missing(points or [], board)] + [f"there is no {w} in the picture" for w in self._missed(board)]
 
         def once(seed: int, extra: str) -> Storyboard | None:
             board = self._plan_once(prompt, shape, seconds, seed, pictures, cancel, extra, brief, on_step)
@@ -108,7 +124,7 @@ class Team:
             other = once(seed + 11 * number, extra + hint)
             if other and len(now := look(other)) < len(wrong):
                 best, wrong = other, now
-        return best
+        return best and director.labelled(best)
 
     def _plan_once(self, prompt: str, shape: str, seconds: int, seed: int, pictures: list[dict] | None, cancel: Cancel | None, extra: str, brief: reader.Brief | None, on_step: Callable[[str], None]) -> Storyboard | None:
         """One plan. If it says a result that does not follow from its own calculation, it is made once more with the right one."""
@@ -257,7 +273,7 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
             on_plan(board.lines())
     if not result["ok"]:
         raise ValueError(result["error"])
-    verdict = look(result, scene.board) if review else None
+    verdict = look(result, scene.board) if review and (board.form or {}).get("part") != "story" else None  # a joke is not what a teacher looks for
     if verdict and not verdict["good"] and (other := think_again(verdict)):
         better, again = stage(other, scene)
         if again["ok"] and (second := look(again, better.board)) and reviewer.score(second) > reviewer.score(verdict):  # the first idea wins a draw

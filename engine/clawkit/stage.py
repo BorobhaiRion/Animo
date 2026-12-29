@@ -19,7 +19,7 @@ from manim import (
 
 from clawkit_words import SIZES, colour_in, drawing_for, is_shape, scenery_for
 
-from . import film, numbers, sound, theme, works
+from . import film, known, numbers, sound, theme, works
 from .geometry import contrast
 from .icons import icon
 from .layout import fit_picture, regions, wrapped_text
@@ -198,7 +198,7 @@ class Stage:
 
     @staticmethod
     def _with_words(thing: Mobject, words: str, length: float) -> tuple[VGroup, tuple[float, float] | None]:
-        if not words:
+        if not words or not known.labels:
             return VGroup(thing), None
         text = wrapped_text(str(words), theme.SMALL, max(2.4, length * 1.2), color=theme.INK, font=theme.FONT)
         return VGroup(thing, text), (text.width, text.height)

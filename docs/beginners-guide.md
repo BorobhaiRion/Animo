@@ -56,6 +56,8 @@ You can close the app in the middle. Next time, the download goes on where it st
 
 ## Step 4: make your first video
 
+Above the box you choose how it is told. **Educational** explains step by step. **Fun** makes a cartoon with characters and jokes.
+
 1. Click into the box and write one idea, for example: **How does a mirror work?**
 2. Press **Enter**.
 3. Wait 2 to 5 minutes. The app shows what it is doing and about how long it still takes.
@@ -75,7 +77,9 @@ The AI is small and makes mistakes. **Not every video is good, and that is not y
 | You want | Do this |
 |---|---|
 | Another try | Click **Try again** |
-| A small change | Write it into the box, such as "make the car red" |
+| A small change | Write it into the box, such as "make the car red" or "slower". Only this changes, and below the video you read what was done |
+| Something else than what you got | Say what was missing, such as "but I asked how they died". The app then makes a new plan |
+| A funny version, or a serious one | Click the three dots below the video, then **Make it fun** or **Make it educational** |
 | Other words on the screen | Click **Edit words** |
 | Another style, shape or a voice | Click **Change look** |
 | A wrong picture to go away | Click the **thumb down** and choose the picture. The app remembers it |

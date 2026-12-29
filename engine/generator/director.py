@@ -9,7 +9,7 @@ import ast
 import re
 import textwrap
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from pathlib import Path
 
@@ -54,7 +54,8 @@ class Scene:
 
     def code(self) -> str:
         functions = "\n\n\n".join(d.source for d in self.drawings.values())
-        body = [f"self.title({self.board.title!r})", "s = self.stage"]
+        how = self.board.how
+        body = [*([f"self.pace({how['pace']})"] if how.get("pace", 1.0) != 1.0 else []), *([f"self.labels({how['labels']})"] if how.get("labels") is False else []), f"self.title({self.board.title!r})", "s = self.stage"]
         if any(h["does"] == "moves" and h["to"].lower().strip() in ("top", "bottom", "up", "down") for s in self.board.steps for h in s["happens"]):
             body.append("s.free_fall = True")
         if any(h["does"] == "moves" and h["to"].lower().strip() in ("left", "right", "to the left", "to the right") for s in self.board.steps for h in s["happens"]):
@@ -700,6 +701,25 @@ def _really_rise(steps: list[dict]) -> list[dict]:
     return result
 
 
+_HITS = re.compile(r"\b(crash(?:es|ed)?(?: down)?(?: (?:into|on|onto|against))?|hits?|smash(?:es|ed)?(?: into)?|str(?:ikes?|uck)|slams?(?: into)?|bumps? into|collid(?:es?|ed) with)\b", re.I)
+
+
+def _really_hit(steps: list[dict]) -> list[dict]:
+    """ "The asteroid crashed into the Earth" while only dots fly over is wrong, so the asteroid goes there."""
+    there: list[str] = []
+    result = []
+    for step in steps:
+        there = [n["name"] for n in step["new"]] if step["chart"] else [*there, *(n["name"] for n in step["new"])]
+        if (hit := _HITS.search(step["say"])) and not step["chart"] and not any(h["does"] in ("moves", "leaves") for h in step["happens"]):
+            before, after = step["say"][:hit.start()], step["say"][hit.end():]
+            seen = lambda name, text: re.search(rf"\b{re.escape(re.sub(r'[ 0-9]+$', '', name))}s?\b", text, re.I)  # noqa: E731
+            who, to = next((n for n in there if seen(n, before)), None), next((n for n in there if seen(n, after)), None)
+            if who and to and who != to:
+                step = {**step, "happens": [{"who": who, "does": "moves", "to": to, "with": ""}, *(h for h in step["happens"] if h["who"] != who), {"who": to, "does": "shakes", "to": "", "with": ""}][:3]}
+        result.append(step)
+    return result
+
+
 _MEET = re.compile(r"\b(towards? each other|(meet|stop|collide|crash)\w*\b.{0,30}\b(middle|cent(er|re)))\b", re.I)
 
 
@@ -945,9 +965,9 @@ def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
     around = " ".join([board.title, *board.facts, *(s["say"] for s in steps)])
     steps = [{**s, "new": [n if n["draw"].lower() in (photos or {}) else {**n, "draw": meant(n["draw"], around)} for n in s["new"]]} for s in steps]
     steps = _with_charts(steps, board.title)
-    steps = _points_on_paper(_orbits(_start_elsewhere(_come_from_afar(_wires(_as_said(_touch(_to_what_is_said(_meet(_part(_said_colours(_no_backdrop(steps))), board.facts)))))))))
+    steps = _points_on_paper(_orbits(_start_elsewhere(_come_from_afar(_wires(_really_hit(_as_said(_touch(_to_what_is_said(_meet(_part(_said_colours(_no_backdrop(steps))), board.facts))))))))))
     steps = _true_sizes(_likely_counts(_by_name(steps, photos or {}), " ".join(board.facts)))
-    form = board.form
+    form, how = board.form, board.how
     board = Storyboard(board.title, _show_calculations(_keep_the_chart(_show_rows(_show_equal_parts(steps)))), board.facts, board.seconds)
     there: set[str] = set()
     before: dict[str, dict] = {}  # everybody who has been on the stage
@@ -1005,7 +1025,19 @@ def cast(board: Storyboard, photos: dict[str, str] | None = None) -> Storyboard:
         if step["chart"]:  # it takes the whole stage
             there.clear()
         steps.append({**step, "new": new, "happens": acts})
-    return Storyboard(board.title, _light_up(_never_still(_really_fall(_really_rise(steps)))), board.facts, board.seconds, form)
+    return Storyboard(board.title, _light_up(_never_still(_really_fall(_really_rise(steps)))), board.facts, board.seconds, form, how)
+
+
+def labelled(board: Storyboard) -> Storyboard:
+    """For learning, everything has its name below it. The scenery and what is written anyway need none."""
+    seen: set[str] = set()
+
+    def one(n: dict) -> dict:
+        name = re.sub(r"[ _]*\d+$", "", n["name"]).replace("_", " ").strip()
+        plain = not name or scenery_for(n["draw"]) or _is_text(n) or n["words"].strip() or name.lower() in seen or len(name) > 18
+        seen.add(name.lower())
+        return n if plain else {**n, "words": name[:1].upper() + name[1:]}
+    return replace(board, steps=[{**s, "new": [one(n) for n in s["new"]]} for s in board.steps])
 
 
 def reworded(board: dict, words: dict[str, str]) -> dict:

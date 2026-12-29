@@ -6,9 +6,10 @@ and the title and the caption stay where they are. The program decides where to 
 
 from __future__ import annotations
 
+import cairo
 import numpy as np
 from manim import (
-    DOWN, LEFT, ORIGIN, RIGHT, UP, Animation, Camera, Circle, FadeIn, FadeOut, GrowFromCenter, GrowFromEdge, Mobject, MoveToTarget, ReplacementTransform, VMobject, config, smooth,
+    DOWN, LEFT, ORIGIN, RIGHT, UP, Animation, Camera, Circle, FadeIn, FadeOut, GrowFromCenter, GrowFromEdge, ManimColor, Mobject, MoveToTarget, ReplacementTransform, VMobject, config, smooth,
 )
 from manim.utils.rate_functions import ease_in_back, ease_out_back, ease_out_cubic
 
@@ -91,7 +92,10 @@ class FilmCamera(Camera):
 
     def _backdrop(self) -> None:
         """Something far away, so that one sees the camera move. It moves less than what is in front."""
-        if theme.STYLE not in ("night", "blueprint", "paper"):
+        if theme.STYLE not in ("night", "blueprint", "paper", "cartoon"):
+            return
+        if theme.STYLE == "cartoon":
+            self._place()
             return
         ctx, w, h = self.get_cairo_context(self.pixel_array), config.frame_width / 2, config.frame_height / 2
         centre, close = (self.view.centre * 0.4, 1 + (self.view.close - 1) * 0.4) if self.view is not None else (np.zeros(2), 1.0)
@@ -113,6 +117,65 @@ class FilmCamera(Camera):
                 ctx.move_to(*((p, -h) if across else (-w, p)))
                 ctx.line_to(*((p, h) if across else (w, p)))
         ctx.stroke()
+
+    def _place(self) -> None:
+        """The colourful place of a cartoon: a sky, something far away, and the ground on which everybody stands. The caption is written on the ground."""
+        ctx, w, h = self.get_cairo_context(self.pixel_array), config.frame_width / 2, config.frame_height / 2
+        far, near = (self.view.centre * 0.35, 1 + (self.view.close - 1) * 0.35) if self.view is not None else (np.zeros(2), 1.0)
+        *colours, seen = theme.PLACES[theme.PLACE]
+        sky, light, ground = ([ManimColor(c).to_rgb()[i] for i in (2, 1, 0)] for c in colours)  # blue first, as above
+        horizon = regions()["main"].bottom + 0.3
+        full = cairo.LinearGradient(0, h, 0, horizon if theme.PLACE else -h)
+        full.add_color_stop_rgb(0, *sky)
+        full.add_color_stop_rgb(0.22, *sky)
+        full.add_color_stop_rgb(1, *light)
+        ctx.set_source(full)
+        ctx.paint()
+
+        def put(x: float, y: float) -> tuple[float, float]:
+            return (x - far[0]) * near, (y - far[1]) * near
+
+        def dot(x: float, y: float, size: float, rgb, bright: float) -> None:
+            ctx.new_path()
+            ctx.set_source_rgba(*rgb, bright)
+            ctx.arc(*put(x, y), size * near, 0, 2 * np.pi)
+            ctx.fill()
+
+        between = [(a + b) / 2 for a, b in zip(light, ground)]
+        if seen in ("stars", "dots", "bubbles"):
+            for i, (x, y, size, bright) in enumerate(_DUST):
+                grown = {"stars": 1.6, "dots": 7 if i % 3 == 0 else 0, "bubbles": 5 if i % 2 else 0}[seen]
+                if grown:
+                    dot(x * w, y * h, size * grown, (1, 1, 1), bright * {"stars": 2.2, "dots": 0.35, "bubbles": 0.6}[seen])
+        elif seen == "hills":
+            for x, size, share in ((-0.75, 2.6, 0.35), (0.05, 3.3, 0.25), (0.8, 2.4, 0.4)):
+                rgb = [a * (1 - share) + b * share for a, b in zip(light, ground)]
+                dot(x * w * 1.1, horizon - size * 0.55, size, rgb, 1)
+            for x, y, size in ((-0.62, 0.42, 0.34), (0.3, 0.55, 0.28), (0.78, 0.36, 0.38)):
+                ctx.new_path()
+                ctx.set_source_rgba(1, 1, 1, 0.4)
+                for step in (-1, 0, 1):
+                    ctx.new_sub_path()
+                    ctx.arc(*put(x * w + step * size * 0.95, y * h - (size * 0.25 if step else 0)), size * (1 if step == 0 else 0.7) * near, 0, 2 * np.pi)
+                ctx.fill()
+        else:
+            for i in range(17):
+                x, tall, wide = (i / 8 - 1) * w * 1.15, 0.8 + 2.1 * abs(np.sin(i * 2.7)), w * 0.13
+                left, low = put(x, horizon - 0.2)
+                ctx.new_path()
+                ctx.set_source_rgb(*between)
+                ctx.rectangle(left, low, wide * near, (tall + 0.2) * near)
+                ctx.fill()
+                for k in range(int(tall / 0.45)):
+                    if (i + k) % 3:
+                        ctx.rectangle(left + wide * near * 0.3, low + (0.4 + k * 0.42) * near, wide * near * 0.35, 0.16 * near)
+                        ctx.set_source_rgba(0.55, 0.88, 1, 0.75)
+                        ctx.fill()
+        if theme.PLACE:
+            ctx.new_path()
+            ctx.set_source_rgb(*ground)
+            ctx.rectangle(-w, -h, 2 * w, horizon + h)  # it stays where it is, because the caption is on it
+            ctx.fill()
 
     def capture_mobjects(self, mobjects, **kwargs):
         if self.view is None or self.view.whole or config.dry_run:

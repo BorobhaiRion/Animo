@@ -9,6 +9,18 @@ The [guide for beginners](https://github.com/BorobhaiRion/Animo/blob/main/docs/b
 **Please read first:** the AI is small. In our last test, 3 of 12 videos about new "how" and "why" questions were good. Requests with exact details did better, 5 of 9 in the test before.
 Use the thumbs and **Try again**, and check the facts before you share a video.
 
+### Fun or educational
+
+- **Fun** makes a cartoon: the things of your topic get faces, speech bubbles and bad moods, they crash, grow and faint in colourful places, and there are few labels. The facts stay true.
+- **Educational** explains step by step, with a name on everything and the scientific word in the title, such as "Evaporation: from wet to dry".
+- One switch above the message box, and **Make it fun** or **Make it educational** in the menu of every finished video.
+
+### Changes that do what you say
+
+- Ask for a change, and **only that changes**: a colour, a drawing, a name, a sentence, a speech bubble, something more or less, bigger or smaller. Everything else stays word for word. Below the video you read what was changed.
+- "Slower", "without labels", "tall" or "white background" need no AI and take about as long as filming the video once more.
+- If you say "but I asked how they died", the app understands that the idea was wrong. It makes a new plan, and what you missed has to be in it.
+
 ### Ways to begin
 
 - **Speak instead of typing.** The words appear while you talk, and you can correct them. An optional download of 200 MB with 20 languages. No recording is kept.

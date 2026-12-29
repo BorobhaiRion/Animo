@@ -32,6 +32,8 @@ There are three ways. People choose "Best of two", "Thorough" or "Fast" in the m
 | Plan the scene in modules | `generator/modules.py`, `prompts/scenes` | Only if people choose another model for planning or building. The picture that fits best, in 3 to 6 modules, in plain words. The program compares it with the brief. If something is missing, it is written once more |
 | Build the modules | `generator/modules.py`, `prompts/builder` | The second half of that way. One module after the other: what comes on the stage, where it belongs, what happens. The model is told what is already there. The program checks each module at once, and one with a mistake is built again |
 | Ways to explain | `generator/mechanism.py`, `prompts/parts`, `clawkit/works.py`, `clawkit/explain.py` | For "how" and "why" questions. There are eight ready-made ways, thought up ahead of time by a strong model: a look inside, a way, a mix, a barrier, two forces, a race, pressure and a round trip. The AI chooses one and fills in a short form, or says that none fits. The program draws and moves everything. Otherwise the plan is made as usual. Why: [study](research/10-ways-to-explain-and-learning.md) |
+| Fun | `generator/cartoon.py`, `prompts/fun`, `clawkit/story.py` | The fun mode. The AI writes a script: two to four characters, a place, and for each sentence who does what to whom, how they feel and what they shout. The program finds weak places in it, such as somebody who acts after exploding, and lets the AI write it once more. `story.py` gives things faces, bubbles and bangs, and moves them |
+| Change | `generator/changes.py` | What the user wants to be different. See below |
 | Learn | `generator/lessons.py` | What the user liked or called wrong. Wrong pictures become a card with the name, and liked plans become examples for similar ideas. Everything is in `app/lessons.json` |
 | Choose the plan | `generator/team.py`, `faults` in `generator/director.py` | The program looks for hard faults: a thing without a drawing, a forgotten number, colour or quoted word, only one thing to see, nothing that moves. With a fault, the AI plans again and hears what was wrong, up to three times. The plan with the fewest faults wins. The AI itself is not asked, because it called 12 of 19 bad videos good |
 | Compare two ideas | `second_is_better` in `generator/reviewer.py`, `prompts/reviewer/compare.md` | Only in "Best of two". There is a second plan, and the AI sees 8 pictures from a quick film of each. The second one stays only if it wins in both orders, because the place of a video can sway the AI. Why this works better than marks: [study](research/08-judging-videos.md) |
@@ -88,9 +90,12 @@ Before that, `generator/director.py` corrects what small planners often get wron
 It then turns the plan into ordinary Python that reads like the plan. That is why words, ratio and style
 can be changed later without any model.
 
-A request such as "make the virus red and bigger" goes to the planner again, which changes its own plan. If the plan stays
-the same, the coding model tries to change the scene. If that changes nothing either, the app says so instead of showing
-the same video again.
+Changes go through `generator/changes.py`. Before, the AI wrote the whole plan again for every wish, and a small model then copied the old plan or lost what was good about it. Now:
+
+1. Clear words about the whole video, such as "slower" or "without labels", are understood without the AI. The scene says its pace itself (`self.pace(1.35)`), so it is only filmed again.
+2. Otherwise the AI fills in a short form: is it a small change, or was the idea wrong? A small change is a list of edits such as "draw", "remove", "say" or "act". The form only allows the names of things that are in this video.
+3. The program makes these edits in the plan. A ready-made explanation or a cartoon is changed in its own form and built again, so it stays what it was. What the program cannot do, the AI writes once more in the same form.
+4. If the idea was wrong, there is a new plan. The AI hears what the user said, and things that the user named have to be in the picture.
 
 `generator/room.py` decides which models are in memory. With 16 GB they take turns, with 32 GB they stay side by side.
 Before a model is loaded, the room checks that there is enough free memory. The larger planner is only loaded if 1.2 GB stay

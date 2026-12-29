@@ -20,6 +20,14 @@ DOES = ("moves", "flows", "points", "turns", "connects", "spins", "grows", "shri
 SIZES = ("tiny", "small", "medium", "large", "huge")
 
 
+def with_word(title: str, word: str) -> str:
+    """ "Evaporation: from wet to dry". The AI names the scientific word in its own field, and the program puts it where everybody sees it. As a rule among others, it was forgotten."""
+    word = " ".join(word.split()).strip(" .")
+    if not word or len(word.split()) > 3 or word.lower() in ("none", "unknown", "n/a", "science") or word.lower()[:6] in title.lower() or len(word) + len(title) > 46:
+        return title
+    return f"{word[:1].upper()}{word[1:]}: {title[:1].lower() if title.split()[0].lower() in ('the', 'a', 'an', 'how', 'why', 'from', 'what', 'where', 'when') else title[:1]}{title[1:]}"
+
+
 def _text(most: int, least: int = 0) -> dict:
     return {"type": "string", "minLength": least, "maxLength": most}
 
@@ -56,7 +64,7 @@ STEP = _object(
 _ANY_CHART = {"anyOf": [*_CHART["anyOf"], _object(kind={"const": "show"}, part={"enum": ["way", "mix", "forces", "barrier", "race", "zoom"]}, **{"with": {"type": "object"}})]}
 _ANY_STEP = {**STEP, "properties": {**STEP["properties"], "chart": _ANY_CHART}}
 SCHEMA = _object(facts=_list(_text(170, 3), 1, 4), title=_text(50, 3), steps=_list(_ANY_STEP, 2, 6))
-_FIRST = _object(facts=_list(_text(170, 3), 1, 4), picture=_text(220, 20), title=_text(50, 3), steps=_list(STEP, 3, 6))  # what one sees is decided before the steps
+_FIRST = _object(facts=_list(_text(170, 3), 1, 4), picture=_text(220, 20), title=_text(50, 3), steps=_list(STEP, 3, 6), scientific_word=_text(24))  # what one sees is decided before the steps
 _COMMON = frozenset("a an the and or of to in on at is are do does did how what why when who which i my me you your we it its they this that with for from by as be can could would should happens happen work works make makes "
                     "video about seconds explain show simply simple please".split())
 
@@ -74,6 +82,7 @@ class Storyboard:
     facts: list[str] = field(default_factory=list)
     seconds: float = 0
     form: dict | None = None  # the filled-in form, if it is a ready-made way to explain
+    how: dict = field(default_factory=dict)  # what the user wants for the whole video: "pace" and "labels"
 
     def lines(self) -> list[str]:
         """What people read while they wait, and can change before the video is made."""
@@ -113,7 +122,7 @@ def plan(model, prompt: str, shape: str = "16:9", seconds: int = 20, seed: int =
         data = json.loads(reply.text)
     except json.JSONDecodeError:  # cut off in the middle
         return None
-    return Storyboard(data["title"], [_complete(s) for s in data["steps"]], data["facts"], round(reply.seconds, 1))
+    return Storyboard(with_word(data["title"], data.get("scientific_word", "")), [_complete(s) for s in data["steps"]], data["facts"], round(reply.seconds, 1))
 
 
 def change(model, board: Storyboard, wish: str, prompt: str, shape: str, seed: int = 0, cancel: Cancel | None = None) -> Storyboard | None:

@@ -63,6 +63,8 @@ class ClawScene(Scene):
         self.camera.background_color = theme.BACKGROUND
         known.forget()
         known.presenter = False
+        known.pace, known.labels = 1.0, True
+        self._waits = False
         self._title: Mobject | None = None
         self._bubble: Mobject | None = None  # what a stick figure is saying
         self._caption: Mobject | None = None
@@ -108,7 +110,7 @@ class ClawScene(Scene):
         """A sound effect, from now on or a little later. While somebody speaks, it stays far behind the voice, and in the pauses it comes forward."""
         if known.sounds and name:
             spoken = self.time + after < self._speaks_until
-            self.add_sound(str(sound.make(name, Path(config.media_dir) / "sounds")), time_offset=after, gain=-16 if spoken else -6 if known.speech else None)
+            self.add_sound(str(sound.make(name, Path(config.media_dir) / "sounds")), time_offset=after * known.pace, gain=-16 if spoken else -6 if known.speech else None)
 
     def _sentences(self) -> int:
         return sum(s["kind"] != "title" for s in self.claw_said)
@@ -207,6 +209,21 @@ class ClawScene(Scene):
         self._ever |= self._shown
         known.presenter = len({id(f) for m in self._drawn() for f in figures_in(m)}) == 1
 
+    def pace(self, factor: float) -> None:
+        """More than 1 is slower, less than 1 is faster. The voice always speaks as it does."""
+        known.pace = min(2.0, max(0.5, float(factor)))
+
+    def labels(self, on: bool) -> None:
+        """Without them, the drawings stand there without their names."""
+        known.labels = bool(on)
+
+    def compile_animations(self, *args, **kwargs):
+        animations = super().compile_animations(*args, **kwargs)
+        if known.pace != 1.0 and not self._waits:
+            for a in animations:
+                a.run_time *= known.pace
+        return animations
+
     def _is_shown(self, mob: Mobject | None) -> bool:
         """True if every visible part of the object was on screen after the last animation."""
         parts = [m for m in mob.get_family() if is_visible(m)] if mob is not None else []
@@ -263,7 +280,7 @@ class ClawScene(Scene):
         spoken = self.time + self._speak()
         self._swap_words(old, new)
         self._in_a_row = 0
-        self._read_until = max(spoken, self.time + max(1.2, 0.3 * len(words_in(new).split())))
+        self._read_until = max(spoken, self.time + known.pace * max(1.2, 0.3 * len(words_in(new).split())))
         if self.on_caption:
             self.on_caption()
         return new
@@ -287,11 +304,12 @@ class ClawScene(Scene):
         self._seen_until = max(self._seen_until, self.time + max(at_least, min(4.0, 0.25 * count)))
 
     def _wait_until(self, moment: float) -> None:
-        left = moment - self.time
+        left, self._waits = moment - self.time, True  # these moments are worked out already
         if left > 0.7 and self._stage is not None and self._stage.can_drift():
             super().play(self.film.drift(left), *self._stage.alive(left))
         elif left > 0.05:
             self.wait(left)
+        self._waits = False
 
     def finish_reading(self) -> None:
         self._wait_until(self._read_until)

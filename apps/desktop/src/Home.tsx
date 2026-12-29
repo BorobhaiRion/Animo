@@ -5,7 +5,7 @@ import { AddDocument, DocumentCard, type Attached } from "./Documents";
 import { Icon } from "./icons";
 import { Item, Menu } from "./Menu";
 import { isReady, ModeMenu, realMode, type Run } from "./Models";
-import { GetVoice, languagesOf, LENGTHS, Outline, OwnRatio, QUALITIES, ratioName, RATIOS, Segments, styleName, STYLES, Swatch, Switch, voiceName } from "./Options";
+import { GetVoice, languagesOf, LENGTHS, Outline, OwnRatio, QUALITIES, ratioName, RATIOS, Segments, styleName, STYLES, Swatch, Switch, TONES, voiceName, withTone } from "./Options";
 import { AddPicture, PictureChips } from "./Pictures";
 import { Talk } from "./Talk";
 import { Spark } from "./Sky";
@@ -102,9 +102,13 @@ export function Home({ state, run, onModels, onMake, onShowJob }: {
         <Spark letters={prompt.length} />
         <h1>What should your video explain?</h1>
         {!ready && <FirstModel state={state} onMore={onModels} />}
+        <div className="tone">
+          <Segments label="How it is told" value={now.tone} options={TONES} onChange={(tone) => set(withTone(tone, now.style))} />
+          <p key={now.tone}>{TONES.find((t) => t.id === now.tone)?.about}</p>
+        </div>
         <Composer value={prompt} onChange={setPrompt} label="Your idea" placeholder={document_ ? "What should the video show? Choose above, or write it" : "Describe one idea in your own words"} most={600} focus={ready} onPhoto={setDropped} onDocument={read}
           ready={ready && (prompt.trim().length > 3 || !!document_)}
-          onSend={async () => { if (await onMake({ prompt, name: "", pictures, shape: now.shape, seconds: now.seconds, quality: now.quality, style: now.style, voice: now.voice, check_plan: now.check_plan, mode: realMode(state, now.mode), document: document_ ? { name: document_.name, text: document_.text } : undefined })) { draft = ""; file = null; picked = {}; if (Object.keys(own).length) void api.setDefaults(own).catch(() => undefined); } }}  // the next video begins with the same choices
+          onSend={async () => { if (await onMake({ prompt, name: "", pictures, shape: now.shape, seconds: now.seconds, quality: now.quality, style: now.style, voice: now.voice, check_plan: now.check_plan, mode: realMode(state, now.mode), tone: now.tone, document: document_ ? { name: document_.name, text: document_.text } : undefined })) { draft = ""; file = null; picked = {}; if (Object.keys(own).length) void api.setDefaults(own).catch(() => undefined); } }}  // the next video begins with the same choices
           above={<>
             <PictureChips items={pictures.map((p) => ({ ...p, src: p.data }))} onRemove={(i) => setPictures(pictures.filter((_, j) => j !== i))} />
             {document_ && <DocumentCard item={document_} chosen={prompt} onIdea={setPrompt} onRemove={() => { setDocument(null); if (document_.found.ideas.some((i) => i.text === prompt)) setPrompt(""); }} />}
@@ -117,7 +121,7 @@ export function Home({ state, run, onModels, onMake, onShowJob }: {
                 {RATIOS.map((r) => <Item key={r.shape} checked={now.shape === r.shape} icon={<Outline shape={r.shape} />} hint={r.use} onChoose={() => set({ shape: r.shape })}>{r.name} {r.shape}</Item>)}
                 <OwnRatio value={now.shape} onChange={(shape) => set({ shape })} />
               </Menu>
-              <Menu name="Style" arrow={false} icon={<Swatch style={now.style} />} label={styleName(now.style)}>
+              <Menu name={`Style: ${styleName(now.style)}`} arrow={false} icon={<Swatch style={now.style} />}>
                 {STYLES.map((s) => <Item key={s.id} checked={now.style === s.id} icon={<Swatch style={s.id} />} onChoose={() => set({ style: s.id })}>{s.name}</Item>)}
               </Menu>
               <Menu name="Voice" arrow={false} icon={<Icon name="voice" />} label={voiceName(state, now.voice)} panel={!voice.installed}>

@@ -142,6 +142,7 @@ function Finished({ project, version, latest, fresh, busy, state, run, onBase }:
     <>
       <Film project={project} version={version} latest={latest} fresh={fresh} player={player} />
       {version.message && <p className="fact">{version.message}</p>}
+      {!!version.did?.length && <p className="fact"><strong>What I changed:</strong> {version.did.join(", ")}.</p>}
       <div className="actions">
         <button type="button" onClick={() => run(() => api.showOutput(project.id))}><Icon name="folder" />Show in folder</button>
         <button type="button" disabled={busy || !version.texts.length} onClick={() => setOpen("words")}><Icon name="text" />Edit words</button>
@@ -151,6 +152,7 @@ function Finished({ project, version, latest, fresh, busy, state, run, onBase }:
         <button type="button" className="bare" aria-label="Not good" title="Not good" aria-pressed={opinion?.good === false} aria-expanded={asking} disabled={busy} onClick={() => setAsking(!asking)}><Icon name="bad" /></button>
         <Menu name="More" icon={<Icon name="dots" />} className="bare" arrow={false}>
           {!latest && <Item icon={<Icon name="pen" />} disabled={busy} onChoose={onBase}>Ask for a change to this one</Item>}
+          <Item icon={<Icon name="again" />} hint={version.tone === "fun" ? "Clear steps, with names on everything" : "A cartoon with characters and jokes"} disabled={busy} onChoose={() => void run(() => api.add(project.id, { kind: "change", base: version.id, text: version.tone === "fun" ? "Make it educational" : "Make it funny" }))}>{version.tone === "fun" ? "Make it educational" : "Make it fun"}</Item>
           <Item icon={<Icon name="captions" />} hint="A file for YouTube" onChoose={() => void run(async () => setSaved({ ...await api.subtitles(project.id, version.id), about: "YouTube accepts this file as subtitles." }))}>Save subtitles</Item>
           <Item icon={<Icon name="text" />} hint="A Python file, made with Manim" onChoose={() => void run(async () => setSaved({ ...await api.code(project.id, version.id), about: "The first lines explain how to make the video again after you change the code." }))}>Save the code</Item>
           <Item icon={<Icon name="save" />} hint={state.job ? "Possible when no video is being made" : "Up to 4K"} disabled={state.job !== null} onChoose={() => setOpen("save")}>Save in another quality</Item>
@@ -214,7 +216,7 @@ export function Thread({ project, state, run }: { project: Project; state: State
       </ol>
       <div className="dock"><div className="column">
         <Composer value={text} onChange={setText} label="Ask for a change" most={400} onPhoto={setDropped}
-          placeholder={mine ? "Making your video" : place >= 0 ? "Waiting for its turn" : last.status === "questions" ? "Answer the question above first" : last.status === "plan" ? "Check the steps above first" : done.length ? "Ask for a change, for example: make the circle red" : "Try again, or start a new video"}
+          placeholder={mine ? "Making your video" : place >= 0 ? "Waiting for its turn" : last.status === "questions" ? "Answer the question above first" : last.status === "plan" ? "Check the steps above first" : done.length ? "What should be different? Everything else stays" : "Try again, or start a new video"}
           ready={!busy && !!target && text.trim().length > 2} onSend={() => void send()} onStop={busy ? () => void api.stop(project.id) : undefined}
           above={<>
             {base && target && <p className="base">Changing the version “{target.request.length > 50 ? `${target.request.slice(0, 50)}…` : target.request}”<button type="button" className="bare" aria-label="Change the newest version instead" onClick={() => setBase(null)}><Icon name="close" /></button></p>}

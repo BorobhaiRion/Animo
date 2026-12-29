@@ -1,6 +1,6 @@
 # Status
 
-Last updated on 28 December 2026. The [build plan](plan.md) lists all stages.
+Last updated on 30 December 2026. The [build plan](plan.md) lists all stages.
 
 ## Works
 
@@ -23,11 +23,13 @@ Last updated on 28 December 2026. The [build plan](plan.md) lists all stages.
 - Captions take their numbers from the pictures, and a check compares sums, percentages, growth, crossings and counts.
 - A caption leaves together with its picture, so a new picture never stands under the sentence before.
 - Changing words, ratio, style or voice without any model. Trying again, stopping, older versions.
-- Asking for a change in plain words, such as "make the virus red and bigger". It took 90 seconds on the test laptop.
+- Asking for a change in plain words, such as "make the virus red and bigger". The AI only says what is meant, in a short form that knows the names of everything in the video, and the
+  program changes exactly that. In a first test with 17 wishes, 16 were understood, and the last one, "remove step 3", now has its own rule. One change took 40 to 60 seconds on the test laptop, and a completely new plan as long as a new video.
+- **Fun and educational.** Fun makes a cartoon with characters. The AI writes the script in a form, and the program draws and moves it. Only a few have been looked at so far, so how often they are good is not measured.
 - Several ideas can wait in a line. A progress bar uses the times this PC really needs.
 - Projects are folders the user places. Finished videos go into `output`. The app never deletes them.
 - Videos that speak, with 15 voices in 6 languages, offline. The voice is a separate download of 127 MB.
-- Four video styles, and subtitle files.
+- Five video styles, and subtitle files.
 - The storyboard can be checked and changed before the video is made.
 - PDF, Markdown, text and CSV files, and tables pasted from a spreadsheet. The app finds the texts and tables in them, chooses the figure, and works out the highest,
   the lowest and the change. The AI never copies a number. See the [study](research/09-tables-and-figures.md).

@@ -3,6 +3,8 @@
 things: list = []
 speech: list[dict] = []  # sound files for the captions, in order. Set by the worker
 sounds = False  # with sound effects. Set by the worker
+pace = 1.0  # how much longer everything takes. The scene says it itself, so it stays the same if the video is made again
+labels = True  # names below the drawings
 presenter = False  # one person is on screen, so the next picture gets the half next to them
 
 

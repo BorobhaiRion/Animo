@@ -473,19 +473,21 @@ def test_the_step_and_the_storyboard_on_the_screen_are_current(studio):
     studio._whole_plan(["nobody"])
 
 
-def test_the_planner_changes_its_own_plan(studio, monkeypatch):
-    from generator import planner, team
+def test_the_program_makes_exactly_the_change_that_was_meant(studio, monkeypatch):
+    from generator import changes, planner, team
 
     def board(draw):
         thing = {"name": "virus", "draw": draw, "at": "left", "size": "medium", "words": "Virus", "count": 1}
         return planner.Storyboard("Vaccines", [{"new": [thing], "chart": None, "say": "This is a virus.", "happens": []}])
 
-    asked, plans = [], [board("red virus"), board("red virus"), None]
+    asked, prompts = [], []
+    wishes = [changes.Wish(edits=[{"do": "draw", "what": "virus", "to": "red virus"}]), changes.Wish(again=True), changes.Wish(["slower"])]
     monkeypatch.setattr(Studio, "_has_helper", lambda self: True)
     monkeypatch.setattr(team.Team, "director", lambda self, start=None: "model")
-    monkeypatch.setattr(planner, "change", lambda model, old, wish, *_: asked.append((old, wish)) or plans.pop(0))
+    monkeypatch.setattr(changes, "understand", lambda model, old, text, cancel: asked.append((old, text)) or wishes.pop(0))
 
     def fake_team(crew, prompt, out, board=None, **options):
+        prompts.append((prompt, crew.must))
         code = director.Scene(board or first_plan).code()
         video = studio_module.run_worker({"code": code}, out / "render", 1)["video"]
         return Result("team", "fake", [Attempt(code, ok=True, duration=9)], 0, video, 1, 1, board=asdict(board or first_plan))
@@ -501,13 +503,28 @@ def test_the_planner_changes_its_own_plan(studio, monkeypatch):
     studio.add_version(project, "change", text="make the virus red")
     version = finish(studio, project)
     assert version["status"] == "done" and "'red virus'" in version["code"] and asked[0][1] == "make the virus red" and asked[0][0].steps == words["made"]["steps"]
-    # nothing changed in the plan, and the coding model gives back the same code: no video that looks the same
-    monkeypatch.setattr(studio_module, "make_video", lambda *a, **k: Result("kit", "fake", [Attempt(k["previous"], ok=True)], 0, "x.mp4", 1, 1))
-    studio.add_version(project, "change", text="make the virus red")
+    assert version["did"] == ["virus: now a red virus"]
+    # somebody who is not happy with the idea gets a new plan, and the AI hears why
+    studio.add_version(project, "change", text="but how does the needle help the body")
     version = finish(studio, project)
-    assert version["status"] == "failed" and "other words" in version["message"] and not version["video"]
-    studio.add_version(project, "change", text="something odd")
-    assert finish(studio, project)["status"] == "failed"
+    assert version["did"] == ["a completely new plan"] and "how does the needle help" in prompts[-1][0]
+    # clear words about the whole video need no plan and no AI
+    count = len(prompts)
+    studio.add_version(project, "change", text="make it slower and without labels")
+    version = finish(studio, project)
+    assert "self.pace(1.35)" in version["code"] and "self.labels(False)" in version["code"] and len(prompts) == count and len(asked) == 2
+    studio.add_version(project, "change", text="faster please")
+    assert finish(studio, project)["code"].count("self.pace(") == 1
+
+
+def test_fun_and_educational_can_be_switched(studio, monkeypatch):
+    seen = []
+    monkeypatch.setattr(Studio, "_has_helper", lambda self: True)
+    monkeypatch.setattr(Studio, "_write_cartoon", lambda self, project, version, out, cancel, extra="": seen.append((version["kind"], version["style"])) or version.update(status="done", code=CODE) or True)
+    project = studio.create("Why is the sky blue?", tone="fun", style="cartoon")
+    assert finish(studio, project)["tone"] == "fun" and seen == [("new", "cartoon")]
+    with pytest.raises(UserError, match="educational or fun"):
+        studio.create("Why is the sky blue?", tone="angry")
 
 
 def test_the_code_of_a_video_can_be_saved_and_a_changed_file_is_kept(studio):

@@ -34,7 +34,13 @@ One small AI model does all of this. People with a stronger PC can choose anothe
 
 Nothing is limited to ready-made scenes. How it is built: [docs/architecture.md](docs/architecture.md).
 
-Videos can speak: choose one of 15 voices in 6 languages, and the captions are read aloud, offline. There are four
+**Educational or Fun?** One switch decides. Educational explains step by step, with a name on everything. Fun makes a cartoon with faces, speech bubbles and jokes, and the facts stay true.
+
+![A cartoon with an angry rock, a dinosaur and a fainted plant, and below it a line that says what was changed](docs/images/fun.jpg)
+
+**Not quite right? Just say so.** "Make the truck yellow" changes the truck and nothing else. "But I asked why" gets a new plan.
+
+Videos can speak: choose one of 15 voices in 6 languages, and the captions are read aloud, offline. There are five
 styles and subtitle files. If you like, you check the storyboard first.
 
 **Have a PDF, a table or a Markdown file?** Drop it on the message box. The app reads it on your PC, shows what is in it, and makes a video with the table and the

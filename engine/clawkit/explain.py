@@ -10,7 +10,7 @@ from manim import DOWN, LEFT, ORIGIN, RIGHT, UP, Arrow, Circle, Create, DashedLi
 
 from clawkit_words import COLOURS, colour_in
 
-from . import theme
+from . import known, theme
 from .layout import building_area, wrapped_text
 from .works import _picture, _tint
 
@@ -28,6 +28,8 @@ def _place(name: str, draw: str, size: float = 0.95, width: float = 2.4, side=DO
     if drawn is None:
         return VGroup(plate, _words(name, theme.SMALL, size * 1.45, bold=True))
     drawn.scale(min(1, 0.92 * size / max(np.hypot(drawn.width, drawn.height) / 2, 0.01)))  # a wide one stays on the plate too
+    if not known.labels:
+        return VGroup(plate, drawn, VGroup())
     return VGroup(plate, drawn, _words(name, theme.SMALL, width, bold=True).next_to(plate, side, buff=0.14))
 
 

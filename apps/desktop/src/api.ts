@@ -17,7 +17,8 @@ export type Listed = { id: string; title: string; changed: number; missing: bool
 /** Two plans of which the better one stays, one plan with every picture checked, or everything in one go. */
 export type Mode = "best" | "thorough" | "fast";
 /** What new videos start with, and how the app looks. */
-export type Defaults = { theme: "system" | "light" | "dark"; shape: string; seconds: number; quality: string; style: string; voice: string; check_plan: boolean; ask: boolean; learn: boolean; sounds: boolean; speaks: string; mode: Mode };
+export type Tone = "learn" | "fun";
+export type Defaults = { tone: Tone; theme: "system" | "light" | "dark"; shape: string; seconds: number; quality: string; style: string; voice: string; check_plan: boolean; ask: boolean; learn: boolean; sounds: boolean; speaks: string; mode: Mode };
 export type State = { settings: { model: string; planner: string; steps: Record<Step, string>; place: string; defaults: Defaults }; models: Model[]; job: Job | null; waiting: string[]; usual: number | null; team: { helper: string; ready: boolean }; download: Download | null; projects: Listed[]; learned: { liked: number; wrong: number }; listen: { installed: boolean; size: number; languages: { id: string; name: string }[] };
   voice: { installed: boolean; size: number; voices: { id: string; name: string; language: string }[] } };
 /** A head goes on a stick figure. "data" is a PNG as a data address. */
@@ -25,12 +26,12 @@ export type NewPicture = { name: string; use: "head" | "picture"; data: string }
 /** A Markdown file, a text or a table. The program looks into it before the video is made. */
 export type NewDocument = { name: string; text: string };
 export type Found = { text: string; title: string; words: number; tables: { title: string; rows: number; columns: number; figure: string }[]; ideas: { text: string; kind: string }[] };
-export type NewVideo = { document?: NewDocument;  prompt: string; shape: string; seconds: number; quality: string; name: string; pictures: NewPicture[]; style: string; voice: string; check_plan: boolean; mode: Mode };
+export type NewVideo = { document?: NewDocument;  prompt: string; shape: string; seconds: number; quality: string; name: string; pictures: NewPicture[]; style: string; voice: string; check_plan: boolean; mode: Mode; tone: Tone };
 export type Words = { id: number; kind: string; text: string };
 /** What the user thinks of a video. "wrong" are names of pictures, "reasons" are ids. */
 export type Opinion = { good: boolean; wrong: string[]; reasons: string[]; text: string };
 export type Version = {
-  id: string; kind: string; request: string; shape: string; quality: string; status: "waiting" | "working" | "questions" | "plan" | "done" | "failed" | "stopped"; style?: string; voice?: string; sounds?: boolean;
+  id: string; kind: string; request: string; shape: string; quality: string; status: "waiting" | "working" | "questions" | "plan" | "done" | "failed" | "stopped"; style?: string; voice?: string; sounds?: boolean; tone?: Tone; did?: string[];
   questions?: { question: string; answers: string[] }[]; answers?: { question: string; answer: string }[];
   plan: string[]; video: string | null; message: string | null; details: string | null; took: number | null;
   duration?: number; feedback?: Opinion | null; drawn?: string[]; poster: boolean; texts: Words[]; said?: { kind: string; text: string; start?: number }[];

@@ -1,0 +1,440 @@
+[
+ {
+  "question": "Why do we get cavities in our teeth?",
+  "answer": {
+   "facts": [
+    "Bacteria in the mouth eat sugar and make acid.",
+    "The acid dissolves the hard shell of the tooth.",
+    "Brushing removes the bacteria."
+   ],
+   "idea": "Germs throw a sugar party on a vain tooth, until the toothbrush ends it.",
+   "title": "A party on your tooth",
+   "cast": [
+    {
+     "name": "Tooth",
+     "draw": "tooth",
+     "size": "big"
+    },
+    {
+     "name": "Germ",
+     "draw": "microbe",
+     "size": "small"
+    },
+    {
+     "name": "Sugar",
+     "draw": "candy",
+     "size": "small"
+    },
+    {
+     "name": "Brush",
+     "draw": "toothbrush",
+     "size": "medium"
+    }
+   ],
+   "place": "body",
+   "beats": [
+    {
+     "say": "A clean tooth has a hard, shiny shell.",
+     "who": "Tooth",
+     "does": "dances",
+     "to": "",
+     "with": "",
+     "feels": "proud",
+     "shouts": "Look at me sparkle!"
+    },
+    {
+     "say": "Germs in your mouth love sugar and gobble it up.",
+     "who": "Germ",
+     "does": "eats",
+     "to": "Sugar",
+     "with": "",
+     "feels": "happy",
+     "shouts": "Free buffet!"
+    },
+    {
+     "say": "Well fed, they become more and more.",
+     "who": "Germ",
+     "does": "multiplies",
+     "to": "",
+     "with": "",
+     "feels": "happy",
+     "shouts": "Bring all your cousins!"
+    },
+    {
+     "say": "They spit out acid, and it eats a hole into the tooth.",
+     "who": "Germ",
+     "does": "throws",
+     "to": "Tooth",
+     "with": "droplet",
+     "feels": "angry",
+     "shouts": ""
+    },
+    {
+     "say": "Brushing sweeps the germs away before they make holes.",
+     "who": "Brush",
+     "does": "hits",
+     "to": "Germ",
+     "with": "",
+     "feels": "angry",
+     "shouts": "Party is over!"
+    }
+   ]
+  }
+ },
+ {
+  "question": "How does popcorn pop?",
+  "answer": {
+   "facts": [
+    "A corn kernel has a little water inside.",
+    "Heat turns the water into steam, which pushes from inside.",
+    "At about 180 degrees the shell breaks and the soft inside puffs up."
+   ],
+   "idea": "A calm kernel holds in too much steam and cannot stay calm.",
+   "title": "The kernel that lost its temper",
+   "cast": [
+    {
+     "name": "Kernel",
+     "draw": "corn",
+     "size": "medium"
+    },
+    {
+     "name": "Heat",
+     "draw": "fire",
+     "size": "small"
+    }
+   ],
+   "place": "home",
+   "beats": [
+    {
+     "say": "Every corn kernel hides a tiny drop of water.",
+     "who": "Kernel",
+     "does": "talks",
+     "to": "",
+     "with": "",
+     "feels": "calm",
+     "shouts": "I'm totally relaxed."
+    },
+    {
+     "say": "Then the pan gets hot.",
+     "who": "Heat",
+     "does": "hugs",
+     "to": "Kernel",
+     "with": "",
+     "feels": "in love",
+     "shouts": "Warm hug?"
+    },
+    {
+     "say": "The water turns into steam and pushes from inside.",
+     "who": "Kernel",
+     "does": "grows",
+     "to": "",
+     "with": "",
+     "feels": "scared",
+     "shouts": "I should not have eaten that"
+    },
+    {
+     "say": "The shell cannot hold it any longer and bursts.",
+     "who": "Kernel",
+     "does": "shakes",
+     "to": "",
+     "with": "",
+     "feels": "angry",
+     "shouts": "Three... two... one..."
+    },
+    {
+     "say": "Pop! The soft inside puffs up, and dinner is ready.",
+     "who": "Kernel",
+     "does": "becomes",
+     "to": "",
+     "with": "popcorn",
+     "feels": "proud",
+     "shouts": "I'm fluffy now!"
+    }
+   ]
+  }
+ },
+ {
+  "question": "Why is the Moon full of craters?",
+  "answer": {
+   "facts": [
+    "Rocks from space hit the Moon.",
+    "The Moon has no air to burn them up and no rain to wear the holes away.",
+    "The Earth's air burns most rocks up."
+   ],
+   "idea": "The Moon gets hit all the time while the Earth shows off its air.",
+   "title": "Poor old Moon",
+   "cast": [
+    {
+     "name": "Moon",
+     "draw": "moon",
+     "size": "big"
+    },
+    {
+     "name": "Rock",
+     "draw": "rock",
+     "size": "small"
+    },
+    {
+     "name": "Earth",
+     "draw": "earth",
+     "size": "medium"
+    }
+   ],
+   "place": "space",
+   "beats": [
+    {
+     "say": "The Moon floats through space without any air around it.",
+     "who": "Moon",
+     "does": "talks",
+     "to": "",
+     "with": "",
+     "feels": "calm",
+     "shouts": "What a quiet day"
+    },
+    {
+     "say": "So nothing stops the rocks that fall from space.",
+     "who": "Rock",
+     "does": "crashes",
+     "to": "Moon",
+     "with": "",
+     "feels": "happy",
+     "shouts": "Surprise!"
+    },
+    {
+     "say": "Every hit leaves a round hole, a crater.",
+     "who": "Moon",
+     "does": "shakes",
+     "to": "",
+     "with": "",
+     "feels": "angry",
+     "shouts": "My beautiful face!"
+    },
+    {
+     "say": "On the Earth, the air burns most rocks up.",
+     "who": "Earth",
+     "does": "dances",
+     "to": "",
+     "with": "",
+     "feels": "proud",
+     "shouts": "I have a shield"
+    },
+    {
+     "say": "Without wind and rain, the Moon keeps its craters forever.",
+     "who": "Moon",
+     "does": "faints",
+     "to": "",
+     "with": "",
+     "feels": "sad",
+     "shouts": "Still have the one from Tuesday"
+    }
+   ]
+  }
+ },
+ {
+  "question": "Explain how a vaccine works",
+  "answer": {
+   "facts": [
+    "A vaccine shows the body a harmless piece of a germ.",
+    "The defence cells learn what it looks like and make antibodies.",
+    "When the real germ comes, they stop it quickly."
+   ],
+   "idea": "Guards get a wanted poster and wait for the bad guy.",
+   "title": "The germ with a wanted poster",
+   "cast": [
+    {
+     "name": "Guard",
+     "draw": "guard",
+     "size": "medium"
+    },
+    {
+     "name": "Vaccine",
+     "draw": "syringe",
+     "size": "small"
+    },
+    {
+     "name": "Germ",
+     "draw": "microbe",
+     "size": "medium"
+    }
+   ],
+   "place": "body",
+   "beats": [
+    {
+     "say": "Your body has guards, but they do not know every germ.",
+     "who": "Guard",
+     "does": "sleeps",
+     "to": "",
+     "with": "",
+     "feels": "sleepy",
+     "shouts": "Zzz... nobody there"
+    },
+    {
+     "say": "A vaccine shows them a harmless piece of the germ.",
+     "who": "Vaccine",
+     "does": "throws",
+     "to": "Guard",
+     "with": "scroll",
+     "feels": "surprised",
+     "shouts": "Wanted poster!"
+    },
+    {
+     "say": "The guards learn what it looks like, and get ready.",
+     "who": "Guard",
+     "does": "multiplies",
+     "to": "",
+     "with": "",
+     "feels": "proud",
+     "shouts": "We remember faces"
+    },
+    {
+     "say": "Then the real germ sneaks in.",
+     "who": "Germ",
+     "does": "comes",
+     "to": "",
+     "with": "",
+     "feels": "happy",
+     "shouts": "Nobody knows me here"
+    },
+    {
+     "say": "The guards know it at once and throw it out.",
+     "who": "Guard",
+     "does": "hits",
+     "to": "Germ",
+     "with": "",
+     "feels": "angry",
+     "shouts": "Gotcha!"
+    }
+   ]
+  }
+ },
+ {
+  "question": "What is inflation?",
+  "answer": {
+   "facts": [
+    "Inflation means that prices rise.",
+    "The same money then buys less than before."
+   ],
+   "idea": "A coin that thinks it is rich meets a bread that keeps growing in price.",
+   "title": "The coin that shrank",
+   "cast": [
+    {
+     "name": "Coin",
+     "draw": "coin",
+     "size": "medium"
+    },
+    {
+     "name": "Bread",
+     "draw": "bread",
+     "size": "medium"
+    }
+   ],
+   "place": "city",
+   "beats": [
+    {
+     "say": "Last year, one coin was enough for one bread.",
+     "who": "Coin",
+     "does": "hugs",
+     "to": "Bread",
+     "with": "",
+     "feels": "in love",
+     "shouts": "You're mine!"
+    },
+    {
+     "say": "Then the prices went up, for bread and for everything else.",
+     "who": "Bread",
+     "does": "grows",
+     "to": "",
+     "with": "",
+     "feels": "proud",
+     "shouts": "I'm luxury now"
+    },
+    {
+     "say": "The coin is still a coin, but it buys less.",
+     "who": "Coin",
+     "does": "shrinks",
+     "to": "",
+     "with": "",
+     "feels": "scared",
+     "shouts": "Did I get smaller?"
+    },
+    {
+     "say": "That is inflation: the same money, but less in your bag.",
+     "who": "Coin",
+     "does": "faints",
+     "to": "",
+     "with": "",
+     "feels": "sad",
+     "shouts": "I'll have the crumbs"
+    }
+   ]
+  }
+ },
+ {
+  "question": "Warum haben Katzen Schnurrhaare?",
+  "answer": {
+   "facts": [
+    "Mit den Schnurrhaaren spürt die Katze, was nah ist.",
+    "Sie sind ungefähr so breit wie die Katze.",
+    "So weiß sie auch im Dunkeln, ob sie durch eine Lücke passt."
+   ],
+   "idea": "Eine Katze prahlt im Dunkeln mit ihrem eingebauten Maßband, und die Maus hat Pech.",
+   "title": "Das Maßband im Gesicht",
+   "cast": [
+    {
+     "name": "Katze",
+     "draw": "cat",
+     "size": "big"
+    },
+    {
+     "name": "Maus",
+     "draw": "mouse",
+     "size": "small"
+    },
+    {
+     "name": "Tür",
+     "draw": "door",
+     "size": "medium"
+    }
+   ],
+   "place": "night",
+   "beats": [
+    {
+     "say": "Nachts sieht auch eine Katze nicht alles.",
+     "who": "Katze",
+     "does": "comes",
+     "to": "",
+     "with": "",
+     "feels": "calm",
+     "shouts": "Wer hat das Licht geklaut?"
+    },
+    {
+     "say": "Ihre Schnurrhaare spüren jeden kleinen Lufthauch.",
+     "who": "Katze",
+     "does": "shakes",
+     "to": "",
+     "with": "",
+     "feels": "surprised",
+     "shouts": "Da war doch was!"
+    },
+    {
+     "say": "Sie sind so breit wie die Katze und messen jede Lücke.",
+     "who": "Tür",
+     "does": "shrinks",
+     "to": "",
+     "with": "",
+     "feels": "happy",
+     "shouts": "Passt du hier durch?"
+    },
+    {
+     "say": "Deshalb bleibt sie nicht stecken, und die Maus hat ein Problem.",
+     "who": "Katze",
+     "does": "chases",
+     "to": "Maus",
+     "with": "",
+     "feels": "happy",
+     "shouts": "Ich passe!"
+    }
+   ]
+  }
+ }
+]

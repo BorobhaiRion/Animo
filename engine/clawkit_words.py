@@ -167,7 +167,7 @@ _ALSO = {"golden": "yellow", "amber": "orange", "violet": "purple", "lilac": "pu
          "bluish": "blue", "reddish": "red", "yellowish": "yellow", "greenish": "green", "brownish": "brown"}
 # Drawings that have this colour already. Painted over, the Earth would lose its continents.
 _USUAL = {"globe-showing-europe-africa": "blue green", "full-moon": "white yellow", "sun": "yellow orange", "deciduous-tree": "green brown", "evergreen-tree": "green", "seedling": "green",
-          "leaf-fluttering-in-wind": "green", "droplet": "blue", "water-wave": "blue", "cloud": "white grey gray", "snowflake": "white blue", "ice": "white blue", "fire": "red orange yellow", "rock": "grey gray brown",
+          "leaf-fluttering-in-wind": "green", "droplet": "blue", "water-wave": "blue", "cloud": "white", "snowflake": "white blue", "ice": "white blue", "fire": "red orange yellow", "rock": "grey gray brown",
           "mountain": "grey gray brown", "honey-pot": "yellow orange brown", "seed": "brown", "roots": "brown white", "light-beam": "yellow", "gear": "grey gray", "metal-ball": "grey gray", "factory": "grey gray", "banana": "yellow",
           "carrot": "orange", "tangerine": "orange", "bread": "brown", "wood": "brown", "table": "brown", "coin": "yellow", "light-bulb": "yellow", "anatomical-heart": "red", "lungs": "pink", "brain": "pink", "bone": "white"}
 _NATURAL = {"honeycomb": "yellow", "hive": "yellow", "lava": "red", "magma": "red", "artery": "red", "arteries": "red", "vessel": "red", "vessels": "red", "vein": "blue", "veins": "blue",

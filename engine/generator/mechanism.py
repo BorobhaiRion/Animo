@@ -12,7 +12,7 @@ import re
 from clawkit_words import is_known, meant
 
 from .llm import ROOT
-from .planner import Storyboard, _list, _object, _stems, _text
+from .planner import Storyboard, _list, _object, _stems, _text, with_word
 from .process import Cancel
 
 _FOLDER = ROOT / "prompts/parts"
@@ -35,7 +35,7 @@ _SIDE = _object(name=_text(22, 1), draw=_text(30, 2), particles=_list(_PUSH, 3, 
 
 
 def _form(part: str, **fields) -> dict:
-    return _object(**_FIRST, part={"const": part}, title=_text(50, 3), **fields)
+    return _object(**_FIRST, part={"const": part}, title=_text(50, 3), **fields, scientific_word=_text(24))  # the word comes last. When it was asked for first, the AI no longer found the right picture for a floating boat
 
 
 FORM = {"anyOf": [
@@ -67,11 +67,24 @@ def plan(model, prompt: str, seed: int = 0, cancel: Cancel | None = None, extra:
     """A plan with a ready-made way to explain, or None if none of them shows the answer."""
     reply = model.chat([*START, *_told([*(liked or []), *_closest(prompt)][:2][::-1]), {"role": "user", "content": prompt + extra}], seed=seed, temperature=0.2, max_tokens=900, schema=FORM, cancel=cancel)
     try:
-        form = _sorted_out(json.loads(reply.text))
-        board = {"pressure": _pressure, "loop": _loop, "none": lambda form: None}.get(form["part"], _show)(form)
+        board = build(json.loads(reply.text))
     except (json.JSONDecodeError, KeyError):
         return None
-    return board and Storyboard(board.title, board.steps, board.facts, round(reply.seconds, 1), form)
+    if board:
+        board.seconds = round(reply.seconds, 1)
+    return board
+
+
+def build(form: dict) -> Storyboard | None:
+    """The plan for a filled-in form. None if it would show nothing."""
+    form = _sorted_out(form)
+    board = {"pressure": _pressure, "loop": _loop, "none": lambda form: None}.get(form["part"], _show)(form)
+    return board and Storyboard(with_word(board.title, form.get("scientific_word", "")), board.steps, board.facts, 0, form)
+
+
+def only(part: str) -> dict:
+    """The form of one way to explain, for somebody who changes it."""
+    return next(f for f in FORM["anyOf"] if f["properties"]["part"]["const"] == part)
 
 
 def _sorted_out(form: dict) -> dict:
@@ -94,20 +107,21 @@ def _texts(x) -> list[str]:
 _POINTS = [{"role": "system", "content": (_FOLDER / "points.md").read_text("utf-8").strip()}, *_told(json.loads((_FOLDER / "points.json").read_text("utf-8")))]
 
 
-def from_points(model, title: str, points: list[str], seed: int = 0, cancel: Cancel | None = None) -> Storyboard | None:
-    """The key sentences of a text, each with one clear picture. The AI shortens them and says what to draw, and a sentence with another number stays as it was written."""
+def from_points(model, title: str, points: list[str], seed: int = 0, cancel: Cancel | None = None, causes: bool = False, seen: dict[str, str] | None = None) -> Storyboard | None:
+    """The key sentences of a text, each with one clear picture. The AI shortens them and says what to draw, and a sentence with another number stays as it was written.
+    With ``causes``, one thing leads to the next, and arrows show that. ``seen`` are pictures that people know already: name and drawing."""
     from .data import same_numbers
 
     count = len(points)
     schema = _object(title=_text(50, 3), places=_list(_object(say=_text(130, 4), name=_text(18, 1), draw=_text(30, 2)), count, count))
     model.use(_POINTS)
-    reply = model.chat([*_POINTS, {"role": "user", "content": f"{title}\n" + "\n".join(f"{i}. {p}" for i, p in enumerate(points, 1))}], seed=seed, temperature=0.2, max_tokens=700, schema=schema, cancel=cancel)
+    reply = model.chat([*_POINTS, {"role": "user", "content": f"{title}\n" + "\n".join(f"{i}. {p}" for i, p in enumerate(points, 1)) + (f"\nPeople know these pictures already. Use them wherever they fit: {', '.join(seen.values())}." if seen else "")}], seed=seed, temperature=0.2, max_tokens=700, schema=schema, cancel=cancel)
     try:
         form = _sorted_out(json.loads(reply.text))
     except json.JSONDecodeError:
         return None
     says = [p["say"] if same_numbers(p["say"], whole) or set(re.findall(r"\d+", p["say"])) <= set(re.findall(r"\d+", whole)) else whole for p, whole in zip(form["places"], points)]
-    given = {"names": [p["name"] for p in form["places"]], "draws": [p["draw"] for p in form["places"]], "travels": False, "link": False}
+    given = {"names": [p["name"] for p in form["places"]], "draws": [p["draw"] for p in form["places"]], "travels": False, "link": causes}
     return Storyboard(form["title"], [_step(say, {"kind": "show", "part": "way", "with": given} if i == 0 else None) for i, say in enumerate(says)], points, round(reply.seconds, 1))
 
 

@@ -1,6 +1,6 @@
 /** The choices for a video, used in the message box, in Settings and in "Change look". */
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { api, gigabytes, type State } from "./api";
+import { api, gigabytes, type State, type Tone } from "./api";
 
 export const RATIOS = [
   { shape: "16:9", name: "Wide", use: "YouTube, slides" },
@@ -14,7 +14,15 @@ export const STYLES = [
   { id: "paper", name: "Paper", colours: ["#F6F8FB", "#17324D", "#1B76A0", "#C43D2D"] },
   { id: "chalkboard", name: "Chalkboard", colours: ["#1F3D34", "#F3F7EE", "#8FD3E8", "#FFE08A"] },
   { id: "blueprint", name: "Blueprint", colours: ["#123B6D", "#F2F7FF", "#7FD6FF", "#FFD75E"] },
+  { id: "cartoon", name: "Cartoon", colours: ["#1B2A78", "#FFFFFF", "#74E37A", "#FFD84A"] },
 ];
+/** How something is told. Both say what is true. */
+export const TONES: { id: Tone; name: string; about: string }[] = [
+  { id: "learn", name: "Educational", about: "Clear steps, names on everything and the right words" },
+  { id: "fun", name: "Fun", about: "A cartoon with characters, jokes and drama. The facts stay true" },
+];
+/** Fun looks best in bright colours, so the style goes along, unless somebody has chosen another one. */
+export const withTone = (tone: Tone, style: string) => ({ tone, style: tone === "fun" && style === "night" ? "cartoon" : tone === "learn" && style === "cartoon" ? "night" : style });
 export const LENGTHS = [10, 20, 30, 60];
 export const QUALITIES = [{ id: "480p", name: "Low" }, { id: "720p", name: "Medium" }, { id: "1080p", name: "High" }];
 
@@ -108,7 +116,7 @@ export function RatioTiles({ value, onChange }: { value: string; onChange: (shap
 export function StyleTiles({ value, onChange }: { value: string; onChange: (style: string) => void }) {
   const group = useId();
   return (
-    <div className="tiles four" role="radiogroup" aria-label="Style">
+    <div className="tiles five" role="radiogroup" aria-label="Style">
       {STYLES.map((s) => <Tile key={s.id} group={group} checked={value === s.id} onChoose={() => onChange(s.id)} picture={<Swatch style={s.id} />}>{s.name}</Tile>)}
     </div>
   );

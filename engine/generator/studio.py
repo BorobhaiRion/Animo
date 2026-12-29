@@ -30,7 +30,7 @@ from pathlib import Path
 
 from clawkit_shapes import check_shape
 
-from . import data, director, files, lessons, listen, mechanism, models, planner, reader, team, voice
+from . import changes, data, director, files, lessons, listen, mechanism, models, planner, reader, team, voice
 from .llm import DATA, ROOT, RUNTIME, LocalModel
 from .pipeline import add_voice, make_video, run_worker, write_plan
 from .process import Cancel, Cancelled, Child
@@ -43,8 +43,9 @@ QUALITIES = ("480p", "720p", "1080p", "1440p", "4k")
 MOST_PICTURES = 6
 LOOK = {"ratio": "shape", "style": "style", "voice": "voice"}  # kind of version: what it changes. "look" can change all three
 REDRAWN = ("words", "look", *LOOK)  # new versions that do not need the model
-STYLES = ("night", "paper", "chalkboard", "blueprint")
-DEFAULTS = {"theme": "dark", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "learn": True, "sounds": True, "speaks": "en", "mode": "thorough"}
+STYLES = ("night", "paper", "chalkboard", "blueprint", "cartoon")
+TONES = ("learn", "fun")  # an explanation with names and exact words, or a funny cartoon that is just as true
+DEFAULTS = {"tone": "learn", "theme": "dark", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "learn": True, "sounds": True, "speaks": "en", "mode": "thorough"}
 MODES = ("best", "thorough", "fast")  # two plans of which the better one stays, one plan with every picture checked, or everything in one go
 
 
@@ -385,7 +386,7 @@ class Studio:
 
     def create(self, prompt: str, shape: str = "16:9", seconds: int = 20, name: str = "",
                quality: str = "720p", pictures: list | None = None, style: str = "night", speaker: str = "",
-               check_plan: bool = False, mode: str = "thorough", document: dict | None = None) -> str:
+               check_plan: bool = False, mode: str = "thorough", document: dict | None = None, tone: str = "learn") -> str:
         prompt = " ".join(prompt.split())
         source, found = self._check_document(document) if document else (None, None)
         if found and len(prompt) < 4:
@@ -402,6 +403,8 @@ class Studio:
         self._check_look(style, speaker)
         if mode not in MODES:
             raise UserError("Choose best of two, thorough or fast.")
+        if tone not in TONES:
+            raise UserError("Choose educational or fun.")
         place = Path(self.settings()["place"])
         if not files.can_write(place):
             raise UserError("The project folder can't be used right now. Choose another folder and try again.")
@@ -410,7 +413,7 @@ class Studio:
         folder = files.free_path(place, files.safe_name(title))
         (folder / "output").mkdir(parents=True)
         self._remember(project_id, folder)
-        project = {"id": project_id, "title": title, "prompt": prompt, "seconds": seconds if seconds in LENGTHS else 20, "quality": quality, "style": style, "voice": speaker, "mode": mode,
+        project = {"id": project_id, "title": title, "prompt": prompt, "seconds": seconds if seconds in LENGTHS else 20, "quality": quality, "style": style, "voice": speaker, "mode": mode, "tone": tone,
                    "created": time.time(), "pictures": self._save_pictures(folder, checked), "versions": []}
         if source:
             (folder / source["file"]).write_text(source.pop("text"), "utf-8")
@@ -532,7 +535,7 @@ class Studio:
         shape = source["shape"] if source else project["versions"][-1]["shape"]
         version = {"kind": kind, "shape": shape, "base": source["id"] if source else None}
         if source and kind in ("change", *REDRAWN):
-            version |= {k: source.get(k) for k in ("style", "voice")}
+            version |= {k: source[k] for k in ("style", "voice", "tone") if k in source}
         if kind == "retry":
             version["request"] = "Make a different version"
             seen = next((v for v in reversed(project["versions"]) if v.get("video")), {})
@@ -685,7 +688,7 @@ class Studio:
             version = {"id": number or f"v{len(project['versions']) + 1}", "status": "waiting", "plan": [], "code": None, "video": None,
                        "message": None, "details": None, "took": None, "model": None,
                        "quality": project["quality"], "style": project.get("style") or "night", "voice": project.get("voice") or "",
-                       "mode": project.get("mode") or "fast", "said": [], "base": None, "created": time.time(), **version}
+                       "mode": project.get("mode") or "fast", "tone": project.get("tone") or "learn", "said": [], "base": None, "created": time.time(), **version}
             project["versions"].append(version)
             self._save(project)
             self._waiting.append((project["id"], version["id"]))
@@ -765,6 +768,16 @@ class Studio:
             self._next()
 
     def _write_with_model(self, project: dict, version: dict, out: Path, cancel: Cancel) -> None:
+        if version["kind"] == "change" and self._change(project, version, out, cancel):
+            return
+        if version["tone"] == "fun" and version["kind"] in ("new", "retry") and self._has_helper():
+            try:
+                if self._write_cartoon(project, version, out, cancel):
+                    return
+            except Cancelled:
+                raise
+            except Exception:  # noqa: BLE001 - an explanation is better than nothing
+                traceback.print_exc()
         if version["mode"] != "fast" and version["kind"] in ("new", "retry"):
             try:
                 if self._has_helper() and self._write_with_team(project, version, out, cancel):
@@ -775,8 +788,6 @@ class Studio:
                 traceback.print_exc()
             version["mode"] = "fast"  # a simple way that works is better than none
         base = next((v for v in project["versions"] if v["id"] == version["base"]), None) if version["kind"] == "change" else None
-        if base and base.get("made") and self._has_helper() and self._change_with_team(project, version, base, out, cancel):
-            return
         model = self._ready_model()
         cancel.check()
         if version.pop("check_plan", False):
@@ -812,6 +823,8 @@ class Studio:
             if version.pop("check_plan", False):
                 version.update(board=asdict(board), status="plan", plan=board.lines(), model=self.settings()["model"], message=None)
                 return True
+        elif board and board.form and version.get("checked") and len(board.steps) == len(version["plan"]):  # other words in the same picture
+            board = changes.with_words(board, version["plan"])
         if version.pop("check_plan", False) or (version.get("checked") and (board is None or board.lines() != version["plan"])):
             wish = ("\nUse exactly these steps, in this order:\n" + "\n".join(f"{i}. {line}" for i, line in enumerate(version["plan"], 1))) if version.get("checked") else ""
             self._stage("Planning the video")
@@ -860,22 +873,151 @@ class Studio:
         project["brief"] = brief.to_json()
         return brief
 
-    def _change_with_team(self, project: dict, version: dict, base: dict, out: Path, cancel: Cancel) -> bool:
-        """The planner changes its own plan. That is quicker and safer than changing the code. False if it cannot do it."""
+    def _write_cartoon(self, project: dict, version: dict, out: Path, cancel: Cancel, extra: str = "") -> bool:
+        """The fun way. False if no script came out of it, or if it is about a table, which needs its numbers and no jokes."""
         crew = self._crew()
-        old = planner.Storyboard(**base["made"])
-        self._stage("Changing the plan")
-        try:
-            board = planner.change(crew.director(planner.START), old, version["request"], project["prompt"], version["shape"], len(project["versions"]) * 100, cancel)
-            if board is None or director.cast(board).steps == director.cast(old).steps and board.title == old.title:
-                return False
-            result = team.make_video(crew, project["prompt"], out, quality=version["quality"], style=version["style"], voice=version["voice"], sounds=version["sounds"], board=board, review=False,
-                                     pictures=self._pictures(project), seconds=project["seconds"], shape=version["shape"], cancel=cancel, on_step=self._stage, on_plan=self._whole_plan)
-        except Cancelled:
-            raise
-        except Exception:  # noqa: BLE001 - the coding model can still try it
-            traceback.print_exc()
+        board = planner.Storyboard(**version["board"]) if version.get("board") else None
+        if board and (board.form or {}).get("part") != "story":
             return False
+        if board is None and self._read_idea(project, version, crew, cancel) and version["status"] == "questions":
+            return True
+        given = {"pictures": self._pictures(project), "seconds": project["seconds"], "seed": len(project["versions"]) * 100, "cancel": cancel}
+        idea = lessons.told(team.with_answers(project["prompt"], project.get("answers")), version.get("opinion"))
+        if board is None and (doc := self._document(project)):
+            kind, _ = data.choose(doc, idea)
+            if kind == "data":
+                return False
+            self._stage("Reading your file")
+            points = planner.points(crew.director(planner.START), doc.title, idea, data.candidates(doc, idea), 5, cancel)
+            idea = f"Explain the main idea of: {doc.title}" if doc.title and data._PLAIN_WISH.search(idea) else idea
+            extra += "\nThe facts come from this text. Say only what it says:\n" + ("\n".join(f"- {p}" for p in points) or data.excerpt(doc, idea))
+        if version.get("checked") and (board is None or len(board.steps) != len(version["plan"])):
+            extra += "\nUse exactly these steps, in this order:\n" + "\n".join(f"{i}. {line}" for i, line in enumerate(version["plan"], 1))
+            board = None
+        if board is None:
+            self._stage("Writing the script")
+            board = crew.cartoon(idea, extra=extra, **given)
+            if board is None:
+                return False
+        elif version.get("checked"):
+            board = changes.with_words(board, version["plan"])
+        if version.pop("check_plan", False) and not version.get("checked"):
+            version.update(board=asdict(board), status="plan", plan=board.lines(), model=self.settings()["model"], message=None)
+            return True
+        return self._film(project, version, crew, board, out, cancel)
+
+    def _film(self, project: dict, version: dict, crew: team.Team, board: planner.Storyboard, out: Path, cancel: Cancel, review: bool = False) -> bool:
+        """A finished plan as a video."""
+        result = team.make_video(crew, project["prompt"], out, quality=version["quality"], style=version["style"], voice=version["voice"], sounds=version["sounds"], board=board, review=review,
+                                 pictures=self._pictures(project), seconds=project["seconds"], shape=version["shape"], cancel=cancel, on_step=self._stage, on_plan=self._whole_plan)
+        if not result.video:
+            return False
+        self._finish(project, version, result)
+        return True
+
+    def _change(self, project: dict, version: dict, out: Path, cancel: Cancel) -> bool:
+        """What the user wants to be different. The AI says what is meant, and the program changes exactly that. False if only the coding model can still try it."""
+        base = next((v for v in project["versions"] if v["id"] == version["base"]), None)
+        if base is None:
+            return False
+        text, crew = version["request"], self._crew()
+        old = planner.Storyboard(**base["made"]) if base.get("made") else None
+        wish = changes.clear(text)
+        if wish is None and not self._has_helper():
+            return False
+        if wish is None:
+            self._stage("Reading your wish")
+            if old is None:  # made in one go, without a plan. If the idea was wrong, there is a new one, and otherwise the code is changed
+                if not changes.is_unhappy(text):
+                    return False
+                wish = changes.Wish(again=True)
+            else:
+                wish = changes.understand(crew.director(planner.START), old, text, cancel)
+        if {"fun": "funny", "learn": "serious"}[version["tone"]] in wish.settings:  # it is funny already, but not funny enough
+            wish.again = True
+        did, tone = self._set_up(version, wish.settings), version["tone"]
+        if version["status"] == "failed":
+            return True
+        project["tone"] = version["tone"]
+        if wish.again or tone != (base.get("tone") or "learn"):
+            return self._plan_anew(project, version, crew, wish, did, out, cancel)
+        if not wish.edits:  # the same scene, filmed in another way
+            how = changes.set_up(old.how if old else changes.how_of(base["code"]), wish.settings)
+            version.update(code=changes.with_how(base["code"], how), plan=base["plan"], made=asdict(changes.replace(old, how=how)) if old else None, did=did)
+            self._redraw(project, version, out, cancel)
+            return True
+        self._stage("Making the change")
+        changer = changes.Changer(changes.replace(old, how=changes.set_up(old.how, wish.settings)))
+        changer.make(wish.edits)
+        board = changer.board
+        if board.form and board.form["part"] not in ("story", "way", "loop") and any(e["do"] in ("act", "add") for e in changer.left):  # its picture has no place for this, so the scene is built freely
+            crew.free = True
+            return self._plan_anew(project, version, crew, changes.Wish(again=True), did, out, cancel)
+        if changer.left:
+            before = director.cast(board).steps
+            self._stage("Changing the plan")
+            made = changes.rewrite(crew.director(planner.START), board, text, project["prompt"], version["shape"], len(project["versions"]) * 100, cancel)
+            if made is None or director.cast(made).steps == before and not changer.did:
+                return self._plan_anew(project, version, crew, wish, did, out, cancel)
+            if director.cast(made).steps != before:
+                board, changer.did = made, [*changer.did, *changes.told(changer.left)]
+        if not changer.did and not did:
+            return self._plan_anew(project, version, crew, wish, did, out, cancel)
+        version["did"] = [*changer.did, *did]
+        try:
+            if self._film(project, version, crew, board, out, cancel):
+                return True
+        except ValueError:  # the changed scene does not work
+            traceback.print_exc()
+        return self._plan_anew(project, version, crew, wish, did, out, cancel)
+
+    def _set_up(self, version: dict, settings: list[str]) -> list[str]:
+        """Wishes about the whole video. Returns what was done, in words."""
+        for s in settings:
+            if s in ("tall", "wide", "square"):
+                version["shape"] = {"tall": "9:16", "wide": "16:9", "square": "1:1"}[s]
+            elif s.startswith("style "):
+                version["style"] = s.split()[1]
+            elif s in ("sounds", "no sounds"):
+                version["sounds"] = s == "sounds"
+            elif s == "no voice":
+                version["voice"] = ""
+            elif s == "with voice":
+                if not voice.is_installed():
+                    version.update(status="failed", message="For this, the app needs its voice first. You find it under Voice in the box for a new video. It is one download.")
+                    return []
+                version["voice"] = version["voice"] or self.settings()["defaults"]["voice"] or voice.VOICES[0][0]
+            elif s in ("funny", "serious"):
+                version["tone"] = "fun" if s == "funny" else "learn"
+                if version["tone"] == "fun" and version["style"] == "night" or version["tone"] == "learn" and version["style"] == "cartoon":
+                    version["style"] = "cartoon" if version["tone"] == "fun" else "night"
+        return [changes.SETTINGS[s] for s in settings]
+
+    def _plan_anew(self, project: dict, version: dict, crew: team.Team, wish: changes.Wish, did: list[str], out: Path, cancel: Cancel) -> bool:
+        """The idea itself was not what the user wanted, so there is a new plan, and the AI knows what was wrong."""
+        text = version["request"]
+        why = changes.for_a_new_plan(text) if wish.again else ""  # only told in another way, so nothing was wrong
+        about = project["prompt"] + why
+        crew.must = changes.asked_for(text) if wish.again else ()
+        version["did"] = ["a completely new plan", *did] if wish.again else did
+        base = next((v for v in project["versions"] if v["id"] == version["base"]), None)
+        told = [] if wish.again or not base or not base.get("made") else planner.Storyboard(**base["made"]).lines()  # the same story in the same order, only told in another way
+        doc = self._document(project)
+        try:
+            if version["tone"] == "fun":
+                version["board"] = None
+                return self._write_cartoon(project, version, out, cancel, extra=why + ("\nThis is what happens, in the right order. Keep to it:\n" + "\n".join(f"- {t}" for t in told) if told else ""))
+            board = None
+            if len(told) > 2 and len(told) < 7:
+                self._stage("Planning the video")
+                board = mechanism.from_points(crew.planner(), base["made"]["title"], told, len(project["versions"]) * 100, cancel, causes=True, seen=changes.things(planner.Storyboard(**base["made"])))
+            elif doc:
+                board, _ = self._from_document(doc, crew, about, version, None, {"pictures": self._pictures(project), "seconds": project["seconds"], "shape": version["shape"], "seed": len(project["versions"]) * 100, "cancel": cancel})
+            result = team.make_video(crew, team.with_answers(about, project.get("answers")), out, quality=version["quality"], style=version["style"], voice=version["voice"], sounds=version["sounds"], board=board, review=board is None,
+                                     pictures=self._pictures(project), seconds=project["seconds"], shape=version["shape"], seed=len(project["versions"]) * 100, cancel=cancel, on_step=self._stage, on_plan=self._whole_plan)
+        except ValueError:
+            version.update(status="failed", message="I didn't find a good plan for this. Say in one sentence what the video should show.")
+            return True
         if not result.video:
             return False
         self._finish(project, version, result)

@@ -5,7 +5,7 @@ import { Dialog } from "./Dialog";
 import { Icon, Wave, type IconName } from "./icons";
 import { ModelList, StepList, type Run } from "./Models";
 import { GetListen } from "./Talk";
-import { LENGTHS, QUALITIES, RatioTiles, Segments, StyleTiles, Switch, VoiceSelect } from "./Options";
+import { LENGTHS, QUALITIES, RatioTiles, Segments, StyleTiles, Switch, TONES, VoiceSelect, withTone } from "./Options";
 
 export type Tab = "general" | "videos" | "model" | "about";
 const TABS: { id: Tab; name: string; icon: IconName }[] = [
@@ -54,6 +54,8 @@ export function Settings({ state, run, start, onOpen, onClose }: { state: State;
           {tab === "videos" && (
             <>
               <p className="intro">New videos start with these choices. What you pick in the message box is remembered here for the next one.</p>
+              <Row title="How it is told" text={TONES.find((t) => t.id === now.tone)?.about}>
+                <Segments label="How it is told" value={now.tone} options={TONES} onChange={(tone) => set(withTone(tone, now.style))} /></Row>
               <Row title="Ratio" below><RatioTiles value={now.shape} onChange={(shape) => set({ shape })} /></Row>
               <Row title="Style" below><StyleTiles value={now.style} onChange={(style) => set({ style })} /></Row>
               <Row title="Length" text="About this long, in seconds.">

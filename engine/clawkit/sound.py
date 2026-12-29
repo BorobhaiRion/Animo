@@ -81,6 +81,15 @@ SOUNDS = {  # what happens on the stage
     "rattle": lambda: _at(0.9, *((i * 0.07, _soft(_noise(0.05, 300, 1500), 0.004, 0.03)) for i in range(11))),
     "stream": lambda: _at(2.2, *((i * 0.36, _soft(_ring(NOTES[i % 5], 0.35, 14), 0.004, 0.15) * 0.6) for i in range(6))),
     **{f"note{i}": (lambda p=p: _soft(_ring(p, 0.9, 6), 0.005, 0.3)) for i, p in enumerate(NOTES)},
+    # what happens in a cartoon
+    "boing": lambda: _soft(np.sin(2 * np.pi * np.cumsum(230 + 190 * np.exp(-_time(0.55) * 5) * np.sin(2 * np.pi * 13 * _time(0.55)) + 160 * _time(0.55)) / RATE) * np.exp(-_time(0.55) * 5), 0.004, 0.15),
+    "bonk": lambda: _soft(_glide(420, 150, 0.22) * np.exp(-_time(0.22) * 14) + 0.5 * _noise(0.22, 300, 1500) * np.exp(-_time(0.22) * 40), 0.001, 0.06),
+    "boom": lambda: _soft(_noise(1.5, 35, 420) * np.exp(-_time(1.5) * 3) + 0.8 * _glide(120, 32, 1.5) * np.exp(-_time(1.5) * 3.5), 0.002, 0.5),
+    "crunch": lambda: _at(0.55, *((w, _soft(_noise(0.07, 700, 4200), 0.001, 0.04) * a) for w, a in ((0, 1), (0.05, 0.6), (0.18, 0.9), (0.24, 0.5), (0.36, 0.7)))),
+    "rise": lambda: _soft(_glide(280, 1100, 0.85) * np.linspace(0.5, 1, int(RATE * 0.85)), 0.03, 0.12),
+    "slip": lambda: _soft(_glide(1150, 240, 0.8), 0.02, 0.15),
+    "gasp": lambda: _soft(_noise(0.35, 900, 3800) * np.linspace(0.1, 1, int(RATE * 0.35)), 0.08, 0.06),
+    "tada": lambda: _at(2.0, *((0, _soft(_ring(p, 0.22, 6), 0.004, 0.06) * 0.6) for p in (523.25, 659.25, 783.99)), *((0.2, _soft(_ring(p, 1.7, 2.4), 0.004, 0.6) * 0.8) for p in (523.25, 659.25, 783.99, 1046.5))),
     # what a drawing brings along
     "rain": lambda: _soft(_noise(3.4, 2200, 8000) * 0.7 + _drops(16, 3.4) * 0.12, 0.6, 1.1),
     "wind": lambda: _soft(_swell(_noise(3.4, 160, 750), 2.2), 0.8, 1.2),
@@ -116,7 +125,7 @@ _OF = {  # drawings, and the sound that belongs to them
     "stars": "star glowing-star sparkles full-moon crescent-moon ringed-planet milky-way", "steps": "person-walking person-running hiking-boot footprints", "type": "laptop desktop-computer keyboard memo",
 }
 _BY_DRAWING = {drawing: name for name, drawings in _OF.items() for drawing in drawings.split()}
-_LOUD = {"near": -25, "tick": -21, "stream": -24, "steps": -25, "rain": -24, "wind": -21, "waves": -23, "fire": -24, "hum": -28, "engine": -22, "rocket": -21, "bee": -26, "thunder": -16, "heart": -11, "birds": -25, "stars": -25, "camera": -26, "type": -28, "train": -25, "phone": -25, "bell": -23, "clock": -25}
+_LOUD = {"boom": -17, "gasp": -29, "rise": -26, "slip": -26, "tada": -20, "crunch": -23, "near": -25, "tick": -21, "stream": -24, "steps": -25, "rain": -24, "wind": -21, "waves": -23, "fire": -24, "hum": -28, "engine": -22, "rocket": -21, "bee": -26, "thunder": -16, "heart": -11, "birds": -25, "stars": -25, "camera": -26, "type": -28, "train": -25, "phone": -25, "bell": -23, "clock": -25}
 
 
 def of(drawing: str | None) -> str | None:

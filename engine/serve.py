@@ -159,7 +159,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/projects":
             answer = {"id": studio.create(str(data.get("prompt", "")), str(data.get("shape", "16:9")), int(data.get("seconds", 20)), str(data.get("name", "")),
                                           str(data.get("quality", "720p")), data.get("pictures") or [], str(data.get("style") or "night"),
-                                          str(data.get("voice") or ""), bool(data.get("check_plan")), str(data.get("mode") or "thorough"), data.get("document") or None)}
+                                          str(data.get("voice") or ""), bool(data.get("check_plan")), str(data.get("mode") or "thorough"), data.get("document") or None, str(data.get("tone") or "learn"))}
         elif path == "/api/document":
             answer = studio.look_into(data)
         elif match := re.fullmatch(r"/api/projects/(\w+)/pictures", path):
