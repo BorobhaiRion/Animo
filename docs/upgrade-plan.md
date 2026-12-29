@@ -47,6 +47,8 @@ The largest chance and the largest risk. [ManimCode](https://arxiv.org/abs/2611.
 | 17 | Training on Kaggle or Colab, for free | The file fits into the app and is not slower |
 | 18 | Blind test against the AI of today | At least 5 more good videos of 40 |
 
+How it works, step by step and in simple words: [train.md](train.md).
+
 It needs a free Kaggle or Google account of the owner, because no program may sign up for somebody. If ManimCode is published before that, we try it first.
 
 ## Stage 4: speed and 3D
