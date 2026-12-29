@@ -38,6 +38,8 @@ Written on 30 December 2026. Everything here is free: no paid service, no rented
 
 ## Stage 3: our own trained AI
 
+**Tested first, 30 December 2026:** [two models that others trained for Manim](research/12-which-ai-writes-the-best-manim.md) did worse than our untrained ones.
+
 The largest chance and the largest risk. [ManimCode](https://arxiv.org/abs/2611.08294) made our main AI much better at writing Manim by training it. We would train it for its real job: filling in our forms.
 
 | # | Step | Passes if |
