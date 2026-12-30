@@ -108,4 +108,10 @@ Eight new questions, one for each model. Qwen3.5 4B wrote each video by itself, 
 
 What we learned: the AI chose well from the looks there were. Both weak choices came from a look that was missing. So more looks help more than a larger AI here.
 
+## A larger, squeezed coding model: too big for 16 GB
+
+[Drillable 3D](https://huggingface.co/drillable/Qwen3-Coder-30B-A3B-Instruct-3D-GGUF) (Apache-2.0, 7.0 GB) is Qwen3-Coder 30B with about half of its parts removed. We wanted to compare it with Qwen3.5 4B in Free mode.
+On the test laptop with 16 GB it took about 8 GB while running. Less than 0.5 GB stayed free for 15 seconds, so our test stopped it while it was still reading the first instructions, at 52 tokens per second.
+It made no video, so we do not know how good its Manim code is. It does not go into the app: a normal PC has no room for it. With 32 GB it could be tried again.
+
 The numbers of other projects are their own. We did not repeat them.
