@@ -1,0 +1,149 @@
+{
+ "shader": "model",
+ "model": "plant",
+ "for": "plants, roots, leaves, photosynthesis, growing, seeds, water in plants, trees",
+ "words": "plants?|roots?|leaf|leaves|photosynthesis|seeds?|flowers?|trees?|grow(?:s|ing)? (?:from|in|out)|germinat\\w*|chlorophyll",
+ "faint": "grow\\w*|water|sun\\w*|light|soil|green|oxygen",
+ "not": "power plants?|nuclear plants?|root cause|square roots?|family trees?",
+ "host": "farmer",
+ "base": {
+  "yaw": 0,
+  "pitch": 0.12,
+  "dist": 6.55,
+  "lens": 2.0,
+  "tx": 0,
+  "ty": 0.25,
+  "tz": 0,
+  "grown": 1,
+  "water": 0,
+  "drink": 0,
+  "light": 0,
+  "air": 0,
+  "dry": 0
+ },
+ "things": [
+  "roots",
+  "leaves",
+  "stem",
+  "water",
+  "Sun",
+  "carbon dioxide",
+  "oxygen",
+  "seed",
+  "soil"
+ ],
+ "looks": {
+  "seed in the soil": {
+   "shows": "only a seed in the soil of a glass pot",
+   "set": {
+    "grown": 0,
+    "dist": 4.7,
+    "ty": -0.7
+   }
+  },
+  "plant grows": {
+   "shows": "the plant has grown out of the soil with leaves",
+   "set": {
+    "light": 0.7
+   }
+  },
+  "roots drink": {
+   "shows": "one sees the roots, water drops flow into them",
+   "set": {
+    "drink": 1,
+    "dist": 6.1,
+    "ty": 0.12
+   }
+  },
+  "water climbs": {
+   "shows": "water climbs up inside the stem to the leaves",
+   "set": {
+    "drink": 1,
+    "water": 1
+   }
+  },
+  "leaves catch light": {
+   "shows": "sunlight falls on the leaves, they glow",
+   "set": {
+    "light": 1
+   }
+  },
+  "air in and out": {
+   "shows": "the leaves take in carbon dioxide and give out oxygen",
+   "set": {
+    "light": 1,
+    "air": 1
+   }
+  },
+  "dry plant": {
+   "shows": "the leaves hang down and are brown",
+   "set": {
+    "dry": 1
+   }
+  }
+ },
+ "example": [
+  {
+   "question": "How does a plant eat?",
+   "answer": {
+    "facts": [
+     "Plants make sugar from water, carbon dioxide and light.",
+     "Roots take in water, leaves take in carbon dioxide and catch light."
+    ],
+    "see": "Water that climbs and light on the leaves.",
+    "fits": "yes",
+    "title": "How plants cook",
+    "steps": [
+     {
+      "say": "A plant cannot walk to its food, so it makes its own.",
+      "look": "plant grows",
+      "names": [
+       {
+        "thing": "leaves",
+        "name": "Leaves"
+       }
+      ],
+      "comment": "Home cooking!"
+     },
+     {
+      "say": "The roots drink water from the soil.",
+      "look": "roots drink",
+      "names": [
+       {
+        "thing": "roots",
+        "name": "Roots"
+       }
+      ],
+      "comment": "Slurp!"
+     },
+     {
+      "say": "The water climbs up through the stem into the leaves.",
+      "look": "water climbs",
+      "names": [
+       {
+        "thing": "stem",
+        "name": "Stem"
+       }
+      ],
+      "comment": "Going up!"
+     },
+     {
+      "say": "The leaves catch sunlight, take in carbon dioxide and make sugar and oxygen.",
+      "look": "air in and out",
+      "names": [
+       {
+        "thing": "carbon dioxide",
+        "name": "Carbon dioxide"
+       },
+       {
+        "thing": "oxygen",
+        "name": "Oxygen"
+       }
+      ],
+      "comment": "Thanks for the air!"
+     }
+    ]
+   }
+  }
+ ]
+}

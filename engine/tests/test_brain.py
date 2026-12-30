@@ -39,7 +39,8 @@ def names(prompt, team=None, **question):
 def test_the_best_module_for_a_question_comes_first():
     assert names("How does a volcano erupt?") == ["3D world", "ready-made explanation", "stage"]
     assert names("What is a black hole?") == ["3D world", "stage"]
-    assert names("How does a lock work?") == ["ready-made explanation", "stage"]
+    assert names("How does a lock work?") == ["3D world", "ready-made explanation", "stage"]  # there is a 3D model of a lock
+    assert names("How does a zip work?") == ["ready-made explanation", "stage"]
     assert names("Show a red car and a blue car") == ["stage"]
 
 

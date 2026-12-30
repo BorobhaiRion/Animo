@@ -1,0 +1,126 @@
+{
+ "shader": "model",
+ "model": "heart",
+ "for": "the human heart, heartbeat, pulse, how blood is pumped to the lungs and the body",
+ "words": "hearts?|heart ?beats?|pulse|heart rate|cardiac|pump(?:s|ed)? blood",
+ "faint": "blood|beat\\w*|body|exercise|sport",
+ "not": "heart ?break\\w*|broken hearts?|heart attacks?|by heart|heart of",
+ "host": "doctor",
+ "base": {
+  "yaw": 0,
+  "pitch": 0.12,
+  "dist": 6.6,
+  "lens": 2.0,
+  "tx": 0,
+  "ty": 0.24,
+  "tz": 0,
+  "rate": 0.9,
+  "open": 0,
+  "blue": 0,
+  "red": 0
+ },
+ "things": [
+  "heart",
+  "right half",
+  "left half",
+  "to the lungs",
+  "to the body",
+  "from the lungs",
+  "from the body"
+ ],
+ "looks": {
+  "heart beats": {
+   "shows": "a heart from outside, it beats calmly",
+   "set": {}
+  },
+  "heart beats fast": {
+   "shows": "the heart beats very fast",
+   "set": {
+    "rate": 2.1
+   }
+  },
+  "look inside": {
+   "shows": "one looks into the heart: a blue right half and a red left half",
+   "set": {
+    "open": 1
+   }
+  },
+  "blood to the lungs": {
+   "shows": "blue blood without oxygen comes from the body and is pumped to the lungs",
+   "set": {
+    "open": 1,
+    "blue": 1
+   }
+  },
+  "blood to the body": {
+   "shows": "red blood with oxygen comes from the lungs and is pumped into the body",
+   "set": {
+    "open": 1,
+    "red": 1
+   }
+  },
+  "both sides pump": {
+   "shows": "blue and red blood flow at the same time",
+   "set": {
+    "open": 1,
+    "blue": 1,
+    "red": 1
+   }
+  }
+ },
+ "example": [
+  {
+   "question": "What does the heart do?",
+   "answer": {
+    "facts": [
+     "The heart is a muscle that pumps blood.",
+     "The right half pumps blood to the lungs, the left half pumps it to the body."
+    ],
+    "see": "The beating heart and the blood in both halves.",
+    "fits": "yes",
+    "title": "The pump in your chest",
+    "steps": [
+     {
+      "say": "Your heart is a muscle that beats all day and all night.",
+      "look": "heart beats",
+      "names": [
+       {
+        "thing": "heart",
+        "name": "Heart"
+       }
+      ],
+      "comment": "Never on holiday!"
+     },
+     {
+      "say": "The right half sends used blood to the lungs.",
+      "look": "blood to the lungs",
+      "names": [
+       {
+        "thing": "to the lungs",
+        "name": "To the lungs"
+       }
+      ],
+      "comment": "Fresh air, please!"
+     },
+     {
+      "say": "The left half pumps fresh blood into the whole body.",
+      "look": "blood to the body",
+      "names": [
+       {
+        "thing": "to the body",
+        "name": "To the body"
+       }
+      ],
+      "comment": "Special delivery!"
+     },
+     {
+      "say": "When you run, it beats much faster.",
+      "look": "heart beats fast",
+      "names": [],
+      "comment": "Boom, boom, boom!"
+     }
+    ]
+   }
+  }
+ ]
+}

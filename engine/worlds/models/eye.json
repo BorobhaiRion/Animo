@@ -1,0 +1,151 @@
+{
+ "shader": "model",
+ "model": "eye",
+ "for": "the human eye, seeing, the pupil, glasses, the lens",
+ "words": "eyes?|pupils?|retina|eyesight|vision|see things|do (?:we|i|you|people|humans) see|lens(?:es)?",
+ "faint": "see|light|dark|glasses|picture|photo",
+ "not": "eye ?brows?|eye ?lash\\w*|eye of (?:the|a) (?:storm|hurricane)|cameras?|blink",
+ "host": "doctor",
+ "base": {
+  "yaw": 0,
+  "pitch": 0.12,
+  "dist": 7.22,
+  "lens": 2.0,
+  "tx": -0.35,
+  "ty": 0.1,
+  "tz": 0,
+  "change": 0,
+  "pupil": 0.45,
+  "light": 0,
+  "object": 0,
+  "image": 0,
+  "signal": 0,
+  "near": 0
+ },
+ "things": [
+  "pupil",
+  "lens",
+  "retina",
+  "optic nerve",
+  "object",
+  "picture",
+  "light"
+ ],
+ "looks": {
+  "an eye": {
+   "shows": "an eye cut open from the side",
+   "set": {
+    "dist": 5.38,
+    "tx": 0.9
+   }
+  },
+  "light comes in": {
+   "shows": "light from a tree goes through the pupil into the eye",
+   "set": {
+    "object": 1,
+    "light": 1
+   }
+  },
+  "upside-down picture": {
+   "shows": "the lens bends the light, and a small picture of the tree stands upside down at the back of the eye",
+   "set": {
+    "object": 1,
+    "light": 1,
+    "image": 1
+   }
+  },
+  "signal to the brain": {
+   "shows": "signals run along the nerve to the brain",
+   "set": {
+    "image": 1,
+    "signal": 1,
+    "dist": 5.71,
+    "tx": 1.1
+   }
+  },
+  "pupil in the dark": {
+   "shows": "the pupil is wide open",
+   "set": {
+    "pupil": 1,
+    "dist": 5.04,
+    "tx": 0.6
+   }
+  },
+  "pupil changes size": {
+   "shows": "the coloured ring around the pupil makes it small and wide again and again",
+   "set": {
+    "pupil": 0.5,
+    "change": 1,
+    "dist": 5.04,
+    "tx": 0.6
+   }
+  },
+  "pupil in bright light": {
+   "shows": "the pupil is very small",
+   "set": {
+    "pupil": 0,
+    "dist": 5.04,
+    "tx": 0.6,
+    "light": 1
+   }
+  }
+ },
+ "example": [
+  {
+   "question": "How do we see?",
+   "answer": {
+    "facts": [
+     "Light from things enters the eye through the pupil.",
+     "The lens makes a small picture upside down on the retina.",
+     "A nerve carries the signals to the brain."
+    ],
+    "see": "Light that goes into the eye and a small picture.",
+    "fits": "yes",
+    "title": "How your eye sees",
+    "steps": [
+     {
+      "say": "Light bounces off a tree and flies into your eye.",
+      "look": "light comes in",
+      "names": [
+       {
+        "thing": "object",
+        "name": "Tree"
+       },
+       {
+        "thing": "pupil",
+        "name": "Pupil"
+       }
+      ],
+      "comment": "Incoming!"
+     },
+     {
+      "say": "The lens bends it and makes a tiny picture, upside down.",
+      "look": "upside-down picture",
+      "names": [
+       {
+        "thing": "lens",
+        "name": "Lens"
+       },
+       {
+        "thing": "picture",
+        "name": "Picture"
+       }
+      ],
+      "comment": "Who turned that?"
+     },
+     {
+      "say": "A nerve sends the picture to the brain, which turns it the right way up.",
+      "look": "signal to the brain",
+      "names": [
+       {
+        "thing": "optic nerve",
+        "name": "Nerve"
+       }
+      ],
+      "comment": "Thanks, brain!"
+     }
+    ]
+   }
+  }
+ ]
+}

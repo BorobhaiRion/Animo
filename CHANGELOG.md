@@ -34,6 +34,7 @@ Use the thumbs and **Try again**, and check the facts before you share a video.
 
 - **Real 3D worlds.** Questions about space, the blood, the sea, weather, volcanoes or tiny particles are answered in a 3D world: planets that turn, blood cells that stream past, an iceberg above and below the water.
   Names follow the things, and somebody stands beside them and comments. Nothing extra to download: your Windows draws it. Without a working graphics chip, videos look as before.
+- **3D models that work:** an engine that burns fuel in four steps, a beating heart, a lock with its key, a plant that drinks, an eye, gears, an electric circuit and a rocket. One can look inside them.
 - **A studio with light and depth** behind all other videos, instead of an empty dark screen.
 - **The app chooses better how to make a video,** and "Best of two" now compares two really different kinds of video.
 - **People and animals that really move.** 25 people, such as a girl, a doctor or a king, 20 animals and 11 birds walk, run, fly, wave, dance, sleep and show what they feel. Their legs move whenever they go somewhere,

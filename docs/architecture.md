@@ -73,6 +73,10 @@ next to each other may stand above each other.
 `looks.json` describes each look with numbers, and between two looks all numbers flow. A new look needs no code, only a few numbers. The first film of a world takes about ten seconds longer, because Windows prepares the
 program for the graphics chip, and then remembers it. On a PC that cannot draw 3D, the video is made in the ways that follow.
 
+**3D models** (`engine/worlds/models`) work the same way, but are built with [three.js](https://github.com/mrdoob/three.js), which has real light and shadows. Each model is two files: `heart.js` builds and moves it, and
+`heart.json` says for which words it is, which looks it has, what can get a label, and shows the AI one example. Who adds these two files has added a model: the brain, the AI and the tests find it by themselves.
+`kit.js` has the materials, the shapes and the light that all of them share.
+
 All other videos in the style "night" stand in a studio (`studio.glsl`), one picture that is drawn once for each colour and size and then kept. It does not move, because then Manim would have to draw everything in front of it again
 for every picture, which took twice as long.
 

@@ -1,0 +1,127 @@
+{
+ "shader": "model",
+ "model": "lock",
+ "for": "locks and keys, how a key opens a door, security",
+ "words": "locks?|keys?|padlocks?|keyholes?|lock ?pick\\w*",
+ "faint": "doors?|open|safe",
+ "not": "piano keys?|keyboard|key (?:idea|point|word|fact|to success)s?|grid ?lock|key signature",
+ "host": "woman",
+ "base": {
+  "yaw": 0.22,
+  "pitch": 0.16,
+  "dist": 5.6,
+  "lens": 2.0,
+  "tx": 0.5,
+  "ty": 0.45,
+  "tz": 0,
+  "key": 0,
+  "turned": 0,
+  "wrong": 0,
+  "edge": 0
+ },
+ "things": [
+  "pins",
+  "springs",
+  "key",
+  "core",
+  "the line"
+ ],
+ "looks": {
+  "lock without a key": {
+   "shows": "a lock cut open, springs press five pins down",
+   "set": {}
+  },
+  "key goes in": {
+   "shows": "the key slides into the lock and lifts the pins",
+   "set": {
+    "key": 1
+   }
+  },
+  "pins line up": {
+   "shows": "the right key lifts all pins to exactly the same line, and the line turns green",
+   "set": {
+    "key": 1,
+    "edge": 1
+   }
+  },
+  "lock turns": {
+   "shows": "the core of the lock turns with the key",
+   "set": {
+    "key": 1,
+    "turned": 1
+   }
+  },
+  "wrong key": {
+   "shows": "a wrong key lifts the pins to wrong heights, the line is red and nothing turns",
+   "set": {
+    "key": 1,
+    "wrong": 1,
+    "edge": 1
+   }
+  }
+ },
+ "example": [
+  {
+   "question": "How does a key open a lock?",
+   "answer": {
+    "facts": [
+     "Pins block the core of a lock.",
+     "The right key lifts every pin to the same height, and the core can turn."
+    ],
+    "see": "Pins that a key lifts to one line.",
+    "fits": "yes",
+    "title": "What a key really does",
+    "steps": [
+     {
+      "say": "Inside a lock, springs press small pins down, and they block it.",
+      "look": "lock without a key",
+      "names": [
+       {
+        "thing": "pins",
+        "name": "Pins"
+       },
+       {
+        "thing": "springs",
+        "name": "Springs"
+       }
+      ],
+      "comment": "Nobody gets in!"
+     },
+     {
+      "say": "The key slides in, and its teeth lift the pins.",
+      "look": "key goes in",
+      "names": [
+       {
+        "thing": "key",
+        "name": "Key"
+       }
+      ],
+      "comment": "That tickles!"
+     },
+     {
+      "say": "Only the right key lifts them all to the same line.",
+      "look": "pins line up",
+      "names": [
+       {
+        "thing": "the line",
+        "name": "The line"
+       }
+      ],
+      "comment": "Perfect fit!"
+     },
+     {
+      "say": "Now nothing blocks the core, and it turns.",
+      "look": "lock turns",
+      "names": [
+       {
+        "thing": "core",
+        "name": "Core"
+       }
+      ],
+      "comment": "Come on in!"
+     }
+    ]
+   }
+  }
+ ]
+}

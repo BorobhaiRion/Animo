@@ -20,7 +20,7 @@ The aim is a small AI that runs on any normal PC, and very good videos, both cre
 | D | **Livelier characters:** eyes that wander, overshoot, funny poses, a host who comments | Humour without any AI | People prefer it in pairs |
 | E | **One planned joke:** first what everybody expects, then the twist, then the words | A 4B model did better this way in one small test | 8 Fun ideas, judged blind. Otherwise it goes out again |
 | F | **Faster AI:** try the newer way of guessing words | Costs nothing to try | At least 10 percent faster, same answers |
-| G | **Three.js** (MIT), in the same Edge window that draws the worlds: finished 3D models with real shadows, such as a heart, an engine or a house. One more creator around the [brain](architecture.md). Needs a small download, and models with a free licence | More kinds of things in 3D, without drawing each one with our own code | 10 models look right, and a video takes no longer than with a world of today |
+| G | **Begun, 8 models built.** **Three.js** (MIT), in the same Edge window that draws the worlds: finished 3D models with real shadows, such as a heart, an engine or a house. One more creator around the [brain](architecture.md). 2.2 MB. We build the models ourselves, so there are no other licences | More kinds of things in 3D, without drawing each one with our own code | 10 models look right, and a video takes no longer than with a world of today |
 | H | **Drawing styles:** made by hand and watercolour (Rough.js, p5.brush) | More variety | They look good in all shapes |
 
 A and B come first, because they matter most. The stages below stay valid; steps 10 and 13 are now part of C and D.

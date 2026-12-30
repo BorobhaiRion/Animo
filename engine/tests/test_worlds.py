@@ -22,11 +22,11 @@ def scene(form=FORM) -> str:
 def test_every_look_is_complete(name):
     world = worlds.WORLDS[name]
     shader = (worlds.FOLDER / f"{world['shader']}.glsl")
-    assert len(world["base"]) + len(world.get("sums", {})) <= 64 and (world["shader"] == "grains" or shader.is_file())
+    assert len(world["base"]) + len(world.get("sums", {})) <= 64 and (world["shader"] in ("grains", "model") or shader.is_file())
     for look, what in world["looks"].items():
         assert what["shows"] and set(what.get("set", {})) <= set(world["base"]), look
         assert set(what.get("bodies", {})) <= set(world.get("bodies", [])), look
-    spots = (worlds.FOLDER / "spots.js").read_text("utf-8")
+    spots = (worlds.FOLDER / (f"models/{name}.js" if "model" in world else "spots.js")).read_text("utf-8")
     assert all(re.search(rf"(?<![\w]){re.escape(thing)}(?![\w])", spots) for thing in worldplan.things(name))
     for example in worldplan.EXAMPLES[name]:
         for step in example["answer"]["steps"]:
@@ -96,6 +96,31 @@ def test_a_real_world_is_drawn_and_every_thing_has_a_place(tmp_path):
 
     pictures = [f.to_ndarray(format="rgb24") for f in av.open(made["file"]).decode(video=0)]
     assert len(pictures) == 5 and pictures[0].std() > 8 and abs(pictures[0].astype(int) - pictures[-1]).mean() > 0.3  # there is something, and it moves
+
+
+MODELS = [name for name, world in worlds.WORLDS.items() if "model" in world]
+
+
+def test_the_models_have_everything_they_need():
+    assert len(MODELS) >= 8
+    for name in MODELS:
+        world = worlds.WORLDS[name]
+        assert (worlds.FOLDER / f"models/{world['model']}.js").is_file() and world["example"] and world["host"] and re.compile(world["words"]) and re.compile(world["not"])
+        assert worldplan.closest(world["example"][0]["question"]) == name  # its own example leads to it
+    for file in (worlds.FOLDER / "models").glob("*.js"):
+        assert not re.search(r"https?://(?!www\.w3\.org)|Math\.random|Date\.|performance\.now|requestAnimationFrame", file.read_text("utf-8")), file  # nothing from the internet, and always the same film
+    assert (worlds.FOLDER / "three/LICENSE").read_text("utf-8").startswith("The MIT License")
+
+
+@pytest.mark.parametrize("name", MODELS)
+def test_every_model_is_drawn(tmp_path, name):
+    if not worlds.works():
+        pytest.skip("This PC cannot draw 3D.")
+    looks = list(worlds.WORLDS[name]["looks"])
+    made = worlds.draw(name, [(0.3 * i, look) for i, look in enumerate(looks)], 160, 90, 10, 0.3 * len(looks), tmp_path, Cancel())
+    seen = {thing for picture in made["spots"] for thing in picture}
+    assert seen <= set(worldplan.things(name)) and len(seen) >= 3
+    assert all(0 <= size < 2 for picture in made["spots"] for _, _, size in picture.values())
 
 
 def test_a_world_video_can_be_changed():

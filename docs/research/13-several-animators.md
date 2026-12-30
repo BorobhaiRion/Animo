@@ -91,4 +91,21 @@ Timing and movement can be made funny without any AI. [LottieFiles' motion rules
 - [Manim Trainer](https://github.com/SuienS/manim-trainer): looking up the right Manim commands after an error helped models of 8B and more. Its licence forbids commercial use, so we take no code and no data from it.
 - [MF_Algebra](https://github.com/TheMathematicFanatic/MF_Algebra): beautiful algebra, but the licence does not allow it in an app.
 
+## 3D models with three.js, tried with the small AI
+
+Eight new questions, one for each model. Qwen3.5 4B wrote each video by itself, in 54 to 81 seconds. One person judged, and it was not a blind test.
+
+| Question | Points of 4 | What was seen |
+|---|---|---|
+| How does a petrol engine turn the wheels? | 3 | Right, but a label sat too low. Repaired |
+| Why does my heart beat faster when I run? | 4 | |
+| How does a door lock know the right key? | 4 | |
+| How do trees get water up to their leaves? | 4 | The plant touched the title. Repaired |
+| Why do my pupils change size? | 3 | The last step showed no movement. A look was added, now 4 |
+| Why does a clock need gears? | 2 | Says that the small wheel moves the hands, which is too simple, and a label sat on the wrong wheel. Label repaired |
+| Why does a torch go dark when the battery is empty? | 1 | The lamp shone while the words said that it goes dark. A look was added, now 4 |
+| How does a rocket reach space? | 4 | |
+
+What we learned: the AI chose well from the looks there were. Both weak choices came from a look that was missing. So more looks help more than a larger AI here.
+
 The numbers of other projects are their own. We did not repeat them.

@@ -1,0 +1,149 @@
+{
+ "shader": "model",
+ "model": "rocket",
+ "for": "rockets, launches, spaceships that fly up, fuel tanks, stages, how a rocket flies",
+ "words": "rockets?|spaceships?|space ?crafts?|launch\\w*|lift ?off|thrust|booster\\w*",
+ "faint": "fly|flies|fuel|engine",
+ "not": "in orbit|rocket salad|product launch\\w*",
+ "host": "girl",
+ "base": {
+  "yaw": 0,
+  "pitch": 0.12,
+  "dist": 7.9,
+  "lens": 2.0,
+  "tx": 0,
+  "ty": 0.45,
+  "tz": 0,
+  "thrust": 0,
+  "rising": 0,
+  "space": 0,
+  "open": 0,
+  "fuel": 1,
+  "split": 0,
+  "height": 0
+ },
+ "things": [
+  "rocket",
+  "engine",
+  "fuel tank",
+  "oxygen tank",
+  "capsule",
+  "flame",
+  "lower part",
+  "Earth"
+ ],
+ "looks": {
+  "rocket on the ground": {
+   "shows": "the rocket stands on its launch pad",
+   "set": {}
+  },
+  "look into the tanks": {
+   "shows": "one sees an orange fuel tank and a blue oxygen tank inside",
+   "set": {
+    "open": 1
+   }
+  },
+  "engines start": {
+   "shows": "fire and smoke come out below, the rocket still stands",
+   "set": {
+    "thrust": 1
+   }
+  },
+  "rocket flies up": {
+   "shows": "the rocket rises on its flame",
+   "set": {
+    "thrust": 1,
+    "rising": 1
+   }
+  },
+  "tanks get empty": {
+   "shows": "the rocket flies up and its tanks are almost empty",
+   "set": {
+    "thrust": 1,
+    "rising": 1,
+    "open": 1,
+    "fuel": 0.15
+   }
+  },
+  "lower part falls off": {
+   "shows": "the empty lower part falls off, the upper part flies on",
+   "set": {
+    "rising": 1,
+    "split": 1,
+    "fuel": 0.1,
+    "space": 0.35
+   }
+  },
+  "rocket in space": {
+   "shows": "the rocket floats in space above the Earth, engines off",
+   "set": {
+    "space": 1,
+    "dist": 7.39
+   }
+  }
+ },
+ "example": [
+  {
+   "question": "How does a rocket fly?",
+   "answer": {
+    "facts": [
+     "Burning fuel shoots hot gas down.",
+     "The gas pushes the rocket up, as Newton's third law says."
+    ],
+    "see": "Fire that goes down and a rocket that goes up.",
+    "fits": "yes",
+    "title": "Why rockets fly",
+    "steps": [
+     {
+      "say": "A rocket is mostly tanks, with fuel and with oxygen.",
+      "look": "look into the tanks",
+      "names": [
+       {
+        "thing": "fuel tank",
+        "name": "Fuel"
+       },
+       {
+        "thing": "oxygen tank",
+        "name": "Oxygen"
+       }
+      ],
+      "comment": "One big thermos!"
+     },
+     {
+      "say": "Both burn together, and hot gas shoots out at the bottom.",
+      "look": "engines start",
+      "names": [
+       {
+        "thing": "flame",
+        "name": "Hot gas"
+       }
+      ],
+      "comment": "Hold on!"
+     },
+     {
+      "say": "The gas is pushed down, so it pushes the rocket up.",
+      "look": "rocket flies up",
+      "names": [
+       {
+        "thing": "rocket",
+        "name": "Rocket"
+       }
+      ],
+      "comment": "Up we go!"
+     },
+     {
+      "say": "When the lower tanks are empty, they fall off, and the rest gets lighter.",
+      "look": "lower part falls off",
+      "names": [
+       {
+        "thing": "lower part",
+        "name": "Empty tanks"
+       }
+      ],
+      "comment": "Bye, luggage!"
+     }
+    ]
+   }
+  }
+ ]
+}

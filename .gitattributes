@@ -2,3 +2,5 @@
 *.cmd text eol=crlf
 # Built from apps/desktop/src. Nobody reads or merges these files.
 apps/desktop/dist/** -text -diff linguist-generated
+# Not ours. Never changed, so it can be compared with the original.
+engine/worlds/three/** -text linguist-vendored

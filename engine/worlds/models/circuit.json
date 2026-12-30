@@ -1,0 +1,145 @@
+{
+ "shader": "model",
+ "model": "circuit",
+ "for": "batteries, light bulbs, switches, electric circuits at home, a torch",
+ "words": "batter(?:y|ies)|light ?bulbs?|lamps?|switch(?:es)?|circuits?|torch(?:es)?|flashlights?",
+ "faint": "electric\\w*|current|light|glow\\w*|power|wires?|electrons?",
+ "not": "nintendo|switch(?:es)? (?:to|from|sides)|race circuit|circuit training",
+ "host": "scientist",
+ "base": {
+  "yaw": -0.1,
+  "pitch": 0.42,
+  "dist": 6.55,
+  "lens": 2.0,
+  "tx": 0,
+  "ty": -0.45,
+  "tz": 0,
+  "closed": 0,
+  "electrons": 0,
+  "push": 1
+ },
+ "things": [
+  "battery",
+  "switch",
+  "lamp",
+  "wire",
+  "electrons",
+  "filament"
+ ],
+ "looks": {
+  "switch is open": {
+   "shows": "a battery, a lamp, a wire and an open switch, the lamp is dark",
+   "set": {}
+  },
+  "lamp glows": {
+   "shows": "the switch is closed and the lamp shines",
+   "set": {
+    "closed": 1
+   }
+  },
+  "electrons flow": {
+   "shows": "the switch is closed, yellow electrons run through the wire and the lamp shines",
+   "set": {
+    "closed": 1,
+    "electrons": 1
+   }
+  },
+  "electrons wait": {
+   "shows": "the switch is open, the electrons stand still in the wire",
+   "set": {
+    "electrons": 1
+   }
+  },
+  "close to the lamp": {
+   "shows": "the lamp close up, its thin wire glows",
+   "set": {
+    "closed": 1,
+    "electrons": 1,
+    "dist": 3.7,
+    "tx": 1.2,
+    "ty": 0,
+    "pitch": 0.15
+   }
+  },
+  "weak battery": {
+   "shows": "the lamp is almost dark, the electrons are slow",
+   "set": {
+    "closed": 1,
+    "electrons": 1,
+    "push": 0.22
+   }
+  },
+  "empty battery": {
+   "shows": "the switch is closed but the battery is empty: the lamp is completely dark, the electrons stand still",
+   "set": {
+    "closed": 1,
+    "electrons": 1,
+    "push": 0
+   }
+  }
+ },
+ "example": [
+  {
+   "question": "Why does a lamp light up when I press the switch?",
+   "answer": {
+    "facts": [
+     "A closed circuit lets electrons flow.",
+     "They heat the thin wire in the lamp until it glows."
+    ],
+    "see": "Electrons that begin to flow.",
+    "fits": "yes",
+    "title": "What a switch does",
+    "steps": [
+     {
+      "say": "A battery wants to push electrons through the wire.",
+      "look": "electrons wait",
+      "names": [
+       {
+        "thing": "battery",
+        "name": "Battery"
+       },
+       {
+        "thing": "electrons",
+        "name": "Electrons"
+       }
+      ],
+      "comment": "Let us out!"
+     },
+     {
+      "say": "But an open switch is a gap, so nothing moves.",
+      "look": "switch is open",
+      "names": [
+       {
+        "thing": "switch",
+        "name": "Gap"
+       }
+      ],
+      "comment": "Bridge is out!"
+     },
+     {
+      "say": "Press the switch, and the electrons run in a circle.",
+      "look": "electrons flow",
+      "names": [
+       {
+        "thing": "electrons",
+        "name": "Electrons"
+       }
+      ],
+      "comment": "Go, go, go!"
+     },
+     {
+      "say": "They squeeze through the thin wire in the lamp, and it glows.",
+      "look": "close to the lamp",
+      "names": [
+       {
+        "thing": "filament",
+        "name": "Thin wire"
+       }
+      ],
+      "comment": "Hot stuff!"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -25,7 +25,10 @@ _ABOUT = {  # the words that lead to a world. More of them win, and a word of th
 }
 _NOT = {"sea": r"wave of the hand|sound wave|light wave|radio|microwave|shock ?wave|brain wave|tidal lung|relation\w*ship|friendship|ownership", "land": r"brain|cloud (?:comput|stor)\w*|the cloud|data", "blood": r"computer virus|software", "particles": r"current (?:events|account)|market|gas station|electricity bill",
         "space": r"mars bar|film stars?|rock stars?|star wars|office|backspace|disk space"}
-_HOSTS = {"space": "girl", "blood": "doctor", "sea": "boy", "land": "farmer", "particles": "scientist"}
+_ABOUT |= {name: (w["words"], w["faint"]) for name, w in WORLDS.items() if "words" in w}
+_NOT |= {name: w["not"] for name, w in WORLDS.items() if "not" in w}
+EXAMPLES |= {name: w["example"] for name, w in WORLDS.items() if "example" in w}
+_HOSTS = {name: w.get("host", "girl") for name, w in WORLDS.items()} | {"space": "girl", "blood": "doctor", "sea": "boy", "land": "farmer", "particles": "scientist"}
 
 
 def closest(prompt: str) -> str | None:
@@ -38,13 +41,15 @@ def closest(prompt: str) -> str | None:
             continue
         strong = len(set(re.findall(rf"\b(?:{clear})\b", said)))
         if strong:
-            marks[name] = 3 * strong + len(set(re.findall(rf"\b(?:{faint})\b", said)))
+            marks[name] = 3 * strong + ("model" in WORLDS[name]) + len(set(re.findall(rf"\b(?:{faint})\b", said)))
     return max(marks, key=marks.get) if marks else None
 
 
 @functools.cache
 def things(world: str) -> tuple[str, ...]:
-    """What can get a label. The same names as in ``engine/worlds/spots.js``."""
+    """What can get a label. The same names as in ``engine/worlds/spots.js`` or in the module of a model."""
+    if own := WORLDS[world].get("things"):
+        return tuple(own)
     return {"space": ("Sun", "Earth", "Moon", "Mars", "Jupiter", "Saturn", "Venus", "Mercury", "black hole", "day", "night", "axis"),
             "blood": ("red blood cell", "white blood cell", "virus", "bacteria", "fat", "wound", "clot"), "sea": ("whale", "iceberg", "ice under water", "boat", "coral", "fish", "sea floor", "sea level"),
             "land": ("cloud", "volcano", "lava", "ash", "river", "mountain", "Sun", "rain"), "particles": ("particles", "other particles", "electrons", "lid")}[world]

@@ -11,6 +11,7 @@ import functools
 import http.server
 import json
 import msvcrt
+import re
 import secrets
 import shutil
 import subprocess
@@ -27,8 +28,10 @@ from .process import Cancel
 
 FOLDER = ROOT / "engine/worlds"
 WORLDS = json.loads((FOLDER / "looks.json").read_text("utf-8"))
+WORLDS |= {file.stem: json.loads(file.read_text("utf-8")) for file in sorted((FOLDER / "models").glob("*.json"))}  # things built with three.js
 STUDIO = json.loads((FOLDER / "studio.json").read_text("utf-8"))  # the background of videos without a world
 _PAGES = {"page": ("page.html", "text/html"), "worlds.js": ("worlds.js", "text/javascript"), "spots.js": ("spots.js", "text/javascript")}
+_MODULE = re.compile(r"[a-z]+\.js|three/three\.(?:module|core)\.js")
 _START, _STILL = 25, 20  # seconds until the first picture, and between two pictures
 _STUDIO_VERSION = 4  # a new number draws the studios again
 _LARGEST = 1920  # pixels. Larger videos get it scaled up, because one does not see the difference in a soft picture
@@ -106,6 +109,9 @@ def _server(film: _Film, job: dict, secret: str) -> http.server.ThreadingHTTPSer
                 self._answer(200, json.dumps(job).encode(), "application/json")
             elif what in _PAGES:
                 self._answer(200, (FOLDER / _PAGES[what][0]).read_bytes(), _PAGES[what][1])
+            elif what and _MODULE.fullmatch(what):
+                file = FOLDER / (what if what.startswith("three/") else f"models/{what}")
+                self._answer(200, file.read_bytes(), "text/javascript") if file.is_file() else self._answer(404)
             elif what and what.endswith(".glsl") and "/" not in what and "\\" not in what and (FOLDER / what).is_file():
                 self._answer(200, (FOLDER / what).read_bytes())
             else:

@@ -1,0 +1,148 @@
+{
+ "shader": "model",
+ "model": "engine",
+ "for": "petrol and diesel engines, cars, pistons, what burns in a motor",
+ "words": "engines?|motors?|pistons?|cylinders?|crankshafts?|petrol|gasoline|diesel|combustion|spark plugs?",
+ "faint": "cars?|drive|fuel|bang",
+ "not": "search engines?|electric motors?|game engines?",
+ "host": "worker",
+ "base": {
+  "yaw": 0.18,
+  "pitch": 0.12,
+  "dist": 6.89,
+  "lens": 2.0,
+  "tx": 0,
+  "ty": 0.35,
+  "tz": 0,
+  "to": 0,
+  "speed": 0
+ },
+ "things": [
+  "piston",
+  "cylinder",
+  "spark plug",
+  "crankshaft",
+  "air and fuel",
+  "smoke",
+  "fire",
+  "valves"
+ ],
+ "looks": {
+  "engine runs": {
+   "shows": "the whole engine runs, the piston goes up and down and turns the crankshaft",
+   "set": {
+    "speed": 1
+   }
+  },
+  "engine runs fast": {
+   "shows": "the engine runs very fast",
+   "set": {
+    "speed": 2.4
+   }
+  },
+  "air and fuel come in": {
+   "shows": "the piston goes down and sucks in blue air and fuel through the open valve",
+   "set": {
+    "to": 1
+   }
+  },
+  "the piston squeezes": {
+   "shows": "the piston goes up and presses the gas together",
+   "set": {
+    "to": 2
+   }
+  },
+  "spark and bang": {
+   "shows": "the spark lights the gas, it burns and pushes the piston down",
+   "set": {
+    "to": 3
+   }
+  },
+  "smoke goes out": {
+   "shows": "the piston goes up and pushes the smoke out through the other valve",
+   "set": {
+    "to": 4
+   }
+  }
+ },
+ "example": [
+  {
+   "question": "How does a car engine work?",
+   "answer": {
+    "facts": [
+     "An engine sucks in air and fuel, squeezes it, burns it and pushes the smoke out.",
+     "The burning gas pushes the piston down.",
+     "The crankshaft turns this into rotation."
+    ],
+    "see": "The piston moves with each step.",
+    "fits": "yes",
+    "title": "Four steps, one engine",
+    "steps": [
+     {
+      "say": "First the piston moves down and sucks in air and fuel.",
+      "look": "air and fuel come in",
+      "names": [
+       {
+        "thing": "air and fuel",
+        "name": "Air and fuel"
+       },
+       {
+        "thing": "piston",
+        "name": "Piston"
+       }
+      ],
+      "comment": "Deep breath!"
+     },
+     {
+      "say": "Then it moves up and squeezes the mixture.",
+      "look": "the piston squeezes",
+      "names": [
+       {
+        "thing": "piston",
+        "name": "Piston"
+       }
+      ],
+      "comment": "Tight in here!"
+     },
+     {
+      "say": "A spark lights it, and the hot gas pushes the piston down.",
+      "look": "spark and bang",
+      "names": [
+       {
+        "thing": "spark plug",
+        "name": "Spark plug"
+       },
+       {
+        "thing": "fire",
+        "name": "Explosion"
+       }
+      ],
+      "comment": "Boom!"
+     },
+     {
+      "say": "The piston pushes the smoke out, and everything begins again.",
+      "look": "smoke goes out",
+      "names": [
+       {
+        "thing": "smoke",
+        "name": "Smoke"
+       }
+      ],
+      "comment": "Phew!"
+     },
+     {
+      "say": "Many times a second, this turns the crankshaft and the wheels.",
+      "look": "engine runs fast",
+      "names": [
+       {
+        "thing": "crankshaft",
+        "name": "Crankshaft"
+       }
+      ],
+      "comment": "Vroom!"
+     }
+    ]
+   }
+  }
+ ]
+}

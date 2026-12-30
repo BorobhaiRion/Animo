@@ -22,7 +22,7 @@ in vec2 q;void main(){gl_Position=vec4(q,0,1);}`;
   try {
     const job = JSON.parse(await get('job')), { world, moments, width: W, height: H, fps, frames } = job;
     canvas.width = W; canvas.height = H;
-    const g = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    const g = canvas.getContext('webgl2', { alpha: false, antialias: world.shader === 'model', preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     if (!g) throw new Error('This PC cannot draw 3D.');
     const about = g.getExtension('WEBGL_debug_renderer_info');
     await send('log', about ? g.getParameter(about.UNMASKED_RENDERER_WEBGL) : '');
@@ -55,7 +55,7 @@ in vec2 q;void main(){gl_Position=vec4(q,0,1);}`;
       values.yaw += .05 * Math.sin(t * .17); values.dist *= drift;
       return [values, b];
     };
-    const draw = world.shader === 'grains' ? await grains(g, W, H) : await shader(g, W, H, world, names, sums);
+    const draw = world.shader === 'grains' ? await grains(g, W, H) : world.shader === 'model' ? await model(g, W, H, world.model) : await shader(g, W, H, world, names, sums);
     let last = Promise.resolve();
     const spots = [], bytes = new Uint8Array(W * H * 4);
     for (let i = 0; i < frames; i++) {
@@ -146,5 +146,25 @@ precision highp float;uniform vec4 k;out vec4 o;void main(){o=k;}`);
       const plate = [v(-1, 1, -1), v(1, 1, -1), v(-1, 1, 1), v(1, 1, 1)].flat(); g.bufferSubData(g.ARRAY_BUFFER, 0, new Float32Array(plate)); g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); g.uniform4f(g.getUniformLocation(line, 'k'), .6, .75, .9, .22 * p.box); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); g.disable(g.BLEND);
     }
     return first;
+  };
+}
+
+// Things with real light and shadows, built with three.js. Each one is a module in models/.
+async function model(g, W, H, name) {
+  const { THREE, studio } = await import('./kit.js'), { build, hue } = await import(`./${name}.js`);
+  const renderer = new THREE.WebGLRenderer({ canvas, context: g, antialias: true }), scene = new THREE.Scene(), s = Math.min(W / 1.55, H);
+  renderer.setSize(W, H, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.autoClear = false;
+  const stage = studio(renderer, scene, hue), thing = build(scene, stage), camera = new THREE.PerspectiveCamera(50, W / H, .1, 60), place = new THREE.Vector3();
+  // Darker edges above and below, so white words can always be read.
+  const paper = document.createElement('canvas'); paper.width = 4; paper.height = 256; const x = paper.getContext('2d'), fade = x.createLinearGradient(0, 0, 0, 256);
+  [[0, .5], [.2, 0], [.73, 0], [.94, .62], [1, .62]].forEach(([a, b]) => fade.addColorStop(a, `rgba(4,6,14,${b})`)); x.fillStyle = fade; x.fillRect(0, 0, 4, 256);
+  const front = new THREE.Scene(), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); front.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(paper), transparent: true, depthTest: false, toneMapped: false })));
+  let last = null;
+  return (t, p) => {
+    thing.update(last === null ? 0 : t - last, t, p); last = t;
+    const c = Math.cos(p.pitch); camera.position.set(p.tx + p.dist * Math.sin(p.yaw) * c, p.ty + p.dist * Math.sin(p.pitch), p.tz + p.dist * Math.cos(p.yaw) * c); camera.lookAt(p.tx, p.ty, p.tz);
+    camera.fov = 2 * Math.atan(H / s / p.lens) * 180 / Math.PI; camera.setViewOffset(W, H, 0, .015 * s, W, H); camera.updateProjectionMatrix();
+    renderer.clear(); renderer.render(scene, camera); renderer.render(front, flat);
+    return Object.fromEntries(Object.entries(thing.spots(p)).map(([k, [o, size]]) => { o.isObject3D ? o.getWorldPosition(place) : place.copy(o); return [k, [place.x, place.y, place.z, size]]; }));
   };
 }

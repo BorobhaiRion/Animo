@@ -1,0 +1,138 @@
+{
+ "shader": "model",
+ "model": "gears",
+ "for": "gear wheels, bicycles with gears, clocks, machines that turn, force and speed",
+ "words": "gears?|gear ?wheels?|cogs?|cogwheels?|gearbox\\w*|clockwork|transmission",
+ "faint": "bicycles?|bikes?|clocks?|machines?|turn\\w*|force|speed",
+ "not": "camping gear|gear up|sports gear",
+ "host": "worker",
+ "base": {
+  "yaw": 0,
+  "pitch": 0.12,
+  "dist": 6.38,
+  "lens": 2.0,
+  "tx": 0.2,
+  "ty": 0.1,
+  "tz": 0,
+  "speed": 0.7,
+  "third": 0,
+  "handle": 0,
+  "load": 0,
+  "marks": 1
+ },
+ "things": [
+  "large gear",
+  "small gear",
+  "third gear",
+  "teeth",
+  "handle",
+  "load"
+ ],
+ "looks": {
+  "two gears": {
+   "shows": "a large and a small gear wheel turn each other, the small one faster",
+   "set": {}
+  },
+  "gears stand still": {
+   "shows": "the gears stand still, their teeth fit into each other",
+   "set": {
+    "speed": 0,
+    "dist": 5.9,
+    "ty": 0.2
+   }
+  },
+  "three gears": {
+   "shows": "a third gear turns too, in the same direction as the first",
+   "set": {
+    "third": 1,
+    "tx": 0.6,
+    "ty": 0.5,
+    "dist": 7.06
+   }
+  },
+  "turn with a handle": {
+   "shows": "somebody turns the large gear with a handle",
+   "set": {
+    "handle": 1
+   }
+  },
+  "fast gears": {
+   "shows": "everything turns fast",
+   "set": {
+    "speed": 1.8
+   }
+  },
+  "gears lift a load": {
+   "shows": "the gears lift a wooden box on a rope",
+   "set": {
+    "handle": 1,
+    "load": 1,
+    "speed": 0.5
+   }
+  }
+ },
+ "example": [
+  {
+   "question": "Why does a bike have gears?",
+   "answer": {
+    "facts": [
+     "Gears trade force for speed.",
+     "If a large gear drives a small one, the small one turns faster but with less force."
+    ],
+    "see": "A large wheel that turns a small one faster.",
+    "fits": "yes",
+    "title": "What gears are good for",
+    "steps": [
+     {
+      "say": "Gear wheels have teeth that grip each other.",
+      "look": "gears stand still",
+      "names": [
+       {
+        "thing": "teeth",
+        "name": "Teeth"
+       }
+      ],
+      "comment": "Nice bite!"
+     },
+     {
+      "say": "When the large one turns once, the small one turns twice.",
+      "look": "two gears",
+      "names": [
+       {
+        "thing": "large gear",
+        "name": "Large"
+       },
+       {
+        "thing": "small gear",
+        "name": "Small"
+       }
+      ],
+      "comment": "Dizzy yet?"
+     },
+     {
+      "say": "So the small wheel is faster, but it pushes with less force.",
+      "look": "fast gears",
+      "names": [
+       {
+        "thing": "small gear",
+        "name": "Fast but weak"
+       }
+      ],
+      "comment": "Wheee!"
+     },
+     {
+      "say": "The other way round it is slow, but strong enough for a hill.",
+      "look": "gears lift a load",
+      "names": [
+       {
+        "thing": "load",
+        "name": "Heavy load"
+       }
+      ],
+      "comment": "Heave-ho!"
+     }
+    ]
+   }
+  }
+ ]
+}

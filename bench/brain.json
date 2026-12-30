@@ -1,11 +1,11 @@
-{"about": "Which module should make the video? space, blood, sea, land and particles are 3D worlds, way is a ready-made explanation, stage is everything else. The answers were written before the test. 'practice' was used to improve the brain, 'exam' only to measure it.",
+{"about": "Which module should make the video? space, blood, sea, land and particles are 3D worlds, way is a ready-made explanation, stage is everything else. The answers were written before the test. 'practice' was used to improve the brain, 'exam' only to measure it: 24 of 32 on 30 December 2026. After that, its missing words were added, so it is practice now too. Three answers were changed when the 3D models came.",
 "practice": {
 "Why does the Moon look bigger near the horizon?": "space", "How do rockets stay in orbit?": "space", "What is a leap year?": "space", "Why is Mars red?": "space",
 "How does a paper cut heal?": "blood", "Why do we need oxygen?": "blood", "How do white blood cells find germs?": "blood", "Why is smoking bad for your arteries?": "blood",
 "Why do ships float although they are made of steel?": "sea", "How are waves made?": "sea", "Why do coral reefs die?": "sea", "What lives at the bottom of the ocean?": "sea",
-"Where does the wind come from?": "land", "Why do leaves fall in autumn?": "way", "How are mountains formed?": "land", "Why is the sky blue?": "land",
-"Why does sugar dissolve faster in hot tea?": "particles", "What is the difference between a solid and a gas?": "particles", "Why does metal feel colder than wood?": "particles", "How does a battery make electricity?": "particles",
-"How does a key open a lock?": "way", "Why do onions make you cry?": "way", "How does a bicycle stay upright?": "way", "How does soap clean hands?": "way",
+"Where does the wind come from?": "land", "Why do leaves fall in autumn?": "plant", "How are mountains formed?": "land", "Why is the sky blue?": "land",
+"Why does sugar dissolve faster in hot tea?": "particles", "What is the difference between a solid and a gas?": "particles", "Why does metal feel colder than wood?": "particles", "How does a battery make electricity?": "circuit",
+"How does a key open a lock?": "lock", "Why do onions make you cry?": "way", "How does a bicycle stay upright?": "way", "How does soap clean hands?": "way",
 "Show 3/4 as a pie": "stage", "Explain the Pythagorean theorem": "stage", "Compare the height of the Eiffel Tower and a giraffe": "stage", "A timeline of the Roman Empire": "stage",
 "How many bones does a baby have?": "stage", "How do I start a podcast?": "way", "What is cloud storage?": "stage", "How does a friendship end?": "way"},
 "exam": {

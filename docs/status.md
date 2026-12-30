@@ -17,6 +17,7 @@ Last updated on 30 December 2026. The [build plan](plan.md) lists all stages.
 - **Free:** the AI writes the whole scene as code. On 10 ideas made both ways, Free got 2.0 of 4 points on average and Thorough 2.2, and each was good where the other failed. One person judged, and could see
   which was which. Free takes about 2 minutes on the test laptop. Thorough stays the normal way.
 - **3D worlds:** five of them with 76 ready-made looks. On 12 new questions for which they are made, 8 videos were good with them and 2 without, and they took 93 seconds instead of 126. One person judged, and could see which was which. See [architecture](architecture.md) and the [study](research/13-several-animators.md).
+- **3D models:** engine, heart, lock, plant, eye, gears, circuit and rocket, with 51 looks, built with three.js. The small AI made 8 videos about them by itself. All 8 had the right model, 6 were good at once, and 7 were good after four repairs to the models. They took 54 to 88 seconds. One person judged, and it was not a blind test.
 - **A brain** ranks the modules that can make a video, tries the best one first, and writes down why. It began with the right one for 24 of 32 new questions.
 - **A studio** with light and depth stands behind every other video in the usual style, in five colours. It is drawn once and kept.
 - **Moving characters:** 25 people, 20 animals and 11 birds that walk, run, fly and make 25 gestures, in Thorough, Fun and Free. They make a video livelier; whether more videos are good with them is not measured yet.

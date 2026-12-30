@@ -12,6 +12,7 @@ const wave0 = (x, t, p) => p.tide + p.wave * .3 * Math.sin(x * .5 + t * 1.1);
 const sunAt = p => { const c = Math.cos(p.pitch), eye = [p.tx + p.dist * Math.sin(p.yaw) * c, Math.max(p.ty + p.dist * Math.sin(p.pitch), 0), p.tz + p.dist * Math.cos(p.yaw) * c], s = [-.46, Math.sin(p.sun), -.75 * Math.cos(p.sun) - .02], l = Math.hypot(...s); return [...eye.map((v, i) => v + 30 * s[i] / l), 1.3]; };
 const SPOTS = {
   studio: () => ({}),
+  model: (t, p, b, places) => places,
   space: (t, p, b) => { const s = Object.fromEntries(['Sun', 'Earth', 'Moon', 'Mars', 'Jupiter', 'Saturn', 'Venus', 'Mercury', 'black hole'].map((n, i) => [n, b[i]])); s['black hole'] = [...b[8].slice(0, 3), b[8][3] * 2.6];
     if (p.night > .5 && s.Earth[3]) { const e = s.Earth, S = s.Sun[3] > .02 ? [s.Sun[0] - e[0], s.Sun[1] - e[1], s.Sun[2] - e[2]] : [p.lx, p.ly, p.lz], l = Math.hypot(...S); s.day = [e[0] + S[0] / l * e[3] * .72, e[1] + S[1] / l * e[3] * .72 + .2 * e[3], e[2] + S[2] / l * e[3] * .72, .16 * e[3]]; s.night = [e[0] - S[0] / l * e[3] * .72, e[1] - S[1] / l * e[3] * .72 + .2 * e[3], e[2] - S[2] / l * e[3] * .72, .16 * e[3]]; }
     if (p.axis > .3) s.axis = [s.Earth[0] + Math.sin(p.tilt) * s.Earth[3] * 1.4, Math.cos(p.tilt) * s.Earth[3] * 1.4 + s.Earth[1], s.Earth[2], .06]; return s; },

@@ -10,6 +10,7 @@ Exact versions and checksums are in `engine/engine.lock.json`, `models/registry.
 | [Typst](https://github.com/typst/typst) and [MiTeX](https://github.com/mitex-rs/mitex) | Formulas | Apache-2.0 |
 | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and [Whisper Small](https://huggingface.co/ggerganov/whisper.cpp) by OpenAI | Voice input, an optional download | MIT |
 | [pypdf](https://github.com/py-pdf/pypdf) | Reading the text of PDF files | BSD-3-Clause |
+| [three.js](https://github.com/mrdoob/three.js) r188, unchanged, in `engine/worlds/three` | Draws the 3D models, with light and shadows. The models themselves are ours | MIT |
 | [Fluent Emoji](https://github.com/microsoft/fluentui-emoji), packed by [Iconify](https://github.com/iconify/icon-sets) | Colour drawings. Copyright Microsoft Corporation | MIT |
 | [Health Icons](https://github.com/resolvetosavelives/healthicons), packed by Iconify | 33 drawings of organs and medical things, with colours added by us | CC0-1.0 |
 | [Flat Color Icons](https://github.com/icons8/flat-color-icons), packed by Iconify | 16 drawings of technical things. Copyright Icons8 | MIT |
