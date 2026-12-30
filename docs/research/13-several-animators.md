@@ -1,0 +1,63 @@
+# Several animators in one video
+
+30 December 2026. The goal: **a small AI that runs on any normal PC, and very good videos, both creative and educational.**
+
+So the quality has to come from the program. The AI chooses and describes, and strong drawing programs do the rest. Manim is one of them, and it does not have to be the only one.
+
+## The test: a 3D world and our characters in one video
+
+Every Windows 10 and 11 PC has Microsoft Edge, and the app already uses it for its window. Edge can draw 3D with the graphics chip. We let it draw the Earth, the Sun and the Moon
+picture by picture, each at an exact time, and gave the pictures to Manim as a background. Manim put a girl, her gestures, a speech bubble and the captions on top.
+
+| Measured on the test laptop (Intel Iris Xe, no graphics card) | Result |
+|---|---|
+| Extra download | None |
+| Start of Edge | 1.6 to 2.1 seconds |
+| 854 x 480 | 240 pictures in 2.7 seconds, 89 a second |
+| 1280 x 720 | 60 pictures in 1.2 seconds, 50 a second |
+| The Manim part of a video of 11 seconds | 7.5 seconds |
+
+What this does not show: a person wrote this scene, not the AI. A PC without a working graphics chip will be slower, and we have not measured how much.
+
+## Animators
+
+| Project | Licence | What it would add | Verdict |
+|---|---|---|---|
+| WebGL in Edge, with our own code | Ours | 3D worlds, light, water, fire, thousands of particles | **Build first** |
+| [Rough.js](https://github.com/rough-stuff/rough) | MIT, under 9 kB | Drawings that look made by hand | Good, tiny |
+| [p5.brush](https://github.com/acamposuribe/p5.brush) | MIT | Watercolour, pencil and hatching | Good, as a style |
+| [Three.js](https://github.com/mrdoob/three.js) | MIT | 3D models, shadows, a camera that flies around things | Good, when we need finished 3D models |
+| [pymunk](https://github.com/viblo/pymunk) | MIT, 0.4 MB | Things that really fall, pile up, bounce and swing | **Yes.** It runs inside our Python |
+| [anime.js](https://github.com/juliangarnier/anime), [PixiJS](https://github.com/pixijs/pixijs), [Motion Canvas](https://github.com/motion-canvas/motion-canvas) | MIT | Movement and 2D effects | Not needed. We have both |
+| [lottie-web](https://github.com/airbnb/lottie-web) | MIT | Plays ready-made animations | Later. The usual free animations have their own licence, which may not fit ours |
+| [ranim](https://github.com/AzurIce/ranim) | MIT | A fast animator like Manim | No. Its makers call it unfinished |
+| [GSAP](https://gsap.com/community/standard-license/) | Its own | Movement | No. Its rules do not seem to fit the GPL |
+| [HyperFrames](https://github.com/heygen-com/hyperframes) | Apache-2.0 | Makes videos from web pages | We use its idea: every picture is asked for at an exact time. The program itself needs Node.js |
+| Blender | Not checked, its pages could not be read | Film quality 3D | No. Too heavy for a normal PC |
+
+## Humour
+
+| Source | Finding | For us |
+|---|---|---|
+| [JokeSearch](https://github.com/rdksupe/JokeSearch) | A 4B model that first writes observations and a plan for the joke got 7.46 instead of 6.60 of 10. Only 12 jokes each, and an AI was the judge. No licence, so only the idea can be used | Try it: plan one joke, then write one joke |
+| [Humor Mechanics](https://arxiv.org/html/2405.07280v1) | Associations first: 2.72 instead of 2.56 of 5, judged by people. The authors call this weak evidence | The same direction |
+| [HumorGen](https://arxiv.org/abs/2604.09629) | A 70B AI agreed with people about which joke is funnier in only 58 percent of pairs | Fits our own test: letting a small AI choose the best of three jokes made them worse |
+
+Timing and movement can be made funny without any AI. [LottieFiles' motion rules](https://github.com/lottiefiles/motion-design-skill) (MIT) have tables for this: how long, how much overshoot, how far apart.
+[Sprout](https://github.com/HamdiBarkous/Sprout) (MIT) has 14 moods for Manim, and [Open Doodles](https://www.opendoodles.com) shows funny poses.
+
+## Speed of the AI
+
+- **A small helper model that guesses ahead: no.** For Qwen3.5 it made the AI [about half as fast](https://github.com/ggml-org/llama.cpp/issues/32776) on graphics cards.
+- **Guessing from words that were there before:** we use the simplest way. Our engine has a newer one, `ngram-mod`. A test costs nothing.
+- **Letting the form write its own fixed words:** a [new paper](https://arxiv.org/abs/2611.28349) reports 2.2 times the speed on a large graphics card. Our engine cannot do it yet.
+- **Nemotron Dory 2.0 4B** still [does not run](https://github.com/ggml-org/llama.cpp/pull/32766) in our engine.
+- The surest way: the AI writes less. Choosing a world and three settings takes far fewer words than describing a scene.
+
+## Manim projects
+
+- [Manim Extend Rainbow](https://github.com/rainbowyuyu/manim_extend_rainbow) (Apache-2.0) has code that appears line by line, and chapters. Useful for programming topics.
+- [Manim Trainer](https://github.com/SuienS/manim-trainer): looking up the right Manim commands after an error helped models of 8B and more. Its licence forbids commercial use, so we take no code and no data from it.
+- [MF_Algebra](https://github.com/TheMathematicFanatic/MF_Algebra): beautiful algebra, but the licence does not allow it in an app.
+
+The numbers of other projects are their own. We did not repeat them.

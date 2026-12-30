@@ -16,6 +16,8 @@ Where they disagree with the plan, the plan wins.
 | [09](09-tables-and-figures.md) | How to show tables and figures, and Markdown files as input |
 | [10](10-ways-to-explain-and-learning.md) | Ways to explain that a strong model thought up ahead of time, learning from the user, and bigger models on a small PC |
 | [11](11-better-videos-for-free.md) | Libraries, trained models, free training and methods for funnier and clearer videos |
+| [12](12-which-ai-writes-the-best-manim.md) | Four small AI models write plain Manim code, compared without knowing which is which |
+| [13](13-several-animators.md) | Several animators in one video, humour and speed for a small AI |
 
 ## What changed afterwards
 

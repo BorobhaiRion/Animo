@@ -8,6 +8,22 @@ Written on 30 December 2026. Everything here is free: no paid service, no rented
 **Built since this plan was written (30 December 2026):** Free mode, in which the AI writes the whole scene as code, and people, animals and birds that really move. We looked at [Aseprite](https://github.com/aseprite/aseprite)
 for sprites, but its licence does not allow giving it to others, and it is a program for drawing by hand. Our own characters need no download, stay sharp at any size and can take any pose.
 
+## The new order: small AI, strong animators
+
+The aim is a small AI that runs on any normal PC, and very good videos, both creative and educational. So each step moves work from the AI to the program. Why, and what we measured: [study](research/13-several-animators.md).
+
+| # | Step | Why it helps | Passes if |
+|---|---|---|---|
+| A | **A second animator.** Edge draws 3D worlds, Manim puts characters, labels and captions on top. The first six: space, inside the body, under water, weather, tiny particles, a landscape | The largest gain in looks, no download, and no extra work for the AI | A video takes at most 15 seconds longer. Without a graphics chip, the app uses the drawings of today |
+| B | **The AI chooses a world and a few settings,** such as "space, Earth in the middle, the Sun on the left". The program checks that it fits the topic | Fewer words from the AI, so it is faster and makes fewer mistakes | 12 new ideas, judged blind: at least 3 more good ones |
+| C | **Real physics** for falling, piling up, bouncing and swinging, and funny falls (pymunk, 0.4 MB) | Explains, and is funny by itself | Physics questions look right |
+| D | **Livelier characters:** eyes that wander, overshoot, funny poses, a host who comments | Humour without any AI | People prefer it in pairs |
+| E | **One planned joke:** first what everybody expects, then the twist, then the words | A 4B model did better this way in one small test | 8 Fun ideas, judged blind. Otherwise it goes out again |
+| F | **Faster AI:** try the newer way of guessing words | Costs nothing to try | At least 10 percent faster, same answers |
+| G | **Drawing styles:** made by hand and watercolour (Rough.js, p5.brush) | More variety | They look good in all shapes |
+
+A and B come first, because they matter most. The stages below stay valid; steps 10 and 13 are now part of C and D.
+
 ## The goal
 
 | | Now | Goal |
