@@ -100,7 +100,7 @@ class Lessons:
 
     def count(self) -> dict[str, int]:
         lessons = self._all().values()
-        return {"liked": sum(bool(x.get("answer") or x.get("form") or x.get("story")) for x in lessons), "wrong": len(self.wrong())}
+        return {"liked": sum(bool(x.get("answer") or x.get("form") or x.get("story") or x.get("world")) for x in lessons), "wrong": len(self.wrong())}
 
     def wrong(self) -> list[tuple[str, str]]:
         return list(dict.fromkeys((name, drawing) for x in self._all().values() for name, drawing in x.get("wrong", [])))
@@ -125,7 +125,7 @@ def lesson(prompt: str, board: dict | None, good: bool, wrong: list[str]) -> dic
         pairs = [p for p in dict.fromkeys(pairs) if p[1]]
         return {"question": prompt, "wrong": pairs} if pairs else None
     if board.get("form"):
-        kind = "story" if board["form"].get("part") == "story" else "form"  # a cartoon is an example for cartoons only
+        kind = {"story": "story", "world": "world"}.get(board["form"].get("part"), "form")  # a cartoon is an example for cartoons only
         return {"question": prompt, kind: {k: v for k, v in board["form"].items() if k != "part" or kind == "form"}}
     if any((s["chart"] or {}).get("kind") == "show" for s in board["steps"]):  # the planner does not know these
         return None

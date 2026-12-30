@@ -1,0 +1,5 @@
+{"shader": "studio", "for": "everything that has no world of its own", "loop": 8,
+ "base": {"yaw": 0, "pitch": 0, "dist": 5, "lens": 2, "tx": 0, "ty": 0, "tz": 0, "hue": 0, "second": 2},
+ "looks": {
+  "blue": {"shows": "", "set": {"hue": 0, "second": 2}}, "teal": {"shows": "", "set": {"hue": 1, "second": 0}}, "purple": {"shows": "", "set": {"hue": 2, "second": 0}},
+  "warm": {"shows": "", "set": {"hue": 3, "second": 2}}, "green": {"shows": "", "set": {"hue": 4, "second": 1}}}}

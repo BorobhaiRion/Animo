@@ -19,6 +19,37 @@ picture by picture, each at an exact time, and gave the pictures to Manim as a b
 
 What this does not show: a person wrote this scene, not the AI. A PC without a working graphics chip will be slower, and we have not measured how much.
 
+## What came of it
+
+The worlds are built, and the small AI (Qwen3.5 4B) chooses and writes them alone. On 30 December 2026 we made 12 new questions twice on the test laptop, once with worlds and once as before. The questions were
+chosen because their topics could fit a world. For other topics nothing changes, except the background.
+
+| Points from 0 to 4 | With worlds | Without |
+|---|---|---|
+| How does a volcano erupt? | 4 | 2 |
+| What is a black hole? | 2 (made without a world) | 2 |
+| Why do we get a fever? | 3 | 2 |
+| Why does ice float on water? | 3 | 1 |
+| How does electricity flow through a wire? | 3 | 3 |
+| Why are there seasons? | 4 | 1 |
+| How do vaccines work? | 4 | 3 |
+| Why do we have high and low tides? | 2 | 1 |
+| How is snow made? | 4 | 2 |
+| Why does water boil? | 2 | 2 |
+| What happens in a solar eclipse? | 2 (made without a world) | 2 |
+| Why does the sky turn red at sunset? | 3 | 1 |
+| **Average** | **3.0** | **1.8** |
+| **Good ones (3 or 4)** | **8 of 12** | **2 of 12** |
+| **Time for a video** | **93 seconds** | **126 seconds** |
+
+One person judged, and could see which was which, because the looks are so different. Other work ran on the laptop at the same time. So the numbers are rough, but the distance is the largest of all our tests.
+It is also faster, because choosing a look takes fewer words than describing a scene.
+
+The black hole and the eclipse got no world, because the AI chose the same look for every sentence and the program refused that. Now the camera moves instead. Boiling water showed an orange solid, because there was no look for hot water. Now there is one.
+
+**The brain** that chooses between the ways began with the right one for 24 of 32 questions it had never seen ([bench](../../bench/brain.py)). Most mistakes were words it did not know, and one was a real blunder: "a wave of the hand" led to the sea. It needs less than
+a thousandth of a second and no AI.
+
 ## Animators
 
 | Project | Licence | What it would add | Verdict |

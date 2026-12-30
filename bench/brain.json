@@ -1,0 +1,19 @@
+{"about": "Which module should make the video? space, blood, sea, land and particles are 3D worlds, way is a ready-made explanation, stage is everything else. The answers were written before the test. 'practice' was used to improve the brain, 'exam' only to measure it.",
+"practice": {
+"Why does the Moon look bigger near the horizon?": "space", "How do rockets stay in orbit?": "space", "What is a leap year?": "space", "Why is Mars red?": "space",
+"How does a paper cut heal?": "blood", "Why do we need oxygen?": "blood", "How do white blood cells find germs?": "blood", "Why is smoking bad for your arteries?": "blood",
+"Why do ships float although they are made of steel?": "sea", "How are waves made?": "sea", "Why do coral reefs die?": "sea", "What lives at the bottom of the ocean?": "sea",
+"Where does the wind come from?": "land", "Why do leaves fall in autumn?": "way", "How are mountains formed?": "land", "Why is the sky blue?": "land",
+"Why does sugar dissolve faster in hot tea?": "particles", "What is the difference between a solid and a gas?": "particles", "Why does metal feel colder than wood?": "particles", "How does a battery make electricity?": "particles",
+"How does a key open a lock?": "way", "Why do onions make you cry?": "way", "How does a bicycle stay upright?": "way", "How does soap clean hands?": "way",
+"Show 3/4 as a pie": "stage", "Explain the Pythagorean theorem": "stage", "Compare the height of the Eiffel Tower and a giraffe": "stage", "A timeline of the Roman Empire": "stage",
+"How many bones does a baby have?": "stage", "How do I start a podcast?": "way", "What is cloud storage?": "stage", "How does a friendship end?": "way"},
+"exam": {
+"Why does Saturn have rings?": "space", "What would happen if the Sun disappeared?": "space", "How do astronauts sleep in space?": "space", "Why do we only see one side of the Moon?": "space",
+"What does a fever do against germs?": "blood", "How does a heart attack happen?": "blood", "How does an infection spread in the body?": "blood", "Why does a bruise turn blue?": "blood",
+"How do submarines dive?": "sea", "Why is the ocean blue?": "sea", "How does a tsunami start?": "sea", "How do whales sleep?": "sea",
+"What causes an avalanche?": "land", "How does hail form?": "land", "Why do rivers bend?": "land", "What happens inside a tornado?": "land",
+"Why does a hot air balloon rise?": "particles", "How does a fridge get cold?": "way", "Why does an ice cube melt faster in water than in air?": "particles", "Why does popcorn pop?": "particles",
+"Why do cats purr?": "way", "How does a camera take a picture?": "way", "Why do we dream?": "way", "How does a zip work?": "way",
+"Show that 7 times 8 is 56": "stage", "Compare the prices of three phones: 300, 450 and 700 euros": "stage", "Draw the graph of y = x squared": "stage", "Three facts about Ada Lovelace": "stage",
+"How long is the Great Wall of China?": "stage", "Why did the stock market fall in 1929?": "stage", "How does bread rise?": "way", "Why is a wave of the hand friendly?": "way"}}

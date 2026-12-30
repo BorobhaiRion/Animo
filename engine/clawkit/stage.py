@@ -598,7 +598,7 @@ class Stage:
 
     def can_drift(self) -> bool:
         """Tables and formulas are read and not watched, so the camera keeps still."""
-        return bool(self.actors) or any(hasattr(self._board, name) for name in ("claw_go", "claw_trip", "claw_events", "columns", "slices"))
+        return not known.in_world and (bool(self.actors) or any(hasattr(self._board, name) for name in ("claw_go", "claw_trip", "claw_events", "columns", "slices")))
 
     def _closer(self, *things, most: float = 1.6, time: float = 1.3) -> list:
         """The camera comes closer to what happens now. In the same sentence it only moves again if that would be outside the picture."""

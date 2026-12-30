@@ -58,6 +58,7 @@ class ClawScene(Scene):
         super().__init__(*args, **kwargs)
         self.view = self.camera.view = View()
         self.film = Film(self)
+        self.camera.clock = lambda: self.time
 
     def setup(self) -> None:
         self.view.rest()
@@ -152,13 +153,13 @@ class ClawScene(Scene):
 
     def get_moving_mobjects(self, *animations) -> list[Mobject]:
         """If somebody lives in the picture, or the camera moves or is close, everything has to be drawn again for every picture."""
-        if not self.view.whole or cast_in(self.mobjects) or any(a.mobject is self.view for a in self._flatten(animations)):
+        if not self.view.whole or known.world and not known.world["film"].still or cast_in(self.mobjects) or any(a.mobject is self.view for a in self._flatten(animations)):
             return list(self.mobjects)
         return super().get_moving_mobjects(*animations)
 
     def should_update_mobjects(self) -> bool:
         """Characters breathe and blink while nothing else happens."""
-        if cast_in(self.mobjects):
+        if known.world and not known.world["film"].still or cast_in(self.mobjects):
             self.animations[0].is_static_wait = False
             return True
         return super().should_update_mobjects()

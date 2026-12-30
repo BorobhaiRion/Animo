@@ -13,7 +13,7 @@ from manim import (
 )
 from manim.utils.rate_functions import ease_in_back, ease_out_back, ease_out_cubic
 
-from . import theme
+from . import known, theme
 from .cast import cast_in
 from .layout import regions
 
@@ -61,6 +61,7 @@ class FilmCamera(Camera):
     """Draws everything as the view says, except what is ``claw_fixed``."""
 
     view: View | None = None
+    clock = None  # tells how far the scene is
     _behind = None  # the empty background, for the soft edges
 
     def _moves(self, mobject) -> bool:
@@ -85,6 +86,11 @@ class FilmCamera(Camera):
 
     def reset(self):
         super().reset()
+        if known.world and self.clock:  # the world is filmed already. It lies behind everything
+            self.pixel_array[:, :, :3] = known.world["film"].at(self.clock(), self.pixel_width, self.pixel_height)
+            if self.view is not None and not self.view.whole:
+                self._behind = self.pixel_array.copy()
+            return self
         if not config.dry_run:
             self._backdrop()
             if self.view is not None and not self.view.whole:
@@ -208,7 +214,7 @@ class Film:
     def on(self, things, most: float = 1.6, time: float = 1.3, fill: float = 0.72) -> list[Animation]:
         """Come closer, so that these things fill the picture. ``fill`` is how much of its height they may take."""
         things = [t for t in things if t is not None and t.family_members_with_points()]
-        if not things:
+        if not things or known.in_world:  # a 3D world has its own camera
             return []
         area = regions()["main"]
         low = np.min([t.get_corner(DOWN + LEFT)[:2] for t in things], axis=0)
@@ -225,6 +231,8 @@ class Film:
 
     def open_on(self, thing, close: float = 1.5) -> None:
         """Begin close to somebody who is about to appear, without a move."""
+        if known.in_world:
+            return
         area = regions()["main"]
         close = min(close, area.width * 0.8 / max(thing.width, 0.1), area.height * 0.72 / max(thing.height, 0.1))
         if close > 1.1:

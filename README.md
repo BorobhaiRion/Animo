@@ -28,6 +28,7 @@ Type an idea, get a Manim animation. Everything runs on your own PC: no account,
 4. **Pictures come from a box of about 1,300 colour drawings**, and from charts, graphs and formulas. Calculations and
    sizes are worked out by the app itself. If no drawing fits, a second, optional model makes one.
    People, animals and birds are characters that walk, wave, talk and sleep.
+   Questions about space, the blood, the sea, weather or particles get a **3D world**, drawn by the graphics chip.
 5. **A checker looks at every picture** and compares it with its sentence. A step with a mistake is planned again.
    With "Best of two", the app plans two different videos and keeps the better one. That takes about twice as long.
 
@@ -123,6 +124,7 @@ attempts we test are in `engine/tests/test_sandbox.py`.
 
 | Folder | Contents |
 |---|---|
+| `engine/worlds` | 3D worlds, drawn by Microsoft Edge |
 | `engine/clawkit` | Scene kit: layout, charts, graphs, moving characters, stick figures, drawings, styles, formulas without LaTeX |
 | `engine/worker` | Code check, layout inspector, fact check, rendering |
 | `engine/generator` | Local model, repair loop, projects, voice |

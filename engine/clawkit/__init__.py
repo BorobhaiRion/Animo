@@ -18,6 +18,7 @@ from .explain import barrier, forces, mix, race, way, zoom
 from .free import FreeScene, Triangle, crowd, draw, face, ground, grow, hop, paint, shake, stream, waves
 from .numbers import groups, table, trend
 from .story import story
+from .world import world
 from .works import round_trip, two_sides
 from .things import atom, funnel, machine, outcomes, pairs, spin
 

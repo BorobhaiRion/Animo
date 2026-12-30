@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 
 from clawkit_words import COLOURS, all_names, colour_in, drawing_for, find, is_known, meant
 
-from . import cartoon, lessons, mechanism, planner
+from . import cartoon, lessons, mechanism, planner, worldplan
 from .planner import Storyboard, _list, _object, _text
 from .process import Cancel
 
@@ -363,7 +363,7 @@ class Changer:
             return ""
         form = self.board.form
         if form:
-            key = {"story": "beats", "way": "places", "zoom": "moments", "barrier": "moments"}.get(form["part"])
+            key = {"story": "beats", "world": "steps", "way": "places", "zoom": "moments", "barrier": "moments"}.get(form["part"])
             if key is None or len(form[key]) <= 2 or not self._rebuild({**form, key: [x for i, x in enumerate(form[key]) if i != number]}):
                 self.left.append(e)
                 return ""
@@ -401,6 +401,9 @@ def rewrite(model, board: Storyboard, wish: str, prompt: str, shape: str, seed: 
     """What the program cannot do by itself: the AI writes the plan once more, in the same form as before. None if nothing came out of it."""
     if _part(board) == "story":
         start, schema, answer = cartoon.START, cartoon._schema(2, 6), {k: v for k, v in board.form.items() if k != "part"}
+    elif _part(board) == "world":
+        keep = {k: board.form[k] for k in ("part", "world", "host") if k in board.form}
+        start, schema, answer = worldplan.start(keep["world"]), worldplan.schema(keep["world"]), {k: v for k, v in board.form.items() if k not in keep}
     elif board.form:
         start, schema, answer = mechanism.START, mechanism.only(board.form["part"]), board.form
     else:
@@ -413,7 +416,7 @@ def rewrite(model, board: Storyboard, wish: str, prompt: str, shape: str, seed: 
         if _part(board) == "story":
             form.setdefault("idea", "")
             return replace(cartoon.board(form), how=board.how)
-        made = mechanism.build(form)
+        made = mechanism.build({**form, **keep} if _part(board) == "world" else form)
         return made and replace(made, how=board.how)
     except (json.JSONDecodeError, KeyError):
         return None

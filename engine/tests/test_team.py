@@ -818,7 +818,7 @@ def test_a_plan_with_faults_is_made_again_and_the_best_one_wins(monkeypatch):
     for made, name, number in (([best], "best", 1), ([bad, best], "best", 2), ([bad, better, bad], "better", 3), ([None, best], "best", 2), ([None, None, None], None, 3)):
         asked, plans = [], list(made)
         monkeypatch.setattr(team.Team, "_think", lambda self, prompt, shape, seconds, seed, extra, cancel: asked.append(extra) or plans.pop(0))
-        found = team.Team(None, "x").plan("It rains on a field", "16:9", 20, 0, None)
+        found = team.Team(None, "x").plan("A clown juggles", "16:9", 20, 0, None)
         assert (found and found.title) == name and len(asked) == number, (name, asked)
     assert "rusty flux gate" not in asked[0]
 

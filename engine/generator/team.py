@@ -12,7 +12,7 @@ from pathlib import Path
 
 from clawkit_words import colour_in, is_known
 
-from . import cartoon, data, director, lessons, mechanism, modules, planner, reader, reviewer
+from . import brain, cartoon, data, director, lessons, mechanism, modules, planner, reader, reviewer
 from .director import Scene
 from .models import MAIN, ModelError
 from .pipeline import Attempt, Result, add_voice, run_worker
@@ -42,9 +42,11 @@ class Team:
     learned: lessons.Lessons | None = None  # from what the user liked and did not like
     must: tuple[str, ...] = ()  # what has to be in the picture, because the user missed it in the last video
     whom: str = ""  # who the video is for: a key of LEVELS
+    flat: bool = False  # no 3D worlds, because this PC cannot draw them
+    decision: brain.Decision | None = None  # which module made the last plan, and why
     free: bool = False  # no ready-made way to explain, because it cannot show what the user wants
 
-    def _who(self, job: str, start: list[dict]):
+    def model_for(self, job: str, start: list[dict]):
         """The model for a step. If it does not fit into the memory right now, the helper is good enough."""
         chosen = getattr(self, job)
         if chosen and chosen != self.helper:
@@ -55,19 +57,24 @@ class Team:
                 setattr(self, job, "")
         return self.director(start)
 
+    @property
+    def level(self) -> str:
+        """What the AI is told about the people the video is for."""
+        return LEVELS.get(self.whom, "")
+
     def planner(self):
-        return self._who("thinker", planner.START)
+        return self.model_for("thinker", planner.START)
 
     def read(self, prompt: str, answers: list[dict] | None = None, pictures: list[dict] | None = None, cancel: Cancel | None = None) -> reader.Brief | None:
         """The first step: what exactly is wanted, and what is unclear."""
-        return reader.read(self._who("reader", reader.START), prompt, answers, _describe(pictures), cancel)
+        return reader.read(self.model_for("reader", reader.START), prompt, answers, _describe(pictures), cancel)
 
     def _in_modules(self, prompt: str, brief: reader.Brief, shape: str, seconds: int, seed: int, extra: str, cancel: Cancel | None, on_step: Callable[[str], None]) -> Storyboard | None:
         """One model writes the scene in modules, another one builds them."""
-        scene = modules.plan(self._who("thinker", modules.PLAN_START), brief, prompt, shape, seconds, seed, extra, cancel)
+        scene = modules.plan(self.model_for("thinker", modules.PLAN_START), brief, prompt, shape, seconds, seed, extra, cancel)
         if scene is None:
             return None
-        return modules.build(self._who("builder", modules.BUILD_START), scene, seed, cancel, lambda number, all_: on_step(f"Building part {number} of {all_}"))
+        return modules.build(self.model_for("builder", modules.BUILD_START), scene, seed, cancel, lambda number, all_: on_step(f"Building part {number} of {all_}"))
 
     def director(self, start: list[dict] | None = None):
         """The helper has several jobs, so it brings its eyes along and does not have to be loaded twice. Without ``start`` it needs no long instructions."""
@@ -78,7 +85,7 @@ class Team:
 
     def storyteller(self):
         """Tells the story of a free video in words."""
-        return self._who("thinker", modules.PLAN_START)
+        return self.model_for("thinker", modules.PLAN_START)
 
     def coder(self, instructions: list[dict]):
         """Writes the code of a free video. In our test, the main AI did this at least as well as the larger model for drawings, and in less time."""
@@ -100,45 +107,42 @@ class Team:
         """The fun way: a script with characters and jokes."""
         photos = tuple(p["name"].lower() for p in pictures or [])
         liked = self.learned.example(prompt, form=False, story=True) if self.learned else []
-        return cartoon.plan(self._who("thinker", cartoon.START), prompt, seconds, seed, cancel, _describe(pictures) + extra + LEVELS.get(self.whom, ""), photos, liked)
+        return cartoon.plan(self.model_for("thinker", cartoon.START), prompt, seconds, seed, cancel, _describe(pictures) + extra + LEVELS.get(self.whom, ""), photos, liked)
 
-    def _missed(self, board: Storyboard) -> list[str]:
+    def missed(self, board: Storyboard) -> list[str]:
         """What the user asked for, and what is still not in the picture."""
         shown = json.dumps([board.form, *board.steps], ensure_ascii=False).lower()
         return [w for w in self.must if w not in shown]
 
     def plan(self, prompt: str, shape: str, seconds: int, seed: int, pictures: list[dict] | None, cancel: Cancel | None = None, extra: str = "",
-             brief: reader.Brief | None = None, on_step: Callable[[str], None] = lambda text: None, tries: int = 3, points: list[str] | None = None) -> Storyboard | None:
+             brief: reader.Brief | None = None, on_step: Callable[[str], None] = lambda text: None, tries: int = 3, points: list[str] | None = None, avoid: str = "") -> Storyboard | None:
         """A plan. If the program finds a fault in it, the AI hears about it and plans again, and the plan with the fewest faults wins."""
         photos = {p["name"].lower(): p["use"] for p in pictures or []}
-        if tries > 1 and not extra and not photos and not self.free and mechanism.may_fit(prompt):  # a ready-made way to explain is better than loose things
-            try:
-                for number in range(2 if self.must else 1):
-                    wish = f"\nThese have to be in the picture: {', '.join(self.must)}." if self.must else ""
-                    ready = mechanism.plan(self._who("thinker", mechanism.START), prompt, seed + 5 * number, cancel, extra=wish + LEVELS.get(self.whom, ""), liked=self.learned.example(prompt, form=True) if self.learned else [])
-                    if ready and not self._missed(ready):
-                        return ready
-            except (OSError, RuntimeError, http.client.HTTPException):
-                traceback.print_exc()
 
         def look(board: Storyboard) -> list[str]:
-            return director.faults(prompt, director.cast(board, photos), lambda w: w.lower() in photos or is_known(w)) + [f"this point is missing: {p}" for p in data.missing(points or [], board)] + [f"there is no {w} in the picture" for w in self._missed(board)]
+            return director.faults(prompt, director.cast(board, photos), lambda w: w.lower() in photos or is_known(w)) + [f"this point is missing: {p}" for p in data.missing(points or [], board)] + [f"there is no {w} in the picture" for w in self.missed(board)]
 
         def once(seed: int, extra: str) -> Storyboard | None:
             board = self._plan_once(prompt, shape, seconds, seed, pictures, cancel, extra, brief, on_step)
             return board and director.asked_pie(prompt, board)
 
-        best = once(seed, extra)
-        wrong = look(best) if best else ["no plan"]
-        for number in range(1, tries):
-            if not wrong:
-                break
-            on_step("Looking for a better plan")
-            hint = f"\nAn earlier plan had these faults: {'; '.join(wrong[:4])}. Show something else that everybody knows, and keep every detail of the request." if best else ""
-            other = once(seed + 11 * number, extra + hint)
-            if other and len(now := look(other)) < len(wrong):
-                best, wrong = other, now
-        return best and director.labelled(best)
+        def on_stage() -> Storyboard | None:
+            best = once(seed, extra)
+            wrong = look(best) if best else ["no plan"]
+            for number in range(1, tries):
+                if not wrong:
+                    break
+                on_step("Looking for a better plan")
+                hint = f"\nAn earlier plan had these faults: {'; '.join(wrong[:4])}. Show something else that everybody knows, and keep every detail of the request." if best else ""
+                other = once(seed + 11 * number, extra + hint)
+                if other and len(now := look(other)) < len(wrong):
+                    best, wrong = other, now
+            return best and director.labelled(best)
+
+        self.decision = None
+        question = brain.Question(prompt, shape, seconds, seed, pictures, extra, tries > 1, avoid, cancel, on_step, on_stage)
+        board, self.decision = brain.decide(question, self)
+        return board
 
     def _plan_once(self, prompt: str, shape: str, seconds: int, seed: int, pictures: list[dict] | None, cancel: Cancel | None, extra: str, brief: reader.Brief | None, on_step: Callable[[str], None]) -> Storyboard | None:
         """One plan. If it says a result that does not follow from its own calculation, it is made once more with the right one."""
@@ -250,8 +254,9 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
     def second_idea(scene: Scene, result: dict) -> tuple[Scene, dict]:
         """Another plan for the same idea. It has to be clearly better to take the place of the first one."""
         on_step("Planning a second idea")
+        first = team.decision
         try:
-            other = timed("plan", lambda: team.plan(prompt, shape, seconds, seed + 50, pictures, cancel, brief=brief, on_step=on_step))
+            other = timed("plan", lambda: team.plan(prompt, shape, seconds, seed + 50, pictures, cancel, brief=brief, on_step=on_step, avoid=first.chosen if first else ""))
             if other is None:
                 return scene, result
             rival, played = stage(other, scene)
@@ -261,6 +266,7 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
                 on_step("Comparing the two ideas")
                 films = film(scene, "film1"), film(rival, "film2")
                 if not timed("compare", lambda: reviewer.second_is_better(team.director(), prompt, *films, cancel)):
+                    team.decision = first
                     return scene, result
             return rival, played
         except (OSError, RuntimeError, http.client.HTTPException):
@@ -287,7 +293,7 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
             on_plan(board.lines())
     if not result["ok"]:
         raise ValueError(result["error"])
-    verdict = look(result, scene.board) if review and (board.form or {}).get("part") != "story" else None  # a joke is not what a teacher looks for
+    verdict = look(result, scene.board) if review and (board.form or {}).get("part") not in ("story", "world") else None  # a joke is not what a teacher looks for
     if verdict and not verdict["good"] and (other := think_again(verdict)):
         better, again = stage(other, scene)
         if again["ok"] and (second := look(again, better.board)) and reviewer.score(second) > reviewer.score(verdict):  # the first idea wins a draw
@@ -305,13 +311,16 @@ def make_video(team: Team, prompt: str, out: Path, shape: str = "16:9", seconds:
         drawn = timed("render", lambda: run_worker({"action": "render", "code": code, "shape": shape, "quality": quality, "pictures": files, "style": style, "speech": speech, "sounds": sounds,
                                                     "fps": fps, "seed": seed}, out / "render", 600, cancel))
         video = drawn.get("video")
+        if drawn.get("no_world") and not own_board:  # it worked before, but not now. So the video is made without 3D
+            team.flat = True
+            return make_video(team, prompt, out, shape, seconds, quality, fps, seed, style, voice, sounds, pictures, None, review, brief, render, two, cancel, on_step, on_plan)
         if not drawn["ok"]:
             raise ValueError(drawn["error"])
     final = Result("team", team.writer, [best], 0, video, drawn.get("seconds", 0), round(time.monotonic() - started, 1), drawn.get("said", []), drawn.get("duration", 0), note, _as_shown(scene))
     (out / "scene.py").write_text(code, "utf-8")
     (out / "result.json").write_text(json.dumps(final.to_json(), ensure_ascii=False, indent=1), "utf-8")
     (out / "team.json").write_text(json.dumps({"facts": board.facts, "title": board.title, "steps": scene.board.steps, "drawings": [d.wish for d in scene.drawings.values()], "chosen": scene.chosen, "cards": sorted(scene.cards),
-                                               "kept": kept, "verdicts": verdicts, "times": clock}, ensure_ascii=False, indent=1), "utf-8")
+                                               "kept": kept, "brain": asdict(team.decision) if team.decision else None, "verdicts": verdicts, "times": clock}, ensure_ascii=False, indent=1), "utf-8")
     return final
 
 

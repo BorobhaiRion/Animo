@@ -30,7 +30,7 @@ from pathlib import Path
 
 from clawkit_shapes import check_shape
 
-from . import changes, data, director, files, free, lessons, listen, mechanism, models, modules, planner, reader, team, voice
+from . import brain, changes, data, director, files, free, lessons, listen, mechanism, models, modules, planner, reader, team, voice
 from .llm import DATA, ROOT, RUNTIME, LocalModel
 from .pipeline import add_voice, make_video, run_worker, write_plan
 from .process import Cancel, Cancelled, Child
@@ -779,33 +779,21 @@ class Studio:
     def _write_with_model(self, project: dict, version: dict, out: Path, cancel: Cancel) -> None:
         if version["kind"] == "change" and self._change(project, version, out, cancel):
             return
-        if version["mode"] == "free" and version["kind"] in ("new", "retry"):
+        makers = {"free": self._write_freely, "cartoon": self._write_cartoon, "team": self._write_with_team}
+        for way in brain.ways(version["mode"], version["tone"], version["kind"], self._has_helper()):
+            if way not in makers:
+                break
             try:
-                if self._has_helper() and self._write_freely(project, version, out, cancel):
+                if makers[way](project, version, out, cancel):
                     return
             except Cancelled:
                 raise
-            except Exception:  # noqa: BLE001 - the other ways nearly always lead to a video
+            except Exception:  # noqa: BLE001 - whatever went wrong, the next way nearly always leads to a video
                 traceback.print_exc()
-            version["mode"] = "thorough"
-            version["fell_back"] = True
-        if version["tone"] == "fun" and version["kind"] in ("new", "retry") and self._has_helper():
-            try:
-                if self._write_cartoon(project, version, out, cancel):
-                    return
-            except Cancelled:
-                raise
-            except Exception:  # noqa: BLE001 - an explanation is better than nothing
-                traceback.print_exc()
-        if version["mode"] != "fast" and version["kind"] in ("new", "retry"):
-            try:
-                if self._has_helper() and self._write_with_team(project, version, out, cancel):
-                    return
-            except Cancelled:
-                raise
-            except Exception:  # noqa: BLE001 - whatever went wrong in the team, there is still the other way
-                traceback.print_exc()
-            version["mode"] = "fast"  # a simple way that works is better than none
+            if way == "free":
+                version.update(mode="thorough", fell_back=True)
+            elif way == "team":
+                version["mode"] = "fast"  # a simple way that works is better than none
         base = next((v for v in project["versions"] if v["id"] == version["base"]), None) if version["kind"] == "change" else None
         model = self._ready_model()
         cancel.check()

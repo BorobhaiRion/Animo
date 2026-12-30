@@ -1,0 +1,1091 @@
+{
+ "space": {
+  "shader": "space",
+  "for": "planets, the Moon, the Sun, stars, gravity in space, day and night, seasons, eclipses, black holes",
+  "base": {
+   "yaw": 0,
+   "pitch": 0.12,
+   "dist": 6,
+   "lens": 2.2,
+   "tx": 0,
+   "ty": 0,
+   "tz": 0,
+   "lx": -0.75,
+   "ly": 0.35,
+   "lz": 0.75,
+   "orbits": 0,
+   "milky": 0.35,
+   "tilt": 0.41,
+   "axis": 0,
+   "spinning": 0.22,
+   "turn": 0,
+   "moonturn": 0,
+   "night": 0
+  },
+  "sums": {
+   "spin": "spinning"
+  },
+  "bodies": [
+   "Sun",
+   "Earth",
+   "Moon",
+   "Mars",
+   "Jupiter",
+   "Saturn",
+   "Venus",
+   "Mercury",
+   "black hole"
+  ],
+  "looks": {
+   "the Earth": {
+    "shows": "the Earth alone, large, slowly turning",
+    "set": {
+     "dist": 5.2
+    },
+    "bodies": {
+     "Earth": [
+      0,
+      0,
+      0,
+      1.35
+     ]
+    }
+   },
+   "day and night": {
+    "shows": "the Sun on the left, the turning Earth with a bright and a dark side and city lights",
+    "set": {
+     "dist": 7,
+     "night": 1,
+     "spinning": 0.5
+    },
+    "bodies": {
+     "Sun": [
+      -3.3,
+      1.05,
+      2.0,
+      0.72
+     ],
+     "Earth": [
+      0.95,
+      -0.05,
+      0,
+      1.2
+     ]
+    }
+   },
+   "tilted axis": {
+    "shows": "the Earth with its tilted axis, and the Sun on the left, for seasons",
+    "set": {
+     "dist": 7,
+     "night": 0,
+     "spinning": 0.5,
+     "axis": 1
+    },
+    "bodies": {
+     "Sun": [
+      -3.3,
+      1.05,
+      2.0,
+      0.72
+     ],
+     "Earth": [
+      0.95,
+      -0.05,
+      0,
+      1.2
+     ]
+    }
+   },
+   "Earth and Moon": {
+    "shows": "the Moon goes around the Earth",
+    "set": {
+     "dist": 7,
+     "pitch": 0.3,
+     "moonturn": 0.55,
+     "orbits": 0.7,
+     "lz": 1.4
+    },
+    "bodies": {
+     "Earth": [
+      0,
+      0,
+      0,
+      1.05
+     ],
+     "Moon": [
+      2.6,
+      0,
+      0,
+      0.3
+     ]
+    }
+   },
+   "Earth goes around the Sun": {
+    "shows": "the Sun in the middle, the Earth travels around it on a line",
+    "set": {
+     "dist": 9.5,
+     "pitch": 0.42,
+     "orbits": 1,
+     "turn": 0.5,
+     "moonturn": 1.5
+    },
+    "bodies": {
+     "Sun": [
+      0,
+      0,
+      0,
+      1.15
+     ],
+     "Earth": [
+      3.7,
+      0,
+      0,
+      0.46
+     ],
+     "Moon": [
+      4.45,
+      0,
+      0,
+      0.13
+     ]
+    }
+   },
+   "solar system": {
+    "shows": "all planets on their ways around the Sun",
+    "set": {
+     "dist": 19,
+     "pitch": 0.42,
+     "orbits": 1,
+     "turn": 0.35
+    },
+    "bodies": {
+     "Sun": [
+      0,
+      0,
+      0,
+      1.7
+     ],
+     "Mercury": [
+      2.7,
+      0,
+      0,
+      0.2
+     ],
+     "Venus": [
+      0,
+      0,
+      3.6,
+      0.34
+     ],
+     "Earth": [
+      -4.7,
+      0,
+      0,
+      0.38
+     ],
+     "Mars": [
+      0,
+      0,
+      -5.8,
+      0.28
+     ],
+     "Jupiter": [
+      6.6,
+      0,
+      4.2,
+      0.9
+     ],
+     "Saturn": [
+      -8.4,
+      0,
+      -4.5,
+      0.72
+     ]
+    }
+   },
+   "the Sun": {
+    "shows": "the Sun close up, glowing gas and dark spots",
+    "set": {
+     "dist": 5.4
+    },
+    "bodies": {
+     "Sun": [
+      0,
+      0,
+      0,
+      1.35
+     ]
+    }
+   },
+   "the Moon": {
+    "shows": "the Moon close up with its craters",
+    "set": {
+     "dist": 4.6
+    },
+    "bodies": {
+     "Moon": [
+      0,
+      0,
+      0,
+      1.25
+     ]
+    }
+   },
+   "half Moon": {
+    "shows": "the Moon with one bright and one dark half, for its phases",
+    "set": {
+     "dist": 4.6,
+     "lx": -1,
+     "ly": 0.05,
+     "lz": 0.05
+    },
+    "bodies": {
+     "Moon": [
+      0,
+      0,
+      0,
+      1.2
+     ]
+    }
+   },
+   "Moon in front of the Sun": {
+    "shows": "Sun, Moon and Earth in one line, the shadow of the Moon falls on the Earth",
+    "set": {
+     "dist": 7.6
+    },
+    "bodies": {
+     "Sun": [
+      -3.3,
+      0.45,
+      2.0,
+      0.75
+     ],
+     "Moon": [
+      -0.47,
+      0.13,
+      0.84,
+      0.25
+     ],
+     "Earth": [
+      1.55,
+      -0.1,
+      0,
+      1.05
+     ]
+    }
+   },
+   "Moon in the shadow of the Earth": {
+    "shows": "Sun, Earth and Moon in one line, the Moon is dark",
+    "set": {
+     "dist": 7.8
+    },
+    "bodies": {
+     "Sun": [
+      -3.3,
+      0.4,
+      2.0,
+      0.75
+     ],
+     "Earth": [
+      -0.1,
+      0,
+      0,
+      0.95
+     ],
+     "Moon": [
+      2.45,
+      -0.3,
+      -1.6,
+      0.34
+     ]
+    }
+   },
+   "Mars": {
+    "shows": "the red planet close up",
+    "set": {
+     "dist": 4.8
+    },
+    "bodies": {
+     "Mars": [
+      0,
+      0,
+      0,
+      1.25
+     ]
+    }
+   },
+   "Jupiter": {
+    "shows": "the giant planet with stripes and its red storm",
+    "set": {
+     "dist": 5.4
+    },
+    "bodies": {
+     "Jupiter": [
+      0,
+      0,
+      0,
+      1.5
+     ]
+    }
+   },
+   "Saturn": {
+    "shows": "the planet with its rings",
+    "set": {
+     "dist": 6.6,
+     "pitch": 0.1
+    },
+    "bodies": {
+     "Saturn": [
+      0,
+      0,
+      0,
+      1.15
+     ]
+    }
+   },
+   "black hole": {
+    "shows": "a black hole with a glowing ring of hot gas, light bends around it",
+    "set": {
+     "dist": 9,
+     "pitch": 0.13,
+     "milky": 0.8
+    },
+    "bodies": {
+     "black hole": [
+      0,
+      0,
+      0,
+      0.5
+     ]
+    }
+   },
+   "black hole from far away": {
+    "shows": "a small black hole among the stars, far away",
+    "set": {
+     "dist": 24,
+     "pitch": 0.2,
+     "milky": 1
+    },
+    "bodies": {
+     "black hole": [
+      0,
+      0,
+      0,
+      0.5
+     ]
+    }
+   },
+   "black hole very close": {
+    "shows": "right above the glowing ring of a black hole, its dark middle fills the picture",
+    "set": {
+     "dist": 6,
+     "pitch": 0.3,
+     "milky": 0.8
+    },
+    "bodies": {
+     "black hole": [
+      0,
+      0,
+      0,
+      0.5
+     ]
+    }
+   },
+   "stars": {
+    "shows": "only stars and the Milky Way",
+    "set": {
+     "milky": 1
+    },
+    "bodies": {}
+   }
+  }
+ },
+ "blood": {
+  "shader": "blood",
+  "for": "blood, oxygen in the body, germs, viruses, bacteria, vaccines, immune system, wounds, fat in blood vessels, medicine",
+  "base": {
+   "yaw": 0,
+   "pitch": 0,
+   "dist": 6.2,
+   "lens": 1.75,
+   "tx": 0,
+   "ty": 0,
+   "tz": 0,
+   "speed": 0.35,
+   "red": 0.5,
+   "clear": 1.25,
+   "fat": 0,
+   "wound": 0,
+   "redone": 0,
+   "redx": -1.35,
+   "redy": -0.1,
+   "white": 0,
+   "whitex": 1.5,
+   "whitey": 0.2,
+   "foes": 0,
+   "foex": -1.1,
+   "foey": 0.1,
+   "bacteria": 0,
+   "clot": 0,
+   "glow": 0.45,
+   "wall": 0
+  },
+  "sums": {
+   "flow": "speed"
+  },
+  "looks": {
+   "blood flows": {
+    "shows": "red blood cells stream through a vessel",
+    "set": {
+     "redone": 1,
+     "redx": 0,
+     "redy": 0,
+     "red": 0.62
+    }
+   },
+   "blood with oxygen": {
+    "shows": "bright red blood cells that carry oxygen",
+    "set": {
+     "redone": 1.1,
+     "redx": 0,
+     "redy": 0,
+     "glow": 1,
+     "red": 0.62
+    }
+   },
+   "blood without oxygen": {
+    "shows": "dark red blood cells, tired",
+    "set": {
+     "redone": 1,
+     "redx": 0,
+     "redy": 0,
+     "glow": 0,
+     "red": 0.5,
+     "speed": 0.2
+    }
+   },
+   "a virus arrives": {
+    "shows": "one green spiky virus among the blood cells",
+    "set": {
+     "foes": 1,
+     "foex": 0,
+     "foey": 0,
+     "red": 0.42
+    }
+   },
+   "viruses multiply": {
+    "shows": "many viruses",
+    "set": {
+     "foes": 9,
+     "foex": 0,
+     "foey": 0,
+     "red": 0.3
+    }
+   },
+   "bacteria multiply": {
+    "shows": "many blue bacteria",
+    "set": {
+     "foes": 9,
+     "foex": 0,
+     "foey": 0,
+     "bacteria": 1,
+     "red": 0.3
+    }
+   },
+   "white cell finds the virus": {
+    "shows": "a large white blood cell next to viruses",
+    "set": {
+     "foes": 6,
+     "white": 1,
+     "red": 0.3
+    }
+   },
+   "white cell finds bacteria": {
+    "shows": "a large white blood cell next to bacteria",
+    "set": {
+     "foes": 6,
+     "white": 1,
+     "bacteria": 1,
+     "red": 0.3
+    }
+   },
+   "white cell wins": {
+    "shows": "the white blood cell has moved over the germs, and they are gone",
+    "set": {
+     "foes": 0,
+     "white": 1.25,
+     "whitex": 0,
+     "whitey": 0,
+     "red": 0.4
+    }
+   },
+   "narrow vessel": {
+    "shows": "yellow fat makes the vessel narrow, blood is slow",
+    "set": {
+     "fat": 1,
+     "speed": 0.14,
+     "red": 0.45,
+     "clear": 1.1,
+     "pitch": 0.1
+    }
+   },
+   "a wound": {
+    "shows": "a hole in the wall of the vessel, blood cells stream",
+    "set": {
+     "wound": 1,
+     "red": 0.55,
+     "tx": 0.5
+    }
+   },
+   "a clot closes the wound": {
+    "shows": "a plug closes the hole in the wall",
+    "set": {
+     "wound": 1,
+     "clot": 1,
+     "red": 0.45,
+     "tx": 0.5
+    }
+   }
+  }
+ },
+ "sea": {
+  "shader": "sea",
+  "for": "the sea, waves, tides, ships and floating, icebergs, fish, whales, coral reefs, the deep sea, water pressure, rising sea level",
+  "base": {
+   "yaw": 0,
+   "pitch": 0.03,
+   "dist": 7,
+   "lens": 1.7,
+   "tx": 0,
+   "ty": -0.2,
+   "tz": 0,
+   "wave": 0.12,
+   "tide": 0,
+   "storm": 0,
+   "dark": 0,
+   "fish": 0,
+   "whale": 0,
+   "whalex": 0.3,
+   "whaley": -1.6,
+   "ice": 0,
+   "bergx": 0.2,
+   "boat": 0,
+   "boatx": 0,
+   "list": 0,
+   "reef": 0,
+   "bleach": 0,
+   "floorat": -4.2,
+   "floorseen": 0,
+   "level": 0,
+   "pole": 0
+  },
+  "looks": {
+   "calm sea": {
+    "shows": "the sea from above with small waves",
+    "set": {
+     "ty": 0.75,
+     "pitch": 0.14,
+     "wave": 0.12
+    }
+   },
+   "high waves": {
+    "shows": "a storm with high dark waves",
+    "set": {
+     "ty": 1.1,
+     "pitch": 0.14,
+     "wave": 0.5,
+     "storm": 1
+    }
+   },
+   "boat": {
+    "shows": "a boat floats on the water, half of the picture is under water",
+    "set": {
+     "boat": 1.05,
+     "ty": -0.1,
+     "fish": 0.5
+    }
+   },
+   "boat sinks": {
+    "shows": "the boat lies deep in the water, tilted",
+    "set": {
+     "boat": 1.05,
+     "ty": -0.5,
+     "list": 0.5,
+     "tide": 0.55,
+     "fish": 0.4
+    }
+   },
+   "boat in high waves": {
+    "shows": "the boat goes up and down on high waves",
+    "set": {
+     "boat": 1.05,
+     "ty": 0.7,
+     "pitch": 0.1,
+     "wave": 0.4,
+     "storm": 0.8
+    }
+   },
+   "iceberg": {
+    "shows": "an iceberg, a small part above the water and a large part below",
+    "set": {
+     "ice": 1.2,
+     "ty": -0.12,
+     "dist": 7.2
+    }
+   },
+   "melting ice": {
+    "shows": "the iceberg has become small, and the water is higher",
+    "set": {
+     "ice": 0.45,
+     "ty": -0.3,
+     "tide": 0.4,
+     "level": 1
+    }
+   },
+   "low tide": {
+    "shows": "low water: much of a striped pole can be seen, a boat lies low",
+    "set": {
+     "ty": 0.75,
+     "pitch": 0.1,
+     "dist": 5.6,
+     "tide": -0.75,
+     "level": 1,
+     "pole": 1,
+     "boat": 0.75,
+     "boatx": -0.75,
+     "wave": 0.07
+    }
+   },
+   "high tide": {
+    "shows": "high water: the striped pole is almost covered, the boat is high",
+    "set": {
+     "ty": 0.75,
+     "pitch": 0.1,
+     "dist": 5.6,
+     "tide": 0.7,
+     "level": 1,
+     "pole": 1,
+     "boat": 0.75,
+     "boatx": -0.75,
+     "wave": 0.07
+    }
+   },
+   "fish": {
+    "shows": "a school of colourful fish under water",
+    "set": {
+     "ty": -2,
+     "fish": 1
+    }
+   },
+   "whale": {
+    "shows": "a large whale swims under water",
+    "set": {
+     "ty": -1.7,
+     "whale": 1.15,
+     "whalex": 0,
+     "fish": 0.2,
+     "dist": 4.6
+    }
+   },
+   "coral reef": {
+    "shows": "a colourful reef on the sea floor with fish",
+    "set": {
+     "ty": -2.3,
+     "reef": 1,
+     "fish": 0.8,
+     "floorat": -3.3,
+     "pitch": 0.16,
+     "dist": 5.2
+    }
+   },
+   "dying reef": {
+    "shows": "the same reef has lost its colours, no fish",
+    "set": {
+     "ty": -2.3,
+     "reef": 1,
+     "bleach": 1,
+     "fish": 0.1,
+     "floorat": -3.3,
+     "pitch": 0.16,
+     "dist": 5.2
+    }
+   },
+   "deep sea": {
+    "shows": "far down where no light comes, small glowing animals",
+    "set": {
+     "ty": -3,
+     "dark": 1,
+     "floorat": -6
+    }
+   }
+  }
+ },
+ "land": {
+  "shader": "land",
+  "for": "weather, rain, snow, thunder, wind, rainbows, sunset, the water cycle, mountains, volcanoes, earthquakes, rivers, deserts",
+  "base": {
+   "yaw": 0,
+   "pitch": 0.05,
+   "dist": 6.4,
+   "lens": 1.75,
+   "tx": 0,
+   "ty": 1.35,
+   "tz": -2.2,
+   "sun": 0.3,
+   "mountains": 0.25,
+   "volcano": 0,
+   "volx": 0,
+   "lava": 0,
+   "smoke": 0,
+   "river": 0,
+   "sand": 0,
+   "trees": 0.6,
+   "snowy": 0,
+   "grey": 0,
+   "cover": 0.35,
+   "cloud": 0,
+   "cloudx": 0,
+   "heavy": 0,
+   "rain": 0,
+   "cloudonly": 1,
+   "snowing": 0,
+   "flash": 0,
+   "wind": 0.1,
+   "bow": 0,
+   "quake": 0
+  },
+  "sums": {
+   "blown": "wind"
+  },
+  "looks": {
+   "sunny day": {
+    "shows": "green hills and a blue sky with the Sun",
+    "set": {}
+   },
+   "one cloud": {
+    "shows": "one large white cloud above the hills",
+    "set": {
+     "cloud": 1
+    }
+   },
+   "dark cloud": {
+    "shows": "the cloud is grey and heavy",
+    "set": {
+     "cloud": 1.15,
+     "heavy": 1,
+     "grey": 0.55,
+     "cover": 0.6
+    }
+   },
+   "rain": {
+    "shows": "rain falls from the dark cloud",
+    "set": {
+     "cloud": 1.15,
+     "heavy": 1,
+     "grey": 0.6,
+     "rain": 1,
+     "cover": 0.6
+    }
+   },
+   "thunderstorm": {
+    "shows": "dark sky, lightning flashes from the cloud, rain",
+    "set": {
+     "cloud": 1.2,
+     "heavy": 1.2,
+     "grey": 1,
+     "rain": 0.7,
+     "flash": 1,
+     "cover": 1,
+     "sun": 0.25
+    }
+   },
+   "snow": {
+    "shows": "snow falls and the hills become white",
+    "set": {
+     "grey": 0.75,
+     "snowing": 1,
+     "snowy": 1,
+     "cover": 0.8,
+     "mountains": 0.5
+    }
+   },
+   "rainbow": {
+    "shows": "a rainbow in the sky after the rain",
+    "set": {
+     "bow": 1,
+     "grey": 0.25,
+     "cover": 0.5,
+     "sun": 0.5
+    }
+   },
+   "strong wind": {
+    "shows": "wind blows, clouds move fast",
+    "set": {
+     "wind": 1,
+     "cover": 0.75
+    }
+   },
+   "sunset": {
+    "shows": "the Sun is low and the sky is orange",
+    "set": {
+     "sun": 0.07,
+     "cover": 0.55
+    }
+   },
+   "night": {
+    "shows": "night with the Moon and stars",
+    "set": {
+     "sun": -0.5,
+     "cover": 0.15
+    }
+   },
+   "mountains": {
+    "shows": "high mountains with snow on top",
+    "set": {
+     "mountains": 1,
+     "trees": 0.8
+    }
+   },
+   "river": {
+    "shows": "a river runs from the mountains",
+    "set": {
+     "mountains": 0.8,
+     "river": 1,
+     "trees": 0.8,
+     "pitch": 0.14,
+     "ty": 0.8
+    }
+   },
+   "desert": {
+    "shows": "dunes of sand under a hot sun",
+    "set": {
+     "sand": 1,
+     "trees": 0,
+     "cover": 0.05,
+     "sun": 0.8,
+     "mountains": 0.35
+    }
+   },
+   "quiet volcano": {
+    "shows": "a volcano that sleeps",
+    "set": {
+     "volcano": 1,
+     "trees": 0.5
+    }
+   },
+   "volcano smokes": {
+    "shows": "smoke rises from the volcano, it glows a little",
+    "set": {
+     "volcano": 1,
+     "smoke": 0.8,
+     "lava": 0.3,
+     "trees": 0.4
+    }
+   },
+   "volcano erupts": {
+    "shows": "lava, sparks and a high column of ash",
+    "set": {
+     "volcano": 1,
+     "smoke": 1,
+     "lava": 1,
+     "grey": 0.4,
+     "sun": 0.2,
+     "trees": 0.2,
+     "quake": 0.25
+    }
+   },
+   "earthquake": {
+    "shows": "the ground shakes",
+    "set": {
+     "quake": 1,
+     "mountains": 0.4,
+     "pitch": 0.16,
+     "dist": 5.2
+    }
+   }
+  }
+ },
+ "particles": {
+  "shader": "grains",
+  "for": "solids, liquids and gases, melting, boiling, freezing, heat and temperature, pressure, smells and mixing, water molecules, electric current in a wire",
+  "base": {
+   "yaw": 0.42,
+   "pitch": 0.2,
+   "dist": 8.2,
+   "lens": 2.05,
+   "tx": 0,
+   "ty": -0.2,
+   "tz": 0,
+   "count": 360,
+   "heat": 0.1,
+   "pace": 0.5,
+   "solid": 1,
+   "liquid": 0,
+   "gas": 0,
+   "size": 1,
+   "second": 0,
+   "apart": 0,
+   "molecule": 0,
+   "current": 0,
+   "electrons": 0,
+   "lid": 1.75,
+   "box": 1
+  },
+  "sums": {
+   "travel": "pace",
+   "drift": "current"
+  },
+  "looks": {
+   "solid": {
+    "shows": "particles in neat rows, they only shake a little",
+    "set": {}
+   },
+   "solid gets hot": {
+    "shows": "the rows shake strongly and turn red",
+    "set": {
+     "heat": 0.8
+    }
+   },
+   "liquid": {
+    "shows": "particles close together that slide past each other",
+    "set": {
+     "solid": 0,
+     "liquid": 1,
+     "heat": 0.35,
+     "pace": 1
+    }
+   },
+   "gas": {
+    "shows": "particles far apart that fly in all directions",
+    "set": {
+     "solid": 0,
+     "gas": 1,
+     "heat": 0.6,
+     "pace": 1.5,
+     "count": 150
+    }
+   },
+   "hot gas": {
+    "shows": "red particles fly very fast",
+    "set": {
+     "solid": 0,
+     "gas": 1,
+     "heat": 1,
+     "pace": 3.2,
+     "count": 150
+    }
+   },
+   "cold gas": {
+    "shows": "blue particles fly slowly",
+    "set": {
+     "solid": 0,
+     "gas": 1,
+     "heat": 0,
+     "pace": 0.45,
+     "count": 150
+    }
+   },
+   "gas pressed together": {
+    "shows": "the lid comes down, the same gas has little room",
+    "set": {
+     "solid": 0,
+     "gas": 1,
+     "heat": 0.5,
+     "pace": 1.8,
+     "count": 150,
+     "lid": -0.35
+    }
+   },
+   "two kinds apart": {
+    "shows": "a wall in the middle, blue particles left and yellow ones right",
+    "set": {
+     "solid": 0,
+     "gas": 1,
+     "heat": 0.2,
+     "pace": 1.1,
+     "count": 200,
+     "second": 0.5,
+     "apart": 1
+    }
+   },
+   "two kinds mixed": {
+    "shows": "blue and yellow particles are mixed everywhere",
+    "set": {
+     "solid": 0,
+     "gas": 1,
+     "heat": 0.2,
+     "pace": 1.3,
+     "count": 200,
+     "second": 0.5
+    }
+   },
+   "ice": {
+    "shows": "water molecules in neat rows",
+    "set": {
+     "molecule": 1,
+     "count": 180,
+     "heat": 0.05,
+     "size": 1.1
+    }
+   },
+   "liquid water": {
+    "shows": "water molecules that slide past each other",
+    "set": {
+     "molecule": 1,
+     "solid": 0,
+     "liquid": 1,
+     "count": 240,
+     "heat": 0.3,
+     "pace": 1
+    }
+   },
+   "hot water": {
+    "shows": "hot liquid water: the water molecules shake and push each other strongly, some already fly up",
+    "set": {
+     "molecule": 1,
+     "solid": 0,
+     "liquid": 0.86,
+     "gas": 0.14,
+     "count": 230,
+     "heat": 0.95,
+     "pace": 2.6
+    }
+   },
+   "steam": {
+    "shows": "water molecules that fly around far apart",
+    "set": {
+     "molecule": 1,
+     "solid": 0,
+     "gas": 1,
+     "count": 90,
+     "heat": 0.6,
+     "pace": 1.8
+    }
+   },
+   "wire": {
+    "shows": "a metal with small yellow electrons that stand almost still",
+    "set": {
+     "count": 240,
+     "size": 0.62,
+     "electrons": 1.35,
+     "current": 0.04,
+     "box": 0.35,
+     "heat": 0.05,
+     "lid": 0.2
+    }
+   },
+   "electric current": {
+    "shows": "the yellow electrons all stream to the right through the metal",
+    "set": {
+     "count": 240,
+     "size": 0.62,
+     "electrons": 1.35,
+     "current": 1.3,
+     "box": 0.35,
+     "heat": 0.3,
+     "lid": 0.2
+    }
+   }
+  }
+ }
+}

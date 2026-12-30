@@ -77,6 +77,10 @@ def plan(model, prompt: str, seed: int = 0, cancel: Cancel | None = None, extra:
 
 def build(form: dict) -> Storyboard | None:
     """The plan for a filled-in form. None if it would show nothing."""
+    if form["part"] == "world":
+        from . import worldplan
+
+        return worldplan.build(form)
     form = _sorted_out(form)
     board = {"pressure": _pressure, "loop": _loop, "none": lambda form: None}.get(form["part"], _show)(form)
     return board and Storyboard(with_word(board.title, form.get("scientific_word", "")), board.steps, board.facts, 0, form)

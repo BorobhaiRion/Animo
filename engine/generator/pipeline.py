@@ -12,11 +12,12 @@ import sys
 import threading
 import time
 import uuid
+import zlib
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from . import recipes, voice as voices
+from . import recipes, voice as voices, worlds
 from .hints import hint_for
 from .llm import DATA, ROOT, RUNTIME, LocalModel
 from .mend import mend
@@ -167,6 +168,7 @@ class _Bench:
         worker[2].close()
 
 
+_WORLD = re.compile(r"\bworld\(")
 BOXES = (DATA / "boxes").resolve()
 _bench = _Bench()
 
@@ -247,10 +249,42 @@ def _hand_over(job: dict, box: Path) -> dict:
 
     pictures = {name: copy(file, f"picture{i}") for i, (name, file) in enumerate((job.get("pictures") or {}).items())}
     speech = [{**s, "file": copy(s["file"], f"voice{i}")} if s.get("file") else s for i, s in enumerate(job.get("speech") or [])]
-    return {**job, "pictures": pictures, "speech": speech, "work_dir": str(box), "result": str(box / "result.json")}
+    world = job.get("world") and {**job["world"], "file": copy(job["world"]["file"], "world"), "spots": job["world"]["spots"] and copy(job["world"]["spots"], "spots")}
+    return {**job, "pictures": pictures, "speech": speech, "world": world, "work_dir": str(box), "result": str(box / "result.json")}
 
 
 def run_worker(job: dict, work: Path, limit: float, cancel: Cancel | None = None) -> dict:
+    """Run one job in a separate, locked process. If the scene has a 3D world behind it, that one is filmed first, for exactly the moments of this scene."""
+    if job.get("world"):
+        return _run_worker(job, work, limit, cancel)
+    if not _WORLD.search(job["code"]):
+        if job["action"] == "render" and job.get("style", "night") == "night":  # every other video stands in a studio with light and depth
+            title = re.search(r"self\.title\((.{0,80})", job["code"])
+            colours = list(worlds.STUDIO["looks"])
+            job = {**job, "world": worlds.studio(colours[zlib.crc32((title[1] if title else "").encode()) % len(colours)], *worlds.picture_size(job.get("shape", "16:9"), job.get("quality", "480p")), cancel)}
+        return _run_worker(job, work, limit, cancel)
+    job = {**job, "style": "night"}  # white words can be read in front of every world
+    if job["action"] != "render":
+        return _run_worker(job, work, limit, cancel)
+    started = time.monotonic()
+    first = _run_worker({**job, "action": "check", "exact": True, "fps": min(30, job.get("fps", 30))}, work / "moments", limit, cancel)
+    if not first["ok"]:
+        return first
+    wish = first.get("world") or {}
+    if wish.get("name") in worlds.WORLDS:
+        try:
+            made = worlds.draw(wish["name"], wish["moments"], *worlds.picture_size(job.get("shape", "16:9"), job.get("quality", "480p")), job.get("fps", 30), first["duration"] + 1.5, work / "world", cancel)
+        except worlds.NoWorld as error:
+            return {"ok": False, "error": f"No 3D on this PC: {error}", "no_world": True, "seconds": round(time.monotonic() - started, 1)}
+        spots = work / "world/spots.json"
+        spots.write_text(json.dumps(made["spots"]), "utf-8")
+        job["world"] = {"file": made["file"], "spots": str(spots), "fps": made["fps"]}
+    result = _run_worker(job, work, limit, cancel)
+    shutil.rmtree(work / "world", ignore_errors=True)  # it is in the video now
+    return {**result, "seconds": round(time.monotonic() - started, 1)}
+
+
+def _run_worker(job: dict, work: Path, limit: float, cancel: Cancel | None = None) -> dict:
     """Run one job in a separate, locked process. Stops it on cancel or when it takes too long."""
     work.mkdir(parents=True, exist_ok=True)
     log_file = work / "worker.log"

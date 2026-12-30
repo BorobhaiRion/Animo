@@ -1,0 +1,36 @@
+{
+ "space": [
+  {"question": "Why does the Moon change its shape?", "answer": {"facts": ["The Moon makes no light, it only reflects sunlight.", "The Sun always lights one half of the Moon.", "As the Moon orbits the Earth, we see different parts of the bright half."], "see": "One half of the Moon is bright, and the Moon travels around the Earth.", "fits": "yes", "title": "Why the Moon changes shape", "steps": [
+   {"say": "The Moon has no light of its own.", "look": "the Moon", "names": [{"thing": "Moon", "name": "Moon"}], "comment": "Borrowed light!"},
+   {"say": "The Sun lights only one half of it, and the other half is dark.", "look": "half Moon", "names": [{"thing": "Moon", "name": "Half in the light"}], "comment": "Spooky side!"},
+   {"say": "The Moon travels around the Earth once a month.", "look": "Earth and Moon", "names": [{"thing": "Earth", "name": "Earth"}, {"thing": "Moon", "name": "Moon"}], "comment": "Round and round!"},
+   {"say": "So we see more or less of its bright half, and its shape seems to change.", "look": "half Moon", "names": [], "comment": "Now I get it!"}]}},
+  {"question": "How do I bake bread?", "answer": {"facts": ["Bread is made of flour, water, salt and yeast."], "see": "Dough that rises.", "fits": "no", "title": "Bread", "steps": [{"say": "This is not about space.", "look": "stars", "names": [], "comment": ""}, {"say": "This is not about space.", "look": "stars", "names": [], "comment": ""}, {"say": "This is not about space.", "look": "stars", "names": [], "comment": ""}]}}
+ ],
+ "blood": [
+  {"question": "How does my body stop bleeding?", "answer": {"facts": ["A cut opens a blood vessel and blood flows out.", "Platelets stick to the edges of the wound.", "They form a clot that closes the hole."], "see": "A hole in the vessel, and then a plug that closes it.", "fits": "yes", "title": "How a cut stops bleeding", "steps": [
+   {"say": "Blood flows through your vessels all the time.", "look": "blood flows", "names": [{"thing": "red blood cell", "name": "Red blood cell"}], "comment": "Whee, a slide!"},
+   {"say": "A cut makes a hole in the wall, and blood leaks out.", "look": "a wound", "names": [{"thing": "wound", "name": "Cut"}], "comment": "Ouch, a leak!"},
+   {"say": "Tiny platelets rush there and stick together until the hole is closed.", "look": "a clot closes the wound", "names": [{"thing": "clot", "name": "Clot"}], "comment": "Plugged!"}]}}
+ ],
+ "sea": [
+  {"question": "Why are icebergs so dangerous for ships?", "answer": {"facts": ["Ice is a little lighter than water, so it floats.", "About nine tenths of an iceberg are below the water.", "Ships can hit the hidden part."], "see": "A small part of the ice above the water and a huge part below it.", "fits": "yes", "title": "The hidden iceberg", "steps": [
+   {"say": "From above, the sea looks calm and empty.", "look": "calm sea", "names": [], "comment": "Lovely day!"},
+   {"say": "Only a small part of an iceberg stands above the water.", "look": "iceberg", "names": [{"thing": "iceberg", "name": "The part you see"}], "comment": "So tiny!"},
+   {"say": "About nine tenths of it are hidden below.", "look": "iceberg", "names": [{"thing": "ice under water", "name": "Nine tenths"}], "comment": "Uh-oh!"},
+   {"say": "A ship that comes too close hits ice that nobody can see.", "look": "boat", "names": [{"thing": "boat", "name": "Ship"}], "comment": "Turn, captain!"}]}}
+ ],
+ "land": [
+  {"question": "Where does thunder come from?", "answer": {"facts": ["Ice and water rub in a storm cloud and charge it.", "Lightning is a huge spark that heats the air to about 30,000 degrees.", "The hot air expands suddenly, and we hear that as thunder."], "see": "A dark cloud, and then flashes.", "fits": "yes", "title": "Where thunder comes from", "steps": [
+   {"say": "Warm, wet air rises and builds a large cloud.", "look": "one cloud", "names": [{"thing": "cloud", "name": "Cloud"}], "comment": "Fluffy!"},
+   {"say": "Inside, ice and water rub against each other and charge the cloud.", "look": "dark cloud", "names": [{"thing": "cloud", "name": "Electric charge"}], "comment": "It looks grumpy."},
+   {"say": "A flash of lightning heats the air in an instant.", "look": "thunderstorm", "names": [], "comment": "Duck!"},
+   {"say": "The hot air bursts apart, and that bang is thunder.", "look": "thunderstorm", "names": [{"thing": "cloud", "name": "Thunder"}], "comment": "My ears!"}]}}
+ ],
+ "particles": [
+  {"question": "Why does butter melt in a pan?", "answer": {"facts": ["In a solid, particles hold each other in place.", "Heat makes them move faster.", "When they move strongly enough, they slide past each other, and the solid becomes a liquid."], "see": "Rows of particles that shake harder and then slide around.", "fits": "yes", "title": "Why butter melts", "steps": [
+   {"say": "In cold butter, tiny particles hold each other in place.", "look": "solid", "names": [{"thing": "particles", "name": "Butter particles"}], "comment": "Everybody in line!"},
+   {"say": "The hot pan makes them shake harder and harder.", "look": "solid gets hot", "names": [], "comment": "Dance party!"},
+   {"say": "At last they let go and slide past each other, so the butter is liquid.", "look": "liquid", "names": [{"thing": "particles", "name": "They slide"}], "comment": "Free at last!"}]}}
+ ]
+}

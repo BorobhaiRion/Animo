@@ -80,6 +80,7 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
     clawkit.use_style(job.get("style") or "night")
     clawkit.pictures.use(job.get("pictures") or {})
     clawkit.known.speech[:] = job.get("speech") or []
+    clawkit.known.world = _world(job.get("world"))
     clawkit.known.sounds = bool(job.get("sounds")) and not checking
     manim.Text.set_default(font=clawkit.theme.FONT)
     manim.config.media_dir = str(work / "media")  # never shared: Manim's caches are not safe across processes
@@ -93,7 +94,7 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
         # Same picture size as the real video: Manim cuts text off if the picture is too small.
         # Time is saved by not drawing at all, since only positions are needed.
         manim.config.dry_run = True
-        manim.config.frame_rate = 4
+        manim.config.frame_rate = job.get("fps", 30) if job.get("exact") else 4  # the moments of a 3D world have to be the same as in the video
         draw = manim.Camera.capture_mobjects
         manim.Camera.capture_mobjects = lambda *_, **__: None
     else:
@@ -121,6 +122,8 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
     result = {"ok": True, "scene": name, "duration": round(duration, 2), "issues": inspector.report(duration)}
     result["corrections"] = inspector.corrections
     result["said"] = getattr(scene, "claw_said", [])
+    if clawkit.known.in_world:
+        result["world"] = {"name": clawkit.known.world_name, "moments": [[round(t, 3), look] for t, look in clawkit.known.world_moments]}
     sentences = [s["text"] for s in result["said"] if s["kind"] != "title"]
     result["stills"] = [[stills[i], text] for i, text in enumerate(sentences) if i in stills]
     if not checking:
@@ -128,6 +131,15 @@ def _run(job: dict, work: Path, source_file: str, name: str) -> dict:
         _start_fast(Path(result["video"]))
         _save_poster(Path(result["video"]))
     return result
+
+
+def _world(given: dict | None) -> dict | None:
+    """The film of a 3D world that was drawn for this scene."""
+    if not given:
+        return None
+    from clawkit.world import Film
+
+    return {"film": Film(given["file"], given["fps"], bool(given.get("still"))), "fps": given["fps"], "spots": json.loads(Path(given["spots"]).read_text("utf-8")) if given.get("spots") else []}
 
 
 def _screen(scene, draw, more=()):

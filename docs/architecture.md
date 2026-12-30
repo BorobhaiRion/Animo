@@ -23,6 +23,16 @@ Manim-Claw.cmd  ->  engine/app.py  ->  a window (Microsoft Edge without its bars
 
 There are four ways. People choose "Best of two", "Thorough", "Free" or "Fast" in the message box.
 
+### The brain and the modules around it
+
+`generator/brain.py` stands in the middle. Every way to make a video is a module that says how well it fits a question, from 0 to 10, and can make a plan. The brain begins with the best one. If its AI says
+"this does not show the answer", if it stops, or if something the user asked for is missing, the next one gets its turn. What was tried and why is saved with each video (`team.json`).
+
+The program ranks the modules and not the AI, because a small AI is good at filling in a form and bad at judging. "Best of two" asks another module for the second idea, so the two are really different.
+A new way is one more class in `MODULES`. `PARTS` lists everything else around the brain: readers, writers, creators of pictures, checkers, voice, sound and memory.
+
+`bench/brain.py` measures how often the brain begins with the right module, in a second and without any AI.
+
 ### Thorough: a team of models and a stage
 
 | Step | File | What it does |
@@ -31,6 +41,7 @@ There are four ways. People choose "Best of two", "Thorough", "Free" or "Fast" i
 | Plan in one go | `generator/planner.py`, `prompts/planner` | **The normal way, with the main AI alone.** The planner gets the request in the user's own words, with the answers to our questions, writes facts, and then the whole plan as stage actions. It also changes finished plans |
 | Plan the scene in modules | `generator/modules.py`, `prompts/scenes` | Only if people choose another model for planning or building. The picture that fits best, in 3 to 6 modules, in plain words. The program compares it with the brief. If something is missing, it is written once more |
 | Build the modules | `generator/modules.py`, `prompts/builder` | The second half of that way. One module after the other: what comes on the stage, where it belongs, what happens. The model is told what is already there. The program checks each module at once, and one with a mistake is built again |
+| 3D worlds | `generator/worldplan.py`, `generator/worlds.py`, `prompts/worlds`, `engine/worlds`, `clawkit/world.py` | Tried first if the words of the question lead to one of five worlds: space, blood, sea, land and weather, particles. The AI writes the sentences and chooses one ready-made look for each. See below |
 | Ways to explain | `generator/mechanism.py`, `prompts/parts`, `clawkit/works.py`, `clawkit/explain.py` | For "how" and "why" questions. There are eight ready-made ways, thought up ahead of time by a strong model: a look inside, a way, a mix, a barrier, two forces, a race, pressure and a round trip. The AI chooses one and fills in a short form, or says that none fits. The program draws and moves everything. Otherwise the plan is made as usual. Why: [study](research/10-ways-to-explain-and-learning.md) |
 | Fun | `generator/cartoon.py`, `prompts/fun`, `clawkit/story.py` | The fun mode. The AI writes a script: two to four characters, a place, and for each sentence who does what to whom, how they feel and what they shout. The program finds weak places in it, such as somebody who acts after exploding, and lets the AI write it once more. `story.py` gives things faces, bubbles and bangs, and moves them |
 | Change | `generator/changes.py` | What the user wants to be different. See below |
@@ -51,6 +62,19 @@ In Thorough, no model ever writes coordinates or code. It says "house, right of 
 `clawkit/stage.py` works out the rest: it finds the largest scale at which everything fits, keeps things apart, puts
 labels where there is room, and lets the others move aside when something new comes. In tall videos, things that belong
 next to each other may stand above each other.
+
+**3D worlds** are drawn by Microsoft Edge, which every Windows has, with the graphics chip. It works in three steps:
+
+1. The scene runs once without drawing. So the program knows at which moment each sentence begins (`exact` in `worker/run.py`).
+2. `generator/worlds.py` starts Edge without a window and gives it our own page from `engine/worlds`, over an address on this PC with a secret in it. The page draws picture by picture and never looks at a clock, so
+   the same job always gives the same film. It also says where each thing is in each picture (`spots.js`). Edge gets the names of ready-made looks and nothing that the user wrote.
+3. The scene is filmed as always, in the sandbox. The film of the world lies behind everything (`clawkit/world.py`), and labels follow the things in it.
+
+`looks.json` describes each look with numbers, and between two looks all numbers flow. A new look needs no code, only a few numbers. The first film of a world takes about ten seconds longer, because Windows prepares the
+program for the graphics chip, and then remembers it. On a PC that cannot draw 3D, the video is made in the ways that follow.
+
+All other videos in the style "night" stand in a studio (`studio.glsl`), one picture that is drawn once for each colour and size and then kept. It does not move, because then Manim would have to draw everything in front of it again
+for every picture, which took twice as long.
 
 People, animals and birds are not drawings but characters (`clawkit/cast.py`). A pose is a set of numbers, such as the angle of each arm, and the outlines
 are worked out from it, so every pose can flow into every other. A small invisible frame inside a character goes wherever Manim moves it. For every picture of the

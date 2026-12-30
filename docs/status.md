@@ -16,6 +16,9 @@ Last updated on 30 December 2026. The [build plan](plan.md) lists all stages.
   [tests](research/08-judging-videos.md), where a coin gets 25. It takes about twice as long as Thorough, 8 minutes in the first real run.
 - **Free:** the AI writes the whole scene as code. On 10 ideas made both ways, Free got 2.0 of 4 points on average and Thorough 2.2, and each was good where the other failed. One person judged, and could see
   which was which. Free takes about 2 minutes on the test laptop. Thorough stays the normal way.
+- **3D worlds:** five of them with 76 ready-made looks. On 12 new questions for which they are made, 8 videos were good with them and 2 without, and they took 93 seconds instead of 126. One person judged, and could see which was which. See [architecture](architecture.md) and the [study](research/13-several-animators.md).
+- **A brain** ranks the modules that can make a video, tries the best one first, and writes down why. It began with the right one for 24 of 32 new questions.
+- **A studio** with light and depth stands behind every other video in the usual style, in five colours. It is drawn once and kept.
 - **Moving characters:** 25 people, 20 animals and 11 birds that walk, run, fly and make 25 gestures, in Thorough, Fun and Free. They make a video livelier; whether more videos are good with them is not measured yet.
 - **Fast:** one model writes the whole scene in one go, as before.
 - Any topic: about 1,300 colour drawings, 67 of our own such as a solar panel, scenery, shapes, charts, graphs and

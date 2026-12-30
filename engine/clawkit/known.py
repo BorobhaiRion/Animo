@@ -8,6 +8,12 @@ labels = True  # names below the drawings
 presenter = False  # one person is on screen, so the next picture gets the half next to them
 
 
+world: dict | None = None  # the film of a 3D world and the place of each thing in it. Set by the worker
+in_world = False  # this scene has a 3D world behind it
+world_name = ""
+world_moments: list[tuple[float, str]] = []  # when it has to look how
+
+
 def remember(thing):
     if not any(t is thing for t in things):  # checks such as "there is only one atom" count these
         things.append(thing)
@@ -15,4 +21,7 @@ def remember(thing):
 
 
 def forget() -> None:
+    global in_world, world_name
     things.clear()
+    world_moments.clear()
+    in_world, world_name = False, ""
