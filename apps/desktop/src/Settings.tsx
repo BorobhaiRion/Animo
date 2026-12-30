@@ -64,8 +64,8 @@ export function Settings({ state, run, start, onOpen, onClose }: { state: State;
               <Row title="Quality" text="Higher quality takes longer to draw.">
                 <Segments label="Quality" value={now.quality} onChange={(quality) => set({ quality })} options={QUALITIES} />
               </Row>
-              <Row title="Way of working" text="Best of two plans two videos and keeps the better one, in about twice the time. Thorough plans one and checks every picture. Fast makes more mistakes.">
-                <Segments label="Way of working" value={now.mode} onChange={(mode) => set({ mode })} options={[{ id: "best", name: "Best of two" }, { id: "thorough", name: "Thorough" }, { id: "fast", name: "Fast" }]} />
+              <Row title="Way of working" text="Best of two plans two videos and keeps the better one, in about twice the time. Thorough plans one and checks every picture. In Free, the AI writes the whole animation itself, which is more surprising and fails more often. Fast makes more mistakes.">
+                <Segments label="Way of working" value={now.mode} onChange={(mode) => set({ mode })} options={[{ id: "best", name: "Best of two" }, { id: "thorough", name: "Thorough" }, { id: "free", name: "Free" }, { id: "fast", name: "Fast" }]} />
               </Row>
               <Row title="Voice" text={state.voice.installed ? "Reads the captions aloud." : "Reads the captions aloud, without internet."}><VoiceSelect state={state} value={now.voice} onChange={(voice) => set({ voice })} /></Row>
               <Row title="Voice input" text={state.listen.installed ? "Click the microphone in the message box and speak. What you say stays on your PC." : "Speak your idea instead of typing it, without internet."}>

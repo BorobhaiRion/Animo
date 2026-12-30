@@ -295,7 +295,7 @@ def test_what_is_no_longer_needed_makes_room(tmp_path):
 
 def test_words_on_a_bright_face_are_dark(tmp_path):
     def body(self, s):
-        s.add("you", "person", at="middle", size="huge", words="You")
+        s.add("you", "moon", at="middle", size="huge", words="You")
         s.add("virus", "virus", at="inside you", size="small", words="Vaccine")
         s.show()
 

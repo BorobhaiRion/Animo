@@ -21,7 +21,7 @@ Manim-Claw.cmd  ->  engine/app.py  ->  a window (Microsoft Edge without its bars
 
 ## From an idea to a video
 
-There are three ways. People choose "Best of two", "Thorough" or "Fast" in the message box.
+There are four ways. People choose "Best of two", "Thorough", "Free" or "Fast" in the message box.
 
 ### Thorough: a team of models and a stage
 
@@ -47,10 +47,15 @@ because small models learn more from a good example than from a rule. The builde
 Each step can have its own model. People choose them in the settings, and "" means the main AI. If a chosen model does not fit into the
 free memory or stops, the main AI does the step. How they were compared: [study](research/06-a-model-for-each-step.md).
 
-No model ever writes coordinates or code. It says "house, right of bank" or "coins flow from bank to house".
+In Thorough, no model ever writes coordinates or code. It says "house, right of bank" or "coins flow from bank to house".
 `clawkit/stage.py` works out the rest: it finds the largest scale at which everything fits, keeps things apart, puts
 labels where there is room, and lets the others move aside when something new comes. In tall videos, things that belong
 next to each other may stand above each other.
+
+People, animals and birds are not drawings but characters (`clawkit/cast.py`). A pose is a set of numbers, such as the angle of each arm, and the outlines
+are worked out from it, so every pose can flow into every other. A small invisible frame inside a character goes wherever Manim moves it. For every picture of the
+video, the scene calls `live`: the character sees how fast its frame moves and walks, runs or flies, and it breathes and blinks. So no other part of the app has to know that
+it has legs. `doing_in` finds what somebody does in a sentence, such as "The cat sleeps", and they do it.
 
 Any topic is possible. There are ready drawings for about 1,300 everyday things, 67 of our own for explanations, such as
 a solar panel or a water molecule (`clawkit_drawings.json`), simple shapes, charts, graphs and formulas.
@@ -101,6 +106,14 @@ Changes go through `generator/changes.py`. Before, the AI wrote the whole plan a
 Before a model is loaded, the room checks that there is enough free memory. The larger planner is only loaded if 1.2 GB stay
 free for everything else. `models/registry.json` says for each model which steps it can do (`jobs`), how much of a PC it needs (`level`), and whether we have made
 videos with it (`tested`).
+
+### Free: the AI writes the scene
+
+`generator/free.py`, `prompts/free`, `clawkit/free.py`. The same AI first writes the story in words: 3 or 4 sentences, and what each one shows. Then it writes the whole scene as ordinary
+Manim code. `clawkit` offers what it cannot do alone, such as drawings, characters, sound waves, speech bubbles and captions that wait until they were read, but it may use everything in Manim.
+
+The code runs in the sandbox without filming. If it fails, or if the program sees something wrong, the AI gets the exact message and corrects it, at most three times. The same mistake twice
+means a new beginning with the hint to avoid it. If one instruction alone fails, the program takes it out. The best version is filmed. If none works, the video is made the Thorough way, and the app says so.
 
 ### Voice input
 

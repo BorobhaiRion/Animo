@@ -30,7 +30,7 @@ from pathlib import Path
 
 from clawkit_shapes import check_shape
 
-from . import changes, data, director, files, lessons, listen, mechanism, models, planner, reader, team, voice
+from . import changes, data, director, files, free, lessons, listen, mechanism, models, modules, planner, reader, team, voice
 from .llm import DATA, ROOT, RUNTIME, LocalModel
 from .pipeline import add_voice, make_video, run_worker, write_plan
 from .process import Cancel, Cancelled, Child
@@ -46,7 +46,7 @@ REDRAWN = ("words", "look", *LOOK)  # new versions that do not need the model
 STYLES = ("night", "paper", "chalkboard", "blueprint", "cartoon")
 TONES = ("learn", "fun")  # an explanation with names and exact words, or a funny cartoon that is just as true
 DEFAULTS = {"tone": "learn", "whom": "", "theme": "dark", "shape": "16:9", "seconds": 20, "quality": "720p", "style": "night", "voice": "", "check_plan": False, "ask": True, "learn": True, "sounds": True, "speaks": "en", "mode": "thorough"}
-MODES = ("best", "thorough", "fast")  # two plans of which the better one stays, one plan with every picture checked, or everything in one go
+MODES = ("free", "best", "thorough", "fast")  # the AI writes the scene itself, two plans of which the better one stays, one plan with every picture checked, or everything in one go
 
 
 class UserError(ValueError):
@@ -57,7 +57,14 @@ def _write(path: Path, data) -> None:
     """Replace a file in one step, so a crash cannot leave half a project."""
     draft = path.with_suffix(".new")
     draft.write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
-    draft.replace(path)
+    for left in range(40, -1, -1):
+        try:
+            draft.replace(path)
+            return
+        except PermissionError:  # Windows refuses while somebody reads the file, such as the window, a virus scanner or a backup
+            if not left:
+                raise
+            time.sleep(0.05)
 
 
 class Studio:
@@ -402,7 +409,7 @@ class Studio:
             raise UserError("Choose low, medium or high quality.")
         self._check_look(style, speaker)
         if mode not in MODES:
-            raise UserError("Choose best of two, thorough or fast.")
+            raise UserError("Choose free, best of two, thorough or fast.")
         if tone not in TONES:
             raise UserError("Choose educational or fun.")
         if whom not in team.LEVELS:
@@ -772,6 +779,16 @@ class Studio:
     def _write_with_model(self, project: dict, version: dict, out: Path, cancel: Cancel) -> None:
         if version["kind"] == "change" and self._change(project, version, out, cancel):
             return
+        if version["mode"] == "free" and version["kind"] in ("new", "retry"):
+            try:
+                if self._has_helper() and self._write_freely(project, version, out, cancel):
+                    return
+            except Cancelled:
+                raise
+            except Exception:  # noqa: BLE001 - the other ways nearly always lead to a video
+                traceback.print_exc()
+            version["mode"] = "thorough"
+            version["fell_back"] = True
         if version["tone"] == "fun" and version["kind"] in ("new", "retry") and self._has_helper():
             try:
                 if self._write_cartoon(project, version, out, cancel):
@@ -799,12 +816,46 @@ class Studio:
                            message=None if lines else "The storyboard didn't work this time. Try again.")
             return
         result = make_video(
-            model, lessons.told(team.with_answers(project["prompt"], project.get("answers")), version.get("opinion")), out, shape=version["shape"], seconds=project["seconds"], seed=len(project["versions"]) * 100,
+            model, lessons.told(team.with_answers(project["prompt"], project.get("answers")), version.get("opinion")), out, "free" if base and "FreeScene" in (base["code"] or "") else "kit", shape=version["shape"], seconds=project["seconds"], seed=len(project["versions"]) * 100,
             quality=version["quality"], previous=base["code"] if base else None, change=version["request"] if base else None,
             pictures=self._pictures(project), style=version["style"], voice=version["voice"], sounds=version["sounds"], plan=version["plan"] if version.get("checked") else None,
             cancel=cancel, on_step=self._stage, on_plan=self._plan,
         )
         self._finish(project, version, result)
+
+    def _write_freely(self, project: dict, version: dict, out: Path, cancel: Cancel) -> bool:
+        """The AI writes the scene itself. False if there is a file, whose numbers a program has to copy, or if nothing came out of it."""
+        if self._document(project):
+            return False
+        crew = self._crew(project)
+        brief = self._read_idea(project, version, crew, cancel)
+        if version["status"] == "questions":
+            return True
+        idea = lessons.told(team.with_answers(project["prompt"], project.get("answers")), version.get("opinion"))
+        given = {"shape": version["shape"], "seconds": project["seconds"], "seed": len(project["versions"]) * 100, "cancel": cancel}
+        extra = team.LEVELS.get(crew.whom, "") + (free.FUN if version["tone"] == "fun" else "")
+        scene, told = None, project.get("story")
+        if version.get("checked"):  # the user has read the sentences, and may have changed them
+            shows = [m["shows"] for m in told["modules"]] if told and len(told["modules"]) == len(version["plan"]) else [""] * len(version["plan"])
+            scene = modules.Scene((told or {}).get("title", project["title"]), (told or {}).get("picture", ""), [{"shows": a, "say": b} for a, b in zip(shows, version["plan"])])
+        elif version.pop("check_plan", False):
+            self._stage("Thinking of a story")
+            scene = free.story(crew, idea, brief, extra=extra, **given)
+            if scene is None:
+                return False
+            project["story"] = {"title": scene.title, "picture": scene.picture, "modules": scene.modules}
+            version.update(status="plan", plan=scene.lines(), model=self.settings()["model"], message=None)
+            return True
+        try:
+            result = free.make_video(crew, idea, out, quality=version["quality"], style=version["style"], voice=version["voice"], sounds=version["sounds"], pictures=self._pictures(project), brief=brief, scene=scene, extra=extra,
+                                     on_step=self._stage, on_plan=self._whole_plan, **given)
+        except ValueError:  # no version of the code works
+            return False
+        if not result.video:
+            return False
+        version["planner"] = crew.thinker
+        self._finish(project, version, result)
+        return True
 
     def _write_with_team(self, project: dict, version: dict, out: Path, cancel: Cancel) -> bool:
         """One model plans, one builds step by step, one looks. False if this did not lead to a video."""
@@ -1035,7 +1086,9 @@ class Studio:
         if result.video:
             version.update(status="done", video=self._keep(result.video, project, version), duration=result.duration or best.duration,
                            said=result.said or best.said, message=result.note)
-            if best.simple:
+            if version.pop("fell_back", False):
+                version["message"] = "The AI's own code didn't work this time, so this video was made the Thorough way. Try again for a free one."
+            elif best.simple:
                 version["message"] = "The first ideas didn't work, so this is a simpler version. Try again for a different one."
             elif best.cost:
                 version["message"] = "Something may look a little off in this one. Try again for a different version."

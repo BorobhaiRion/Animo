@@ -14,6 +14,7 @@ from manim import (
 from manim.utils.rate_functions import ease_in_back, ease_out_back, ease_out_cubic
 
 from . import theme
+from .cast import cast_in
 from .layout import regions
 
 CLOSEST = 1.8  # closer than this, one loses where one is
@@ -263,6 +264,8 @@ def enter(group: Mobject, drawing: str | None, quiet: bool = False) -> Animation
     """Everything comes in its own way: a car drives in, a cloud floats down, a tree grows out of the ground, and the rest pops up."""
     if quiet or _photo(group):
         return FadeIn(group, scale=0.85)
+    if cast_in([group]) and drawing not in _FLIES:  # people and animals come on foot
+        return FadeIn(group, shift=LEFT * 2.6 if group.get_center()[0] >= 0 else RIGHT * 2.6, rate_func=ease_out_cubic)
     if drawing in _DRIVES:
         return FadeIn(group, shift=LEFT * 2.2 if group.get_center()[0] >= 0 else RIGHT * 2.2, rate_func=ease_out_cubic)
     if drawing in _FLIES:
@@ -387,7 +390,7 @@ def life(drawing: str | None) -> str | None:
 
 def go_away(group: Mobject, drawing: str | None) -> Animation:
     """Cars drive off, birds and balloons fly up, and the rest shrinks away."""
-    if drawing in _DRIVES and not _photo(group):
+    if (drawing in _DRIVES or cast_in([group])) and drawing not in _FLIES and not _photo(group):
         return FadeOut(group, shift=(LEFT if group.get_center()[0] < 0 else RIGHT) * 2.4)
     if drawing in _FLIES and not _photo(group):
         return FadeOut(group, shift=UP * 1.6)

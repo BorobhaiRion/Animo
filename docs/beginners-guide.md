@@ -70,6 +70,8 @@ Your PC works hard during this time. The fan may get loud, and that is normal. I
 
 Move the mouse over the video and press play.
 
+If you want something more unusual, choose **Free** in the menu next to **Thorough**. The AI then invents the whole scene by itself. It is livelier, but it goes wrong more often.
+
 ## Step 5: make it better
 
 The AI is small and makes mistakes. **Not every video is good, and that is not your fault.** "How" and "why" questions are the hardest for it. This helps:

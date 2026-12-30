@@ -76,6 +76,14 @@ class Team:
     def artist(self):
         return self.room.enter(self.writer, eyes=self.writer == self.helper, instructions=director.START, on_load=self.on_load)
 
+    def storyteller(self):
+        """Tells the story of a free video in words."""
+        return self._who("thinker", modules.PLAN_START)
+
+    def coder(self, instructions: list[dict]):
+        """Writes the code of a free video. In our test, the main AI did this at least as well as the larger model for drawings, and in less time."""
+        return self.director(instructions)
+
     def _think(self, *question) -> Storyboard | None:
         liked = self.learned.example(question[0], form=False) if self.learned else []
         try:

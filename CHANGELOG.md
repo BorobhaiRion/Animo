@@ -32,17 +32,21 @@ Use the thumbs and **Try again**, and check the facts before you share a video.
 
 ### Better videos
 
+- **People and animals that really move.** 25 people, such as a girl, a doctor or a king, 20 animals and 11 birds walk, run, fly, wave, dance, sleep and show what they feel. Their legs move whenever they go somewhere,
+  they blink and breathe, and "The cat sleeps" makes the cat lie down. They are drawn by the app itself, in any size and colour, in all kinds of videos except Fast.
 - **A camera** comes closer to what a sentence is about, travels along, and steps back at the end.
 - **Livelier motion.** Cars drive in, trees grow, rabbits hop, and a circle flows into a square. Small things keep moving while people read.
 - **Sound effects** that fit the scene, such as rain, an engine or a heartbeat. They stay behind the voice, and you can switch them off.
 - **Eight ready-made ways to explain "how" and "why",** such as a look inside, two forces or a round trip.
 - **Tables and figures.** The table comes row by row, then the line, bars or pie that fits. The program copies and calculates every number, not the AI.
+- **Free**, a new choice next to Thorough: the AI writes the whole scene as code, so nothing limits what it can show. It is more lively and less reliable. If its code does not work, the app makes the video the Thorough way.
 - **Best of two** plans two videos and keeps the better one, in about twice the time. The AI does not always choose well.
 - Ready-made explanations show the colours you ask for, such as a red car. Oil and grease no longer look like water.
 - Many new drawings, and 50 example plans instead of 13.
 
 ### The app
 
+- A video could stay on "working" forever if another program, such as a virus scanner, held its file for a moment. That is fixed.
 - **A setup program** with shortcuts, updates that keep the AI, and a clean way to remove it. No administrator rights.
 - **It learns from you.** A picture you call wrong is not used for that word again, and a video you like becomes the example for similar ideas. It stays on your PC.
 - **A new look:** a night sky in black and white, with a little colour now and then.

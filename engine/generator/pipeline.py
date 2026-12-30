@@ -292,6 +292,12 @@ def load_messages(method: str, shape: str, prompt: str = "", people: bool = Fals
     if method == "plain":
         w, h = (float(x) for x in shape.split(":"))
         system = system.replace("{width}", f"{8 * w / min(w, h):.1f}").replace("{height}", f"{8 * h / min(w, h):.1f}")
+    if method == "free":
+        w, h = (float(x) for x in shape.split(":"))
+        wide, high = 8 * w / min(w, h), 8 * h / min(w, h)
+        title, caption = (1.25, 1.35) if w > h * 1.05 else (2.0, 2.2) if h > w * 1.05 else (1.05, 1.4)  # as in clawkit/layout.py
+        for name, value in (("{x}", wide / 2 - 0.5), ("{top}", high / 2 - 0.5 - title), ("{bottom}", -high / 2 + 0.5 + caption)):
+            system = system.replace(name, f"{value:.1f}")
     messages = [{"role": "system", "content": system.strip()}]
     if method == "kit" and prompt and (chosen := recipes.closest(prompt, people)):
         for recipe in chosen if people else reversed(chosen):  # the most important one last, right before the user's prompt
@@ -319,7 +325,7 @@ def extract_code(reply: str, method: str) -> str:
     blocks = re.findall(r"```(?:python|py)?\s*\n(.*?)(?:```|\Z)", reply, flags=re.S)
     code = max(blocks, key=len) if blocks else reply
     if "import" not in code:
-        code = f"from {'clawkit' if method == 'kit' else 'manim'} import *\n\n{code}"
+        code = f"from {'manim' if method == 'plain' else 'clawkit'} import *\n\n{code}"
     return mend(code.strip()) + "\n"
 
 

@@ -776,8 +776,16 @@ def test_the_drawings_of_others_have_no_lines(check):
 def test_a_dog_looks_where_it_runs_and_stops_in_front_of_the_ball(check):
     found = check("from clawkit import *\n\nclass Video(ClawScene):\n    def construct(self):\n        s = self.stage\n        s.add('dog', 'dog', at='left')\n        s.add('ball', 'red ball', at='right')\n        s.show()\n"
                   "        before = s.actors['dog'].thing.get_points_defining_boundary().copy()\n        s.move('dog', 'next to ball')\n        dog, ball = s.actors['dog'], s.actors['ball']\n"
+                  "        assert dog.thing.pose['turn'] > 0.9 and dog.group.get_right()[0] < ball.group.get_left()[0]\n        s.move('dog', 'left')\n        s.move('dog', 'right of ball')\n        assert dog.thing.pose['turn'] > 0.9 and dog.group.get_left()[0] > ball.group.get_right()[0]\n"
+                  "        s.move('dog', 'left')\n        assert dog.thing.pose['turn'] < -0.9\n        self.say('A dog runs.')\n")
+    assert found["ok"], found
+
+
+def test_a_car_looks_where_it_drives_and_stops_in_front_of_the_ball(check):
+    found = check("from clawkit import *\n\nclass Video(ClawScene):\n    def construct(self):\n        s = self.stage\n        s.add('dog', 'red car', at='left')\n        s.add('ball', 'red ball', at='right')\n        s.show()\n"
+                  "        before = s.actors['dog'].thing.get_points_defining_boundary().copy()\n        s.move('dog', 'next to ball')\n        dog, ball = s.actors['dog'], s.actors['ball']\n"
                   "        assert dog.turned and dog.group.get_right()[0] < ball.group.get_left()[0]\n        s.move('dog', 'left')\n        s.move('dog', 'right of ball')\n        assert dog.turned and dog.group.get_left()[0] > ball.group.get_right()[0]\n"
-                  "        s.move('dog', 'left')\n        assert not dog.turned\n        self.say('A dog runs.')\n")
+                  "        s.move('dog', 'left')\n        assert not dog.turned\n        self.say('A car drives.')\n")
     assert found["ok"], found
 
 

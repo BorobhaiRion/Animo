@@ -13,6 +13,8 @@ _RULES: list[tuple[str, str]] = [
     (r"'(\w+)' object has no attribute 'animate'", "Only objects on screen have .animate."),
     (r"object has no attribute '(\w+)'", r"There is no .\1 here. Use another way to do this."),
     (r"Cannot render formula", "Use simple LaTeX. Put plain words in text(), not in a formula."),
+    (r"'float' object cannot be interpreted as an integer", "range() only takes whole numbers. Use np.arange(...) for steps such as 0.5."),
+    (r"takes (?:from )?\d+.* positional arguments? but", "Too many values in the brackets. Name them, such as width=2, height=1, or leave them out."),
     (r"IndexError", "The object has fewer parts than you think. Do not use that index."),
     (r"not iterable|has no len", "This is a single object, not a list."),
     (r"get_graph_label|get_axis_labels", "Leave out the graph labels."),

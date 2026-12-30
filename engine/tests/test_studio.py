@@ -30,7 +30,7 @@ def studio(tmp_path, monkeypatch):
         (work / "v.mp4").write_bytes(b"0123456789")
         return {"ok": "BROKEN" not in job["code"], "error": "Line 4: bad", "issues": [], "duration": 9, "video": str(work / "v.mp4")}
 
-    def fake_make(model, prompt, out, cancel, on_step, on_plan, **options):
+    def fake_make(model, prompt, out, method="kit", *, cancel, on_step, on_plan, **options):
         if "slow" in prompt:
             while True:
                 cancel.check()
@@ -446,7 +446,7 @@ def test_the_team_makes_the_video_if_its_helper_is_there(studio, monkeypatch):
     assert finish(studio, studio.create("no plan for this"))["mode"] == "fast"
     assert finish(studio, studio.create("Why does it rain?", mode="fast"))["mode"] == "fast"
     assert finish(studio, studio.create("Why does it rain?", mode="best"))["mode"] == "best" and ways[-1] and not any(ways[:-1])
-    with pytest.raises(UserError, match="Choose best of two"):
+    with pytest.raises(UserError, match="best of two"):
         studio.create("Why does it rain?", mode="slow")
 
 

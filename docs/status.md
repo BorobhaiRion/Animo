@@ -14,6 +14,9 @@ Last updated on 30 December 2026. The [build plan](plan.md) lists all stages.
   and the app marks the others. The main AI does everything unless people choose otherwise.
 - **Best of two:** two different plans, and the AI keeps the better one. It chose the better one in 37 of 50 cases in our
   [tests](research/08-judging-videos.md), where a coin gets 25. It takes about twice as long as Thorough, 8 minutes in the first real run.
+- **Free:** the AI writes the whole scene as code. On 10 ideas made both ways, Free got 2.0 of 4 points on average and Thorough 2.2, and each was good where the other failed. One person judged, and could see
+  which was which. Free takes about 2 minutes on the test laptop. Thorough stays the normal way.
+- **Moving characters:** 25 people, 20 animals and 11 birds that walk, run, fly and make 25 gestures, in Thorough, Fun and Free. They make a video livelier; whether more videos are good with them is not measured yet.
 - **Fast:** one model writes the whole scene in one go, as before.
 - Any topic: about 1,300 colour drawings, 67 of our own such as a solar panel, scenery, shapes, charts, graphs and
   formulas. What has no drawing gets the closest one with a label, a new drawing, or a card with its name.
@@ -71,7 +74,7 @@ Last updated on 30 December 2026. The [build plan](plan.md) lists all stages.
 | SQLite | One `project.json` per project folder | Projects can be moved, copied and backed up |
 | Tailwind | One plain style sheet | The app is small and this removes a dependency |
 | Two general examples in the prompt | Fast: the two closest of 44 hand-made recipes. Thorough: three plans as examples | Small models learn more from examples than from rules |
-| The AI writes the whole scene as code | Thorough: it plans a stage in words, and an algorithm does the layout | Models are good at saying where something belongs and bad at coordinates |
+| The AI writes the whole scene as code (still possible as Free) | Thorough: it plans a stage in words, and an algorithm does the layout | Models are good at saying where something belongs and bad at coordinates |
 | Interface after stage 2 | Built early | Asked for, to test how easy the app is |
 | Projects left, chat in the centre, video right | One conversation with the videos in it | People know it from ChatGPT, Claude and Gemini |
 | A quick draft before the final video | The storyboard appears while the model writes | The scene is only complete shortly before the final video |

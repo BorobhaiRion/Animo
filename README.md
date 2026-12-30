@@ -27,10 +27,13 @@ Type an idea, get a Manim animation. Everything runs on your own PC: no account,
    where nothing overlaps and nothing leaves the screen, in wide, tall and square videos.
 4. **Pictures come from a box of about 1,300 colour drawings**, and from charts, graphs and formulas. Calculations and
    sizes are worked out by the app itself. If no drawing fits, a second, optional model makes one.
+   People, animals and birds are characters that walk, wave, talk and sleep.
 5. **A checker looks at every picture** and compares it with its sentence. A step with a mistake is planned again.
    With "Best of two", the app plans two different videos and keeps the better one. That takes about twice as long.
 
 One small AI model does all of this. People with a stronger PC can choose another model for each step.
+
+With **Free**, the AI writes the whole scene as code. That gives livelier and more unusual videos, but fewer of them work.
 
 Nothing is limited to ready-made scenes. How it is built: [docs/architecture.md](docs/architecture.md).
 
@@ -120,7 +123,7 @@ attempts we test are in `engine/tests/test_sandbox.py`.
 
 | Folder | Contents |
 |---|---|
-| `engine/clawkit` | Scene kit: layout, charts, graphs, stick figures, drawings, styles, formulas without LaTeX |
+| `engine/clawkit` | Scene kit: layout, charts, graphs, moving characters, stick figures, drawings, styles, formulas without LaTeX |
 | `engine/worker` | Code check, layout inspector, fact check, rendering |
 | `engine/generator` | Local model, repair loop, projects, voice |
 | `engine/voice` | Turns captions into speech |

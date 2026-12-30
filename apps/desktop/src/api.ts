@@ -15,7 +15,7 @@ export type Job = { project: string; version: string; stage: string; plan: strin
 export type Download = { id: string; done: number; size: number; error: string | null };
 export type Listed = { id: string; title: string; changed: number; missing: boolean; poster: string | null };
 /** Two plans of which the better one stays, one plan with every picture checked, or everything in one go. */
-export type Mode = "best" | "thorough" | "fast";
+export type Mode = "free" | "best" | "thorough" | "fast";
 /** What new videos start with, and how the app looks. */
 export type Tone = "learn" | "fun";
 export type Defaults = { tone: Tone; whom: string; theme: "system" | "light" | "dark"; shape: string; seconds: number; quality: string; style: string; voice: string; check_plan: boolean; ask: boolean; learn: boolean; sounds: boolean; speaks: string; mode: Mode };

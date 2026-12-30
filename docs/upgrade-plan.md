@@ -4,6 +4,10 @@ Written on 30 December 2026. Everything here is free: no paid service, no rented
 
 **The rule for every step:** we compare old and new videos of the same ideas without knowing which is which. What does not help is taken out again.
 
+
+**Built since this plan was written (30 December 2026):** Free mode, in which the AI writes the whole scene as code, and people, animals and birds that really move. We looked at [Aseprite](https://github.com/aseprite/aseprite)
+for sprites, but its licence does not allow giving it to others, and it is a program for drawing by hand. Our own characters need no download, stay sharp at any size and can take any pose.
+
 ## The goal
 
 | | Now | Goal |

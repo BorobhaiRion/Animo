@@ -15,6 +15,7 @@ from manim import (
 from manim.mobject.mobject import _AnimationBuilder
 
 from . import known, sound, theme
+from .cast import cast_in, doing_in
 from .figures import Act, StickFigure, figures_in, speech, walk
 from .film import Film, FilmCamera, View
 from .geometry import Item, is_visible, items_on, shared_area, text_of, words_in
@@ -79,6 +80,7 @@ class ClawScene(Scene):
         self.claw_notes: list[str] = []
         self._moments: set[int] = set()
         self._stage = None
+        self._pictures = 0
         self.claw_said: list[dict] = []  # every title, caption and speech bubble: line, text, kind, who, start
 
     @staticmethod
@@ -149,10 +151,50 @@ class ClawScene(Scene):
         return bool(order) and order[0] == "say" and order[-1] != "say"
 
     def get_moving_mobjects(self, *animations) -> list[Mobject]:
-        """If the camera moves or is close, everything has to be drawn again for every picture."""
-        if not self.view.whole or any(a.mobject is self.view for a in self._flatten(animations)):
+        """If somebody lives in the picture, or the camera moves or is close, everything has to be drawn again for every picture."""
+        if not self.view.whole or cast_in(self.mobjects) or any(a.mobject is self.view for a in self._flatten(animations)):
             return list(self.mobjects)
         return super().get_moving_mobjects(*animations)
+
+    def should_update_mobjects(self) -> bool:
+        """Characters breathe and blink while nothing else happens."""
+        if cast_in(self.mobjects):
+            self.animations[0].is_static_wait = False
+            return True
+        return super().should_update_mobjects()
+
+    def update_self(self, dt: float) -> None:
+        """After everything has moved, everybody takes the pose that belongs to this moment."""
+        super().update_self(dt)
+        there = cast_in(self.mobjects)
+        self._pictures += 1
+        moved = {id(m) for a in self._flatten(self.animations or []) if a.mobject is not None and there and type(a).__name__ not in ("Wait", "Does") for m in a.mobject.get_family()}
+        for somebody in there:
+            if somebody.can_fly and (somebody.time == 0 or self._pictures % 8 == 0):
+                somebody.aloft = self._in_the_air(somebody)
+            somebody.busy = id(somebody) in moved
+            somebody.live(dt)
+
+    def _in_the_air(self, bird: Mobject) -> bool:
+        """A bird with nothing below its feet has to fly."""
+        foot, own = bird.frame.points[4], {id(m) for m in bird.get_family()}
+        if foot[1] < regions()["main"].bottom + 0.7:
+            return False
+        for m in self.mobjects:
+            for part in m.submobjects if any(id(p) in own for p in m.get_family()) else [m]:
+                if part is self.view or not part.has_points() and not part.submobjects or any(id(p) in own for p in part.get_family()):
+                    continue
+                if part.get_left()[0] < foot[0] < part.get_right()[0] and -0.6 < part.get_top()[1] - foot[1] < 0.6:
+                    return False
+        return True
+
+    def _act_out(self, sentence: str) -> None:
+        """"The cat sleeps" - so it does."""
+        named = [(f"{a.name} {a.look} {a.label}", a.thing) for a in self._stage.actors.values()] if self._stage else [(m.claw_drawn, m) for m in self.mobjects if getattr(m, "claw_drawn", None)]
+        for words, thing in named:
+            if (cast := cast_in([thing])) and (what := doing_in(sentence, words)):
+                for somebody in cast:
+                    somebody.do(what, 2.4)
 
     def play(self, *animations, **kwargs) -> None:
         """Manim's ``play``, plus three safety nets: new labels avoid old ones, nothing leaves before
@@ -279,6 +321,7 @@ class ClawScene(Scene):
         old, self._caption = self._caption, new
         spoken = self.time + self._speak()
         self._swap_words(old, new)
+        self._act_out(str(content))
         self._in_a_row = 0
         self._read_until = max(spoken, self.time + known.pace * max(1.2, 0.3 * len(words_in(new).split())))
         if self.on_caption:

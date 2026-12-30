@@ -20,6 +20,7 @@ from manim import (
 from clawkit_words import SIZES, colour_in, drawing_for, is_shape, scenery_for
 
 from . import film, known, numbers, sound, theme, works
+from .cast import Character, cast_in, who
 from .geometry import contrast
 from .icons import icon
 from .layout import fit_picture, regions, wrapped_text
@@ -56,6 +57,16 @@ def _paint(drawing: Mobject, color) -> Mobject:
         bright = sum(part.get_fill_color().to_rgb()) / 3
         part.set_fill(interpolate_color(color, ManimColor("#FFFFFF" if bright > 0.6 else "#000000"), min(0.45, abs(bright - 0.6))), part.get_fill_opacity())
     return drawing
+
+
+def _dye(thing: Mobject, color) -> None:
+    """Somebody gets another shirt or another fur. Skin, hair and eyes stay."""
+    for somebody in cast_in([thing]):
+        main = max((p for p in somebody.parts if somebody.kind != "person" or p in somebody.clothes), key=lambda p: p.width * p.height).get_fill_color().to_rgb()
+        for part in somebody.parts:
+            now = part.get_fill_color().to_rgb()
+            if np.linalg.norm(now - main) < 0.3:
+                part.set_fill(interpolate_color(color, ManimColor("#000000"), float(np.clip((main - now).mean(), 0, 0.4))), 1)
 
 
 @dataclass
@@ -169,7 +180,7 @@ class Stage:
         name = str(name).lower().strip()
         if name in self.actors:
             return self.actors[name]
-        thing = drawing if isinstance(drawing, Mobject) else self._draw(str(drawing or name))
+        thing = drawing if isinstance(drawing, Mobject) else self._draw(str(drawing or name), count < 5)
         if isinstance(thing, Arrow) and (way := re.search(r"\b(up|down)(?:wards?)?\b|pointing (?:to the )?(left)", f"{drawing} {at}".lower())):
             thing.rotate({"up": PI / 2, "down": -PI / 2}.get(way[1], PI))
         if count > 1:
@@ -205,7 +216,9 @@ class Stage:
         return VGroup(thing, text), (text.width, text.height)
 
     @staticmethod
-    def _draw(words: str):
+    def _draw(words: str, lively: bool = True):
+        if lively and who(words):  # people and animals can move
+            return Character(words)
         if kind := scenery_for(words):
             made = _scenery(kind, _colour(colour_in(words)))
             made.claw_scenery = kind
@@ -222,7 +235,10 @@ class Stage:
         if host is None or actor.where not in _WITHIN:
             return
         parts = sorted(host.thing.family_members_with_points(), key=lambda p: -p.width * p.height)
-        if len(actor.group) > 1 and parts:
+        somebody = next(iter(cast_in([host.thing])), None)
+        if somebody:  # what is behind it is a shirt or a fur. The normal words can be read on all of them
+            parts = sorted(somebody.clothes or somebody.parts, key=lambda p: -p.width * p.height)
+        if len(actor.group) > 1 and parts and not somebody:
             behind = parts[min(1, len(parts) - 1)].get_fill_color() if parts[0].get_fill_opacity() > 0.5 else theme.BACKGROUND
             actor.group[1].set_color(max((theme.INK, theme.BACKGROUND), key=lambda c: contrast(c, behind)))
         if any(hasattr(m, "claw_icon") for m in actor.thing.get_family()):
@@ -506,6 +522,8 @@ class Stage:
     def _place(self, a: Actor, target: VGroup) -> VGroup:
         """The group at its new size and place."""
         thing = target[0]
+        for somebody in cast_in([thing]):
+            somebody.at_rest()
         if a.flat:
             thing.stretch_to_fit_width(a.size * a.scale * a.stretch).stretch_to_fit_height(a.size * a.scale * a.flat)
         else:
@@ -641,7 +659,7 @@ class Stage:
 
     def _look_ahead(self, ways: list[tuple[Actor, float]]) -> None:
         """A dog that runs to the right looks to the right."""
-        turning = [a for a, way in ways if abs(way) > 0.5 and not a.many and drawing_for(a.look) in _LOOKS_LEFT and a.turned != (way > 0)]
+        turning = [a for a, way in ways if abs(way) > 0.5 and not a.many and not cast_in([a.thing]) and drawing_for(a.look) in _LOOKS_LEFT and a.turned != (way > 0)]
         for a in turning:
             a.turned = not a.turned
         if turning:
@@ -671,7 +689,9 @@ class Stage:
         if a is None or color is None:
             return
         new = a.thing.copy()
-        if any(hasattr(m, "claw_icon") for m in new.get_family()) or len(new.family_members_with_points()) > 3:
+        if cast_in([new]):
+            _dye(new, color)
+        elif any(hasattr(m, "claw_icon") for m in new.get_family()) or len(new.family_members_with_points()) > 3:
             _paint(new, color)
         else:
             new.set_color(color)

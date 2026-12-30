@@ -4,6 +4,7 @@ from manim import *  # noqa: F401,F403
 from numpy import cos, exp, log, pi, sin, sqrt, tan  # noqa: F401 - models often write sin(x) without np
 
 from . import formulas, pictures, theme
+from .cast import act, character
 from .figures import StickFigure, jump, point_at, stick_figure, walk, wave
 from .icons import fly, icon
 from .layout import set_shape
@@ -14,6 +15,7 @@ from .parts import (
 from .pictures import picture
 from .scene import ClawScene
 from .explain import barrier, forces, mix, race, way, zoom
+from .free import FreeScene, Triangle, crowd, draw, face, ground, grow, hop, paint, shake, stream, waves
 from .numbers import groups, table, trend
 from .story import story
 from .works import round_trip, two_sides
